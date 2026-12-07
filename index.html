@@ -132,6 +132,9 @@ nav i{position:absolute;top:6px;left:calc(50% + 6px);font:700 10px/16px var(--hd
 .sw{position:relative;width:48px;height:28px;border-radius:14px;background:var(--line);flex:none;transition:.2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}.sw.on{background:var(--ok)}.sw.on::after{left:23px}
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print{display:block}html,body{background:#fff!important}}
+.cmp2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cmp2>div{background:var(--soft);border-radius:10px;padding:8px}
+.ctl{display:block;font:700 11px var(--hd);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-bottom:6px}
+.dif{margin-top:8px;padding:10px;border-radius:10px;background:var(--soft);font-size:14px;text-align:center}.dif.up{background:#e24b4a18;color:var(--bad)}.dif.down{background:#1d9e7518;color:var(--ok)}
 table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t .n{text-align:right;white-space:nowrap}
 </style>
 
@@ -232,7 +235,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.3.0 · 2026-12-07';
+const VERSAO = 'v1.4.0 · 2026-12-07';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -331,7 +334,7 @@ async function loadAll(silent) {
     rpc('fn_pick_pool'),
     db.from('pick_lista').select('id,loja,nrodav,nome_cliente,canal_venda,vendedor,valortotal,funil_etapa_id,classificacao_id,prazo_limite,despachado_em,despachado_por').eq('status', 'em_despacho').order('despachado_em'),
     rpc('fn_pick_etapa_listar'), rpc('fn_pick_classe_listar'),
-    rpc('fn_pick_fila_separacao'), rpc('fn_pick_fila_conferencia'), rpc('fn_pick_fila_pendencias'),
+    rpc('fn_pick_fila_separacao'), rpc('fn_pick_fila_conferencia'), rpc('fn_pick_fila_pendencias_mob').catch(() => rpc('fn_pick_fila_pendencias')),
     rpc('fn_pick_fila_finalizados'), rpc('fn_pick_fila_cancelados')
   ]);
   const v = (r, d = []) => r.status === 'fulfilled' ? (r.value?.data !== undefined && r.value?.error !== undefined ? (r.value.data || d) : (r.value || d)) : d;
@@ -565,17 +568,24 @@ function itConf(i, ativo) {
 /* ---------- PENDÊNCIAS / FINALIZADOS / CANCELADOS ---------- */
 function vPend() {
   const l = S.pend.filter(match);
-  return `<div class="ttl">Pendências</div><div class="sub">Substituições propostas pelo separador aguardando decisão</div>` + (l.length ? l.map(p => {
-    const dp = (Number(p.sub_preco || 0) * Number(p.sub_qtd || 0)) - (Number(p.original_preco || 0) * Number(p.original_qtd || 0));
-    return `<div class="card" style="border-left-color:var(--warn)">
+  return `<div class="ttl">Pendências</div><div class="sub">Substituições propostas pelo separador aguardando decisão</div>` + (l.length ? l.map(p => `<div class="card" style="border-left-color:var(--warn)">
     <div class="ctop"><div class="tx"><div class="dav">DAV ${esc(p.nrodav)} <em>· L${esc(p.loja)}</em></div><div class="meta">${esc(p.nome_cliente)} · por ${esc(p.criada_por_nome || '—')} em ${dt(p.criada_em)}</div></div>${prazo(p.prazo_limite)}</div>
-    <div class="cmp"><div><b>Original</b>${esc(p.original_desc)}<br>${qf(p.original_qtd)} × ${brl(p.original_preco)}</div><span>${ic('i-swap')}</span>
-      <div><b>Sugerido</b>${esc(p.sub_desc)}<br>Cód ${esc(p.sub_cod)} · ${qf(p.sub_qtd)} ${esc(p.sub_unidade || '')} × ${p.sub_preco != null ? brl(p.sub_preco) : '—'}</div></div>
-    ${p.sub_preco != null ? `<div class="meta" style="margin-top:6px">Diferença estimada: <b style="color:${dp > 0 ? 'var(--bad)' : 'var(--ok)'}">${dp > 0 ? '+' : ''}${brl(dp)}</b></div>` : ''}
-    ${p.obs ? `<div class="meta" style="margin-top:6px">Obs.: ${esc(p.obs)}</div>` : ''}
+    ${cmpBox({ desc: p.original_desc, cod: p.original_cod, img: p.original_img, qtd: p.original_qtd, un: p.original_unidade, preco: p.original_preco },
+             { desc: p.sub_desc, cod: p.sub_cod, img: p.sub_img, qtd: p.sub_qtd, un: p.sub_unidade, preco: p.sub_preco, estoque: p.sub_estoque })}
+    ${p.obs ? `<div class="meta" style="margin-top:8px">Obs. do separador: ${esc(p.obs)}</div>` : ''}
     <label class="fld"><span>Mensagem (opcional)</span><input id="pm-${p.id}" placeholder="Ex.: cliente aprovou por WhatsApp"></label>
-    <div class="acts"><button class="btn bad grow" data-a="pendRes" data-id="${p.id}" data-ok="0">Rejeitar</button><button class="btn ok grow" data-a="pendRes" data-id="${p.id}" data-ok="1">${ic('i-check')}Aprovar</button></div></div>`;
-  }).join('') : '<div class="empty">Nenhuma pendência em aberto.</div>');
+    <div class="acts"><button class="btn bad grow" data-a="pendRes" data-id="${p.id}" data-ok="0">Rejeitar</button><button class="btn ok grow" data-a="pendRes" data-id="${p.id}" data-ok="1">${ic('i-check')}Aprovar</button></div></div>`).join('') : '<div class="empty">Nenhuma pendência em aberto.</div>');
+}
+function cmpBox(o, s) {
+  const to = Number(o.qtd || 0) * Number(o.preco || 0), ts = s.preco != null ? Number(s.qtd || 0) * Number(s.preco) : null;
+  const d = ts == null ? null : ts - to, pc = d != null && to ? d / to * 100 : null;
+  const col = x => `<div class="cbx">${x.img ? `<div class="img" style="width:100%;height:84px">${`<img loading="lazy" src="${esc(x.img)}" alt="" onerror="this.remove()">`}</div>` : `<div class="img" style="width:100%;height:84px">${ic('i-box')}</div>`}
+    <div class="itn" style="font-size:13px;margin-top:6px">${esc(x.desc || '')}</div><div class="meta">Cód ${esc(x.cod || '—')}</div>
+    <div class="meta" style="margin-top:4px">${qf(x.qtd)} ${esc(x.un || '')} × ${x.preco != null ? brl(x.preco) : '—'}</div>
+    <div style="font:700 17px var(--hd)">${x.preco != null ? brl(Number(x.qtd || 0) * Number(x.preco)) : 'Sem preço'}</div>
+    ${x.estoque != null ? `<div class="meta">Estoque loja: ${qf(x.estoque)}</div>` : ''}</div>`;
+  return `<div class="cmp2"><div><b class="ctl">Pedido</b>${col(o)}</div><div><b class="ctl">Substituto</b>${col(s)}</div></div>
+    <div class="dif ${d == null ? '' : d > 0.005 ? 'up' : d < -0.005 ? 'down' : 'eq'}">${d == null ? 'Substituto sem preço cadastrado na loja' : Math.abs(d) < 0.005 ? 'Mesmo valor' : `Diferença: <b>${d > 0 ? '+' : '−'}${brl(Math.abs(d))}</b>${pc != null ? ` (${d > 0 ? '+' : '−'}${Math.abs(pc).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)` : ''} · ${d > 0 ? 'substituto mais caro' : 'substituto mais barato'}`}</div>`;
 }
 function vFin() {
   const l = S.fin.filter(match);
@@ -663,22 +673,21 @@ const H = {
     if (await act('fn_pick_marcar_item', { p_item_id: S._par.id, p_status: 'parcial', p_qtd: q }, 'Parcial registrado')) { closeSheet(); delete S.cnt[S._par.id]; loadDet(); }
   },
   sub(d) {
-    const it = S.items.find(i => i.id === d.id); S._sub = { id: d.id, it, p: null };
-    openSheet(`<h3>Propor substituto</h3><div class="meta">Para: ${esc(it.descricao)} · ${qf(it.qtd_pedida)} ${esc(it.unidade || '')}. O vendedor aprova em Pendências.</div>
-      <label class="fld"><span>Buscar produto (nome, código ou EAN)</span><input id="sq" autocomplete="off"></label><div id="sres"></div>
-      <div id="ssel" class="hide"><label class="fld"><span>Quantidade</span><input id="sqt" inputmode="decimal" value="${qf(it.qtd_pedida)}"></label>
-      <label class="fld"><span>Observação</span><input id="sob" placeholder="Ex.: mesma linha, cor diferente"></label></div>
-      <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn pri grow" data-a="subOk">Enviar para aprovação</button></div>`);
-    $('sq').addEventListener('input', debounce(async e => {
-      const t = e.target.value.trim(); if (t.length < 2) { $('sres').innerHTML = ''; return; }
-      try {
-        const r = await rpc('fn_pick_buscar_produto', { p_termo: t }); S._sub.res = r || [];
-        $('sres').innerHTML = S._sub.res.length ? S._sub.res.map((p, k) => `<div class="res" data-a="subPick" data-k="${k}">${img(p)}<div style="flex:1"><div class="itn">${esc(p.descricao)}</div><div class="meta">Cód ${esc(p.cod_produto)} · ${esc(p.unidade || '')} · estoque ${qf(p.estoque)}</div></div></div>`).join('') : '<div class="empty">Nada encontrado.</div>';
-      } catch (er) { toast(er.message, 'err'); }
-    }, 350));
-    setTimeout(() => $('sq').focus(), 250);
+    const it = S.items.find(i => i.id === d.id); S._sub = { id: d.id, it, p: null, res: [] };
+    openSheet(`<h3>Propor substituto</h3><div class="meta">O vendedor aprova ou rejeita em Pendências.</div>
+      <div class="res" style="cursor:default">${img(it)}<div style="flex:1"><div class="meta"><b>Em falta</b></div><div class="itn">${esc(it.descricao)}</div><div class="meta">${qf(it.qtd_pedida)} ${esc(it.unidade || '')} × ${brl(it.valor_unitario)} = <b>${brl(Number(it.qtd_pedida) * Number(it.valor_unitario || 0))}</b></div></div></div>
+      <div class="scan" style="margin-top:12px"><div class="srch">${ic('i-search')}<input id="sq" autocomplete="off" enterkeyhint="search" placeholder="Bipe o substituto, código ou nome"></div>
+        <button class="btn pri" data-a="subScan" aria-label="Ler substituto com a câmera" style="width:48px;padding:0">${ic('i-cam')}</button></div>
+      <div id="sres"></div><div id="ssel"></div>
+      <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn pri grow" data-a="subOk" id="subOkB" disabled>Enviar para aprovação</button></div>`);
+    const run = debounce(t => subBuscar(t), 350);
+    $('sq').addEventListener('input', e => run(e.target.value.trim()));
+    $('sq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); subBuscar(e.target.value.trim(), true); } });
+    setTimeout(() => $('sq')?.focus(), 250);
   },
-  subPick(d, b) { S._sub.p = S._sub.res[d.k]; document.querySelectorAll('.res').forEach(r => r.style.background = r === b ? 'var(--soft)' : ''); $('ssel').classList.remove('hide'); },
+  subScan() { openScanner(code => { closeScanner(); const c = strip(code); $('sq').value = c; subBuscar(c, true); }); },
+  subPick(d) { subSel(S._sub.res[d.k]); },
+  subTrocar() { S._sub.p = null; $('ssel').innerHTML = ''; $('subOkB').disabled = true; $('sq').value = ''; $('sq').focus(); },
   async subOk() {
     const p = S._sub.p; if (!p) return toast('Escolha o produto substituto.', 'err');
     const q = Number(String($('sqt').value).replace(',', '.')); if (!(q > 0)) return toast('Quantidade inválida.', 'err');
@@ -815,6 +824,36 @@ const H = {
   scanClose: () => closeScanner()
 };
 const conferir = (id, q) => H._confQ(id, q);
+async function subBuscar(t, enter) {
+  if (!t || t.length < 2) { $('sres').innerHTML = ''; return; }
+  $('sres').innerHTML = '<div class="empty">Buscando…</div>';
+  try {
+    let r;
+    try { r = await rpc('fn_pick_buscar_produto_mob', { p_termo: t, p_loja: S.lista?.loja || '1' }); }
+    catch (e) { r = (await rpc('fn_pick_buscar_produto', { p_termo: t })).map(x => ({ ...x, preco: null })); }
+    S._sub.res = (r || []).filter(p => p.cod_produto !== S._sub.it.cod_produto);
+    if (!$('sres')) return;
+    const ex = S._sub.res.filter(p => p.exato);
+    if (ex.length === 1 && (enter || /^\d{8,14}$/.test(strip(t)))) { buzz(20); $('sres').innerHTML = ''; return subSel(ex[0]); }
+    $('sres').innerHTML = S._sub.res.length ? S._sub.res.map((p, k) => `<div class="res" data-a="subPick" data-k="${k}">${img(p)}<div style="flex:1"><div class="itn">${esc(p.descricao)}</div><div class="meta">Cód ${esc(p.cod_produto)} · ${esc(p.unidade || '')} · ${p.preco != null ? brl(p.preco) : 'sem preço'} · estoque ${qf(p.estoque)}</div></div></div>`).join('') : `<div class="empty">Nada encontrado para “${esc(t)}”.</div>`;
+  } catch (er) { toast(er.message, 'err'); }
+}
+function subSel(p) {
+  const it = S._sub.it; S._sub.p = p; $('sres').innerHTML = '';
+  const q0 = S._sub.q ?? Number(it.qtd_pedida);
+  const draw = () => {
+    const q = Number(String($('sqt')?.value ?? q0).replace(',', '.')) || 0;
+    $('scmp').innerHTML = cmpBox({ desc: it.descricao, cod: it.cod_produto, img: it.imagem_url, qtd: it.qtd_pedida, un: it.unidade, preco: it.valor_unitario },
+      { desc: p.descricao, cod: p.cod_produto, img: p.imagem_url, qtd: q, un: p.unidade, preco: p.preco, estoque: p.estoque });
+  };
+  $('ssel').innerHTML = `<div id="scmp"></div>
+    <label class="fld"><span>Quantidade do substituto (${esc(p.unidade || '')})</span><input id="sqt" inputmode="decimal" value="${qf(q0)}"></label>
+    <label class="fld"><span>Observação</span><input id="sob" placeholder="Ex.: mesma linha, cor diferente"></label>
+    <button class="btn out" style="margin-top:8px" data-a="subTrocar">Escolher outro</button>`;
+  $('sqt').addEventListener('input', debounce(draw, 200)); draw();
+  $('subOkB').disabled = false;
+  if (p.estoque != null && Number(p.estoque) <= 0) toast('Atenção: substituto sem estoque no sistema.', 'err');
+}
 const TIPOS_VOL = ['Caixa', 'Fardo', 'Saco', 'Pacote', 'Galão', 'Outro'];
 const docFmt = v => { if (!v) return ''; let s = String(v).replace(/\D/g, ''); if (s.length <= 11) { s = s.padStart(11, '0'); return s.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); } s = s.padStart(14, '0'); return s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5'); };
 function vSync() { document.querySelectorAll('[data-vt]').forEach(s => { S._vols[s.dataset.vt].tipo = s.value; }); document.querySelectorAll('[data-vp]').forEach(i => { S._vols[i.dataset.vp].peso_kg = i.value; }); }
@@ -899,7 +938,9 @@ document.addEventListener('keydown', e => {
   if (e.target.id === 'scanIn' && e.key === 'Enter') { e.preventDefault(); const v = e.target.value; e.target.value = ''; onCode(v); }
 });
 let stream = null, det = null, scanT = null, lastC = '', lastAt = 0;
-async function openScanner() {
+let scanCb = null;
+async function openScanner(cb) {
+  scanCb = typeof cb === 'function' ? cb : null;
   if (!window.isSecureContext) return openSheet(`<h3>Câmera indisponível aqui</h3><div class="meta" style="font-size:14px">O navegador só libera a câmera quando o app é aberto por um endereço <b>https</b> (site publicado ou app instalado). Aberto como arquivo (WhatsApp, Downloads) a câmera fica bloqueada.<br><br>Enquanto isso, use o campo <b>Bipe ou digite o EAN</b>: funciona com leitor Bluetooth ou digitando o código.</div><div class="acts"><button class="btn pri grow" data-a="close">Entendi</button></div>`);
   if (!('BarcodeDetector' in window)) return toast('Este navegador não lê código pela câmera. Use o campo para bipar/digitar.', 'err');
   try {
@@ -909,7 +950,7 @@ async function openScanner() {
     $('scanner').classList.remove('hide'); setLast('Aponte para o código de barras');
     const loop = async () => {
       if (!stream) return;
-      try { const r = await det.detect(v); if (r[0]) { const c = r[0].rawValue; if (c !== lastC || Date.now() - lastAt > 1500) { lastC = c; lastAt = Date.now(); onCode(c); } } } catch (e) {}
+      try { const r = await det.detect(v); if (r[0]) { const c = r[0].rawValue; if (c !== lastC || Date.now() - lastAt > 1500) { lastC = c; lastAt = Date.now(); (scanCb || onCode)(c); } } } catch (e) {}
       scanT = setTimeout(loop, 220);
     };
     loop();
@@ -923,7 +964,7 @@ function openDet(kind, id, dav) { location.hash = `${kind}-${id}`; S._dav = dav;
 function route() {
   const h = location.hash.slice(1);
   const m = h.match(/^(sep|conf)-([0-9a-f-]{36})$/);
-  closeScanner();
+  closeScanner(); if ($('sheet').classList.contains('on')) closeSheet(false);
   if (m) {
     S.tab = m[1] === 'sep' ? 'separacao' : 'conferencia';
     S.det = { kind: m[1], id: m[2], dav: S._dav || '' }; S.lista = null; S.items = []; S.cnt = {}; S.filtro = 'pend';
