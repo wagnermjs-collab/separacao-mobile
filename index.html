@@ -46,7 +46,7 @@ main{max-width:780px;margin:0 auto;padding:12px 12px calc(84px + env(safe-area-i
 .ttl{font:700 21px/1.1 var(--hd);margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin-bottom:12px}
 
 /* bottom nav */
-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom)}
 nav button{position:relative;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font:600 10.5px var(--hd);letter-spacing:-.01em;padding:0 1px}
 nav button.on{color:var(--red)}nav button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--red)}
 nav i{position:absolute;top:6px;left:calc(50% + 6px);font:700 10px/16px var(--hd);font-style:normal;min-width:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff}
@@ -126,6 +126,12 @@ nav i{position:absolute;top:6px;left:calc(50% + 6px);font:700 10px/16px var(--hd
 .tabs2{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
 .cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:10px}
 .cmp>div{background:var(--soft);border-radius:10px;padding:8px;font-size:13px}.cmp b{display:block;font-size:11px;text-transform:uppercase;color:var(--mut);font-family:var(--hd)}
+.dep{font:700 12px var(--hd);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:14px 2px 6px;display:flex;align-items:center;gap:8px}.dep::after{content:"";flex:1;height:1px;background:var(--line)}
+.vrow{display:grid;grid-template-columns:34px 1fr 90px;gap:8px;align-items:center;margin-top:8px}.vrow b{font:700 16px var(--hd);text-align:center}
+.vrow select,.vrow input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:9px;background:var(--bg);padding:0 8px}
+.sw{position:relative;width:48px;height:28px;border-radius:14px;background:var(--line);flex:none;transition:.2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}.sw.on{background:var(--ok)}.sw.on::after{left:23px}
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block}html,body{background:#fff!important}}
 table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t .n{text-align:right;white-space:nowrap}
 </style>
 
@@ -174,6 +180,20 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 <div id="shade" data-a="close"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast"></div>
+<div id="print"></div>
+<style id="labelcss">
+@page{size:100mm 150mm;margin:0}
+.lb{width:100mm;height:150mm;padding:5mm;box-sizing:border-box;page-break-after:always;break-after:page;font-family:Barlow,Arial,sans-serif;color:#000;display:flex;flex-direction:column;gap:2.2mm;overflow:hidden}
+.lb:last-child{page-break-after:auto;break-after:auto}
+.lb .emp{font:700 15pt 'Barlow Semi Condensed',Arial;border-bottom:.6mm solid #000;padding-bottom:1.5mm;display:flex;justify-content:space-between;align-items:baseline}
+.lb .emp small{font:600 9pt Barlow,Arial}
+.lb .vol{display:flex;justify-content:space-between;align-items:center;border:.6mm solid #000;border-radius:2mm;padding:2mm 3mm}
+.lb .vol b{font:700 30pt/1 'Barlow Semi Condensed',Arial}.lb .vol span{font:600 10pt Barlow,Arial;text-align:right}
+.lb .k{font:700 7.5pt Barlow,Arial;text-transform:uppercase;letter-spacing:.04em;color:#333}
+.lb .v{font:600 11pt/1.2 Barlow,Arial}.lb .v.big{font:700 14pt/1.15 'Barlow Semi Condensed',Arial}
+.lb .g2{display:grid;grid-template-columns:1fr 1fr;gap:2mm}
+.lb .bc{margin-top:auto;text-align:center}.lb .bc svg{width:88mm;height:24mm}
+</style>
 <div id="scanner" class="hide">
   <video id="vid" playsinline muted></video>
   <div class="frame"></div>
@@ -212,7 +232,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.2.0 · 2026-12-07';
+const VERSAO = 'v1.3.0 · 2026-12-07';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -235,19 +255,25 @@ const MOTIVO = {
   fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
   itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
   nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.',
-  sem_permissao: 'Você não tem permissão para cancelar este pedido.', classe_invalida: 'Classificação inválida.'
+  sem_permissao: 'Você não tem permissão para cancelar este pedido.', somente_admin: 'Somente o administrador pode fazer isso.',
+  chave_invalida: 'Configuração inválida.', nao_desassociavel: 'Este pedido não está em separação nem em conferência.',
+  volumes_invalidos: 'Informe entre 1 e 200 volumes.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir a etiqueta.', classe_invalida: 'Classificação inválida.'
 };
-const ROLE_TAB = { separador: 'separacao', conferente: 'conferencia' };
+const ROLE_TAB = { separador: 'separacao', conferente: 'conferencia', operacional: 'separacao' };
+const SEM_DESPACHO = ['separador', 'conferente', 'operacional'];
+const isAdmin = () => S.prof?.role === 'admin';
+const podeDespacho = () => !SEM_DESPACHO.includes(S.prof?.role);
+const tabsVis = () => TABS.filter(t => t.k !== 'despacho' || podeDespacho());
 
 /* ================= STATE ================= */
 const S = {
   user: null, prof: null, tab: 'despacho', det: null,
   pool: [], funil: [], etapas: [], classes: [], fsep: [], fconf: [], pend: [], fin: [], canc: [], fat: {},
-  lista: null, items: [], cnt: {}, filtro: 'pend', ordEnd: false,
+  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {},
   q: '', de: '', ate: '', poolLim: 40, poolOpen: true, loading: false, modo: 'unit'
 };
-try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ordEnd = !!p.ordEnd; if (p.modo === 'qty') S.modo = 'qty'; } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem('sep-mobile-prefs', JSON.stringify({ theme: document.documentElement.dataset.theme || '', ordEnd: S.ordEnd, modo: S.modo })); } catch (e) {} };
+try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ord = ['padrao', 'end', 'dep'].includes(p.ord) ? p.ord : (p.ordEnd ? 'end' : 'padrao'); if (p.modo === 'qty') S.modo = 'qty'; } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('sep-mobile-prefs', JSON.stringify({ theme: document.documentElement.dataset.theme || '', ord: S.ord, modo: S.modo })); } catch (e) {} };
 
 /* ================= HELPERS ================= */
 const $ = id => document.getElementById(id);
@@ -314,7 +340,12 @@ async function loadAll(silent) {
   S.fsep = v(fs); S.fconf = v(fc); S.pend = v(pe); S.fin = v(fi); S.canc = v(ca);
   if (S.prof?.role === 'vendedor') S.funil = S.funil.filter(l => l.despachado_por === S.user.id);
   const ids = S.fin.map(f => f.id);
-  if (ids.length) { const { data } = await db.from('pick_lista').select('id,faturado_em').in('id', ids); S.fat = Object.fromEntries((data || []).map(r => [r.id, r.faturado_em])); }
+  if (ids.length) {
+    const [{ data }, { data: vs }] = await Promise.all([db.from('pick_lista').select('id,faturado_em,etiqueta_emitida_em').in('id', ids), db.from('pick_volume').select('lista_id').in('lista_id', ids)]);
+    S.fat = Object.fromEntries((data || []).map(r => [r.id, r.faturado_em])); S.etq = Object.fromEntries((data || []).map(r => [r.id, r.etiqueta_emitida_em]));
+    S.vols = {}; (vs || []).forEach(v => { S.vols[v.lista_id] = (S.vols[v.lista_id] || 0) + 1; });
+  }
+  try { S.cfg = await rpc('fn_pick_config_get') || {}; } catch (e) {}
   const err = [pool, fs, fc].find(r => r.status === 'rejected');
   if (err && !silent) toast('Falha ao carregar: ' + (err.reason?.message || ''), 'err');
   S.loading = false; $('rbtn').classList.remove('spin');
@@ -323,7 +354,7 @@ async function loadAll(silent) {
 async function loadDet(keep) {
   const id = S.det.id;
   try {
-    const [{ data: l, error }, items] = await Promise.all([db.from('pick_lista').select('*').eq('id', id).single(), rpc('fn_pick_itens_lista', { p_lista_id: id })]);
+    const [{ data: l, error }, items] = await Promise.all([db.from('pick_lista').select('*').eq('id', id).single(), rpc('fn_pick_itens_lista_mob', { p_lista_id: id }).catch(() => rpc('fn_pick_itens_lista', { p_lista_id: id }))]);
     if (error) throw error;
     S.lista = l; S.items = items || [];
   } catch (e) { toast(e.message, 'err'); }
@@ -346,7 +377,7 @@ function render(keepScroll = true) {
 }
 function renderNav() {
   const badge = { despacho: S.funil.length, separacao: S.fsep.length, pendencias: S.pend.length, conferencia: S.fconf.length };
-  $('nav').innerHTML = TABS.map(t => `<button data-a="tab" data-t="${t.k}" class="${S.tab === t.k ? 'on' : ''}">${ic(t.i)}${t.n}${badge[t.k] ? `<i>${badge[t.k]}</i>` : ''}</button>`).join('');
+  $('nav').innerHTML = tabsVis().map(t => `<button data-a="tab" data-t="${t.k}" class="${S.tab === t.k ? 'on' : ''}">${ic(t.i)}${t.n}${badge[t.k] ? `<i>${badge[t.k]}</i>` : ''}</button>`).join('');
 }
 const etapaNome = id => S.etapas.find(e => e.id === id)?.nome || '—';
 const classe = id => S.classes.find(c => c.id === id);
@@ -414,7 +445,8 @@ function filaCard(r, kind) {
         ${quem ? `<span style="display:inline-flex;align-items:center;gap:3px">${ic('i-user')}${me ? 'Você' : esc(quem)}</span>` : ''}</div>
       <div class="bar"><b style="width:${tot ? Math.round(done / tot * 100) : 0}%"></b></div></div>
     <div class="acts"><button class="btn pri grow" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-play')}${bloqueado ? 'Ver' : lbl}</button>
-      <button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-canc')}Cancelar</button></div></div>`;
+      ${isAdmin() && emCurso && quem ? `<button class="btn out" data-a="desassociar" data-id="${r.id}" data-dav="${esc(r.nrodav)}" data-k="${kind}" data-q="${esc(quem)}">${ic('i-undo')}Liberar</button>` : ''}
+      ${podeDespacho() ? `<button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-canc')}Cancelar</button>` : ''}</div></div>`;
 }
 function vSep() {
   const l = S.fsep.filter(match);
@@ -428,8 +460,16 @@ function vConf() {
 /* ---------- ITEM VIEW ---------- */
 function itemsSorted(list) {
   const a = [...list];
-  if (S.ordEnd) a.sort((x, y) => String(x.endereco_gondola || 'ZZZ').localeCompare(String(y.endereco_gondola || 'ZZZ'), 'pt-BR', { numeric: true }));
+  const cmp = (x, y) => String(x || 'ZZZ').localeCompare(String(y || 'ZZZ'), 'pt-BR', { numeric: true });
+  if (S.ord === 'end') a.sort((x, y) => cmp(x.endereco_gondola, y.endereco_gondola));
+  if (S.ord === 'dep') a.sort((x, y) => cmp(x.departamento, y.departamento) || cmp(x.secao, y.secao) || cmp(x.endereco_gondola, y.endereco_gondola));
   return a;
+}
+function listaItens(its, fn) {
+  if (S.ord !== 'dep') return its.map(fn).join('');
+  let last = null, h = '';
+  for (const i of its) { const d = i.departamento || 'Sem departamento'; if (d !== last) { const n = its.filter(x => (x.departamento || 'Sem departamento') === d).length; h += `<div class="dep">${esc(d)} · ${n}</div>`; last = d; } h += fn(i); }
+  return h;
 }
 const img = it => `<div class="img">${it.imagem_url ? `<img loading="lazy" src="${esc(it.imagem_url)}" alt="" onerror="this.remove()">` : ''}${ic('i-box')}</div>`;
 function detHead(kind) {
@@ -443,7 +483,7 @@ function detHead(kind) {
     <div class="tabs2">
       <button class="chip ${S.filtro === 'pend' ? 'on' : ''}" style="color:var(--red)" data-a="filtro" data-f="pend"><span style="color:var(--ink)">A fazer</span></button>
       <button class="chip ${S.filtro === 'all' ? 'on' : ''}" style="color:var(--red)" data-a="filtro" data-f="all"><span style="color:var(--ink)">Todos (${tot})</span></button>
-      <button class="chip ${S.ordEnd ? 'on' : ''}" style="color:var(--blue)" data-a="ordEnd">${ic('i-pin')}<span style="color:var(--ink)">Por endereço</span></button>
+      <button class="chip ${S.ord !== 'padrao' ? 'on' : ''}" style="color:var(--blue)" data-a="ordCycle">${ic(S.ord === 'dep' ? 'i-box' : 'i-pin')}<span style="color:var(--ink)">${{ padrao: 'Ordem do pedido', end: 'Por endereço', dep: 'Por departamento' }[S.ord]}</span></button>
       <button class="chip" data-a="config">${ic(S.modo === 'qty' ? 'i-hash' : 'i-sep')}<span>${S.modo === 'qty' ? 'Bipe + qtde' : 'Bipe 1 a 1'}</span></button></div></div>`;
 }
 
@@ -454,10 +494,10 @@ function vSepDet() {
   let h = detHead('sep');
   if (!['aguardando', 'em_separacao'].includes(l.status)) h += `<div class="banner">Este pedido já saiu da separação (${esc(l.status)}).</div>`;
   else if (!ativo) h += livre || mine ? `<div class="banner">${ic('i-sep')}<div style="flex:1">Assuma o pedido para começar a separar.</div><button class="btn pri" data-a="assumir">Assumir</button></div>`
-    : `<div class="banner red">Pedido em separação por outra pessoa. Somente leitura.</div>`;
+    : `<div class="banner red"><div style="flex:1">Pedido em separação por outra pessoa. Somente leitura.</div>${isAdmin() ? `<button class="btn out" data-a="desassociar" data-id="${l.id}" data-dav="${esc(l.nrodav)}" data-k="sep">Liberar</button>` : ''}</div>`;
   let its = itemsSorted(S.items);
   if (S.filtro === 'pend') its = its.filter(i => i.status_sep === 'pendente' || i.aguardando_sub);
-  h += its.length ? its.map(i => itSep(i, ativo)).join('') : `<div class="empty">${S.filtro === 'pend' ? 'Tudo separado. Confira e conclua.' : 'Sem itens.'}</div>`;
+  h += its.length ? listaItens(its, i => itSep(i, ativo)) : `<div class="empty">${S.filtro === 'pend' ? 'Tudo separado. Confira e conclua.' : 'Sem itens.'}</div>`;
   const pend = S.items.filter(i => i.status_sep === 'pendente' || i.aguardando_sub).length;
   if (ativo) h += `<div style="height:70px"></div><div class="foot"><button class="btn ok big" data-a="concluirSep" ${pend ? 'disabled' : ''}>${ic('i-check')}${pend ? `Faltam ${pend} item(ns)` : 'Concluir separação'}</button></div>`;
   return h;
@@ -486,7 +526,7 @@ function itSep(i, ativo) {
     <div class="qrow"><span class="qbig">${qf(i.qtd_pedida)}<small>${esc(i.unidade || '')}</small></span>
       ${i.status_sep !== 'pendente' && i.qtd_separada != null ? `<span class="meta">separado ${qf(i.qtd_separada)}</span>` : ''}
       ${c && i.status_sep === 'pendente' ? `<span class="pill blue">Bipado ${c}</span>` : ''}</div>
-    <div class="chips" style="margin-top:6px">${st}${sub ? '<span class="pill blue">Substituto</span>' : ''}${i.divergencia_flag ? '<span class="pill bad">Retorno da conferência</span>' : ''}</div>
+    <div class="chips" style="margin-top:6px">${st}${S.ord !== 'dep' && i.departamento ? `<span class="pill" style="text-transform:none">${esc(i.departamento)}</span>` : ''}${sub ? '<span class="pill blue">Substituto</span>' : ''}${i.divergencia_flag ? '<span class="pill bad">Retorno da conferência</span>' : ''}</div>
     </div>${acts}</div>`;
 }
 
@@ -495,11 +535,11 @@ function vConfDet() {
   const mine = l.conferente_id === S.user.id, ativo = l.status === 'em_conferencia' && mine;
   let h = detHead('conf');
   if (!['separado', 'em_conferencia'].includes(l.status)) h += `<div class="banner">Este pedido não está mais na conferência (${esc(l.status)}).</div>`;
-  else if (!ativo) h += l.status === 'separado' || mine ? `<div class="banner">${ic('i-conf')}<div style="flex:1">Assuma para conferir. A conferência é às cegas: conte o que está no volume.</div><button class="btn pri" data-a="assumirConf">Assumir</button></div>`
-    : `<div class="banner red">Pedido em conferência por outra pessoa. Somente leitura.</div>`;
+  else if (!ativo) h += l.status === 'separado' || mine ? `<div class="banner">${ic('i-conf')}<div style="flex:1">Assuma para conferir. A conferência é às cegas: conte o que está no volume.${S.cfg.conf_permite_mesmo_separador === false && l.separador_id === S.user.id && !isAdmin() ? '<br><b>Você separou este pedido: outra pessoa precisa conferir.</b>' : ''}</div><button class="btn pri" data-a="assumirConf">Assumir</button></div>`
+    : `<div class="banner red"><div style="flex:1">Pedido em conferência por outra pessoa. Somente leitura.</div>${isAdmin() ? `<button class="btn out" data-a="desassociar" data-id="${l.id}" data-dav="${esc(l.nrodav)}" data-k="conf">Liberar</button>` : ''}</div>`;
   let its = itemsSorted(S.items);
   if (S.filtro === 'pend') its = its.filter(i => ['separado', 'parcial'].includes(i.status_sep) && i.status_conf !== 'conferido');
-  h += its.length ? its.map(i => itConf(i, ativo)).join('') : `<div class="empty">${S.filtro === 'pend' ? 'Todos os itens conferidos.' : 'Sem itens.'}</div>`;
+  h += its.length ? listaItens(its, i => itConf(i, ativo)) : `<div class="empty">${S.filtro === 'pend' ? 'Todos os itens conferidos.' : 'Sem itens.'}</div>`;
   const div = S.items.filter(i => i.status_conf === 'divergente').length;
   const falta = S.items.filter(i => ['separado', 'parcial'].includes(i.status_sep) && i.status_conf !== 'conferido').length;
   if (ativo) h += `<div style="height:70px"></div><div class="foot">${div ? `<button class="btn bad big" data-a="devolver">${ic('i-undo')}Devolver ${div}</button>` : ''}
@@ -515,7 +555,7 @@ function itConf(i, ativo) {
   return `<div class="it ${i.status_conf === 'conferido' || !conferivel ? 'done' : ''}" id="it-${i.id}">${img(i)}<div>
     <div class="itn">${esc(i.descricao)}</div>
     <div class="meta">Cód ${esc(i.cod_produto)}${i.ean ? ' · EAN ' + esc(strip(i.ean)) : ''} · ${esc(i.unidade || '')}</div>
-    <div class="chips" style="margin-top:6px">${st}${i.origem === 'substituicao' ? '<span class="pill blue">Substituto</span>' : ''}</div>
+    <div class="chips" style="margin-top:6px">${st}${S.ord !== 'dep' && i.departamento ? `<span class="pill" style="text-transform:none">${esc(i.departamento)}</span>` : ''}${i.origem === 'substituicao' ? '<span class="pill blue">Substituto</span>' : ''}</div>
     ${revela ? `<div class="meta" style="margin-top:6px">Separado ${qf(i.qtd_separada)} · Conferido <b style="color:${i.status_conf === 'divergente' ? 'var(--bad)' : 'var(--ok)'}">${qf(i.qtd_conferida)}</b></div>` : ''}
     </div>${ativo && conferivel ? `<div class="acts"><div class="step"><button data-a="step" data-id="${i.id}" data-d="-1" aria-label="Menos">${ic('i-minus')}</button>
       <input inputmode="decimal" value="${esc(v)}" data-in="${i.id}" aria-label="Quantidade conferida"><button data-a="step" data-id="${i.id}" data-d="1" aria-label="Mais">${ic('i-plus')}</button></div>
@@ -544,6 +584,7 @@ function vFin() {
     return `<div class="card" style="border-left-color:${fat ? 'var(--ok)' : 'var(--blue)'}" data-a="openFin" data-id="${f.id}">
     <div class="ctop"><div class="tx"><div class="dav">DAV ${esc(f.nrodav)} <em>· L${esc(f.loja)}</em></div><div class="meta">${esc(f.nome_cliente)} · ${brl(f.valortotal)}</div></div>
     ${fat ? '<span class="pill ok">Faturado</span>' : '<span class="pill blue">A faturar</span>'}</div>
+    <div class="chips">${S.vols[f.id] ? `<span class="pill">${S.vols[f.id]} volume(s)</span>` : '<span class="pill warn">Gerar volumes</span>'}${S.etq[f.id] ? '<span class="pill ok">Etiqueta emitida</span>' : ''}</div>
     <div class="meta" style="margin-top:6px">Concluído ${dt(f.concluido_em)} · Sep. ${esc(f.separador_nome || '—')} · Conf. ${esc(f.conferente_nome || '—')}</div>
     ${Number(f.n_alteracoes) ? `<div class="chips"><span class="pill warn">${f.n_alteracoes} alteração(ões)</span><span class="pill">${Number(f.valor_delta) > 0 ? '+' : ''}${brl(f.valor_delta)}</span></div>` : ''}</div>`;
   }).join('') : '<div class="empty">Nenhum pedido finalizado.</div>');
@@ -597,13 +638,16 @@ const H = {
   },
   openSep: d => openDet('sep', d.id, d.dav), openConf: d => openDet('conf', d.id, d.dav),
   filtro: d => { S.filtro = d.f; render(false); },
-  ordEnd: () => { S.ordEnd = !S.ordEnd; savePrefs(); render(); },
+  ordCycle: () => { S.ord = { padrao: 'end', end: 'dep', dep: 'padrao' }[S.ord]; savePrefs(); render(); toast({ padrao: 'Ordem do pedido', end: 'Ordenado por endereço', dep: 'Agrupado por departamento' }[S.ord]); },
   async assumir() { if (await act('fn_pick_assumir', { p_lista_id: S.det.id }, 'Pedido assumido')) { loadDet(); loadAll(true); } },
   async assumirConf() { if (await act('fn_pick_assumir_conferencia', { p_lista_id: S.det.id }, 'Conferência assumida')) { loadDet(); loadAll(true); } },
   async mark(d) {
     const it = S.items.find(i => i.id === d.id);
     if (d.s === 'em_falta' && !(await ask('Marcar em falta?', `${esc(it?.descricao)} será marcado como <b>em falta</b>. Você ainda pode propor um substituto.`, 'Marcar falta', true))) return;
-    if (await act('fn_pick_marcar_item', { p_item_id: d.id, p_status: d.s, p_qtd: d.s === 'separado' ? Number(it.qtd_pedida) : null })) { buzz(25); delete S.cnt[d.id]; loadDet(); }
+    if (await act('fn_pick_marcar_item', { p_item_id: d.id, p_status: d.s, p_qtd: d.s === 'separado' ? Number(it.qtd_pedida) : null })) {
+      buzz(25); delete S.cnt[d.id]; await loadDet();
+      if (d.s === 'em_falta' && it.origem !== 'substituicao' && await ask('Propor um substituto?', `Sugira outro produto no lugar de <b>${esc(it.descricao)}</b>. A equipe de vendas aprova ou rejeita em Pendências.`, 'Propor substituto')) H.sub({ id: d.id });
+    }
   },
   parcial(d) {
     const it = S.items.find(i => i.id === d.id); S._par = { id: d.id, max: Number(it.qtd_pedida) };
@@ -661,7 +705,8 @@ const H = {
   },
   async concluirConf() {
     if (!(await ask('Concluir conferência?', 'O pedido vai para Finalizados e fica pronto para faturar.', 'Concluir'))) return;
-    if (await act('fn_pick_concluir_conferencia', { p_lista_id: S.det.id }, 'Pedido finalizado')) { buzz([40, 30, 40]); go('conferencia'); loadAll(true); }
+    const lid = S.det.id;
+    if (await act('fn_pick_concluir_conferencia', { p_lista_id: lid }, 'Pedido finalizado')) { buzz([40, 30, 40]); go('conferencia'); loadAll(true); setTimeout(() => H.volumes({ id: lid }), 350); }
   },
   async pendRes(d) {
     const ok = d.ok === '1', msg = ($('pm-' + d.id)?.value || '').trim() || null;
@@ -676,6 +721,7 @@ const H = {
       openSheet(`<h3>DAV ${esc(f.nrodav)} · L${esc(f.loja)}</h3><div class="sub">${esc(f.nome_cliente)} · ${brl(f.valortotal)} · ${fat ? 'faturado ' + dt(fat) : 'a faturar'}</div>
         ${alt?.length ? `<div class="lbl">Alterações para o faturamento</div><table class="t">${alt.map(a => `<tr><td><span class="pill ${a.tipo === 'substituicao' ? 'blue' : 'warn'}">${esc(a.tipo)}</span><div>${esc(a.original_desc)} (${qf(a.original_qtd)})</div>${a.sub_desc ? `<div class="meta">→ ${esc(a.sub_desc)} (${qf(a.sub_qtd)})</div>` : `<div class="meta">separado ${qf(a.qtd_separada)}</div>`}</td><td class="n">${Number(a.delta_valor) > 0 ? '+' : ''}${brl(a.delta_valor)}</td></tr>`).join('')}</table>` : '<div class="meta">Sem alterações: pedido atendido como vendido.</div>'}
         <div class="lbl">Itens</div><table class="t"><tr><th>Produto</th><th class="n">Ped.</th><th class="n">Sep.</th><th class="n">Conf.</th></tr>${(its || []).map(i => `<tr><td>${esc(i.descricao)}</td><td class="n">${qf(i.qtd_pedida)}</td><td class="n">${qf(i.qtd_separada)}</td><td class="n">${qf(i.qtd_conferida)}</td></tr>`).join('')}</table>
+        <div class="acts"><button class="btn pri grow" data-a="expedicao" data-id="${d.id}">${ic('i-box')}Volumes e etiqueta</button></div>
         <div class="acts"><button class="btn out grow" data-a="close">Fechar</button>${fat ? '' : `<button class="btn ok grow" data-a="faturar" data-id="${d.id}">${ic('i-check')}Marcar faturado</button>`}</div>`);
     } catch (e) { closeSheet(); toast(e.message, 'err'); }
   },
@@ -696,7 +742,11 @@ const H = {
     openSheet(`<h3>Configurações</h3><div class="lbl" style="margin-top:4px">Método de leitura (separação e conferência)</div>
       ${o('unit', 'Bipe 1 a 1', 'Cada leitura do EAN conta 1 unidade. O item fecha sozinho ao atingir a quantidade pedida. Itens sem EAN são confirmados manualmente.')}
       ${o('qty', 'Bipe + quantidade', 'Ao bipar o EAN abre a tela de quantidade (como no app do iFood): digite quantas unidades pegou e confirme.')}
-      <div class="meta" style="margin-top:10px">Configuração deste aparelho.</div>
+      <div class="meta" style="margin-top:6px">Método vale só para este aparelho.</div>
+      <div class="lbl" style="margin-top:16px">Conferência (vale para todos)</div>
+      <button class="opt" style="width:100%;text-align:left;padding:12px;gap:12px" data-a="cfgSod" ${isAdmin() ? '' : 'disabled'}>
+        <span style="flex:1"><b style="font-family:var(--hd);font-size:16px">Quem separou pode conferir</b><span class="meta" style="display:block">${S.cfg.conf_permite_mesmo_separador === false ? 'Desligado: a conferência precisa ser feita por outra pessoa.' : 'Ligado: o mesmo usuário separa e confere o pedido.'}${isAdmin() ? '' : ' Somente o administrador altera.'}</span></span>
+        <span class="sw ${S.cfg.conf_permite_mesmo_separador === false ? '' : 'on'}"></span></button>
       <div class="acts"><button class="btn out grow" data-a="close">Fechar</button></div>`);
   },
   setModo(d) { S.modo = d.m; S.cnt = {}; savePrefs(); closeSheet(); render(); toast(d.m === 'qty' ? 'Modo: bipe + quantidade' : 'Modo: bipe 1 a 1', 'ok'); },
@@ -725,10 +775,87 @@ const H = {
     const st = q === ped ? 'separado' : 'parcial';
     if (await act('fn_pick_marcar_item', { p_item_id: id, p_status: st, p_qtd: q }, st === 'separado' ? 'Separado' : `Parcial: ${qf(q)} de ${qf(ped)}`)) { buzz(25); closeSheet(); delete S.cnt[id]; loadDet(); }
   },
+  async cfgSod() {
+    if (!isAdmin()) return;
+    const novo = S.cfg.conf_permite_mesmo_separador === false;
+    if (await act('fn_pick_config_salvar', { p_chave: 'conf_permite_mesmo_separador', p_valor: novo }, novo ? 'Quem separou agora pode conferir' : 'Conferência exige outra pessoa')) { S.cfg.conf_permite_mesmo_separador = novo; H.config(); }
+  },
+  async desassociar(d) {
+    const sep = d.k === 'sep';
+    if (!(await ask(sep ? 'Liberar separação?' : 'Liberar conferência?', `O DAV ${esc(d.dav)} sai de <b>${esc(d.q || 'quem assumiu')}</b> e volta para a fila ${sep ? 'de separação' : 'de conferência'}. O que já foi ${sep ? 'separado' : 'conferido'} é mantido.`, 'Liberar', true))) return;
+    if (await act('fn_pick_desassociar', { p_lista_id: d.id }, 'Pedido liberado')) { if (S.det) loadDet(); loadAll(true); }
+  },
+  volumes(d) { H.expedicao(d); },
+  async expedicao(d) {
+    openSheet('<h3>Volumes e etiqueta</h3><div class="empty">Carregando…</div>');
+    let e;
+    try { e = await rpc('fn_pick_expedicao', { p_lista_id: d.id }); } catch (er) { closeSheet(); return toast(er.message, 'err'); }
+    if (!e) { closeSheet(); return toast('Pedido não encontrado.', 'err'); }
+    S._exp = e;
+    const vs = e.volumes?.length ? e.volumes : [{ seq: 1, tipo: 'Caixa', peso_kg: null }];
+    S._vols = vs.map(v => ({ tipo: v.tipo || 'Caixa', peso_kg: v.peso_kg ?? '' }));
+    renderExp();
+  },
+  vstep(d) { vSync(); const n = Math.min(200, Math.max(1, S._vols.length + Number(d.d))); while (S._vols.length < n) S._vols.push({ tipo: S._vols.at(-1)?.tipo || 'Caixa', peso_kg: '' }); S._vols.length = n; renderExp(); },
+  vtodos() { vSync(); const t = S._vols[0]?.tipo || 'Caixa'; S._vols.forEach(v => v.tipo = t); renderExp(); },
+  async vsalvar() {
+    vSync();
+    const r = await act('fn_pick_volumes_salvar', { p_lista_id: S._exp.id, p_volumes: S._vols.map(v => ({ tipo: v.tipo, peso_kg: v.peso_kg === '' ? null : Number(String(v.peso_kg).replace(',', '.')) })) }, 'Volumes salvos');
+    if (r) { S._exp.volumes = S._vols.map((v, k) => ({ seq: k + 1, ...v })); S.vols[S._exp.id] = S._vols.length; renderExp(); loadAll(true); }
+  },
+  async etiqueta() {
+    vSync(); const e = S._exp;
+    if (!e.nf) return toast(MOTIVO.sem_nf, 'err');
+    if (!e.volumes?.length || e.volumes.length !== S._vols.length) return toast('Salve os volumes antes de imprimir.', 'err');
+    await imprimirEtiquetas(e);
+    if (await act('fn_pick_etiqueta_emitida', { p_lista_id: e.id })) { e.etiqueta_emitida_em = new Date().toISOString(); S.etq[e.id] = e.etiqueta_emitida_em; renderExp(); }
+  },
+  async expRef() { H.expedicao({ id: S._exp.id }); },
   scanCam: () => openScanner(),
   scanClose: () => closeScanner()
 };
 const conferir = (id, q) => H._confQ(id, q);
+const TIPOS_VOL = ['Caixa', 'Fardo', 'Saco', 'Pacote', 'Galão', 'Outro'];
+const docFmt = v => { if (!v) return ''; let s = String(v).replace(/\D/g, ''); if (s.length <= 11) { s = s.padStart(11, '0'); return s.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); } s = s.padStart(14, '0'); return s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5'); };
+function vSync() { document.querySelectorAll('[data-vt]').forEach(s => { S._vols[s.dataset.vt].tipo = s.value; }); document.querySelectorAll('[data-vp]').forEach(i => { S._vols[i.dataset.vp].peso_kg = i.value; }); }
+function renderExp() {
+  const e = S._exp, n = S._vols.length, salvo = e.volumes?.length === n && e.volumes.every((v, k) => (v.tipo || '') === S._vols[k].tipo && String(v.peso_kg ?? '') === String(S._vols[k].peso_kg ?? ''));
+  const pesoTot = S._vols.reduce((s, v) => s + (Number(String(v.peso_kg).replace(',', '.')) || 0), 0);
+  const conc = e.status === 'concluido';
+  openSheet(`<h3>DAV ${esc(e.nrodav)} · L${esc(e.loja)}</h3><div class="sub">${esc(e.cliente || '')}</div>
+    <div class="banner ${e.nf ? '' : 'red'}" style="margin:0 0 10px">${ic('i-fin')}<div style="flex:1">${e.nf ? `<b>NF ${esc(e.nf)}</b> · ${esc(e.nf_tipo || '')} · ${e.data_fat ? esc(e.data_fat.split('-').reverse().join('/')) : ''}` : '<b>Aguardando nota fiscal</b><br><span class="meta">A NF chega do ERP na próxima sincronização. A etiqueta libera quando ela existir.</span>'}</div>${e.nf ? '' : `<button class="btn out" data-a="expRef">${ic('i-ref')}</button>`}</div>
+    <div class="meta">${esc(e.tipo_entrega || '')}${e.endereco ? ' · ' + esc(e.endereco) : ''}</div>
+    <div class="lbl" style="margin-top:14px">Volumes</div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:8px"><div class="step"><button data-a="vstep" data-d="-1" aria-label="Menos">${ic('i-minus')}</button><input value="${n}" readonly aria-label="Quantidade de volumes"><button data-a="vstep" data-d="1" aria-label="Mais">${ic('i-plus')}</button></div>
+      <div class="meta" style="flex:1">${n} volume(s)${pesoTot ? ` · ${pesoTot.toLocaleString('pt-BR')} kg` : ''}</div>${n > 1 ? '<button class="btn out" data-a="vtodos">Tipo p/ todos</button>' : ''}</div>
+    ${S._vols.map((v, k) => `<div class="vrow"><b>${k + 1}</b><select data-vt="${k}" aria-label="Tipo do volume ${k + 1}">${TIPOS_VOL.map(t => `<option ${t === v.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select><input data-vp="${k}" inputmode="decimal" placeholder="kg" value="${esc(v.peso_kg ?? '')}" aria-label="Peso do volume ${k + 1} em kg"></div>`).join('')}
+    ${conc ? '' : '<div class="banner red" style="margin-top:10px">Volumes só podem ser gerados depois da conferência concluída.</div>'}
+    <div class="acts"><button class="btn ${salvo ? 'out' : 'pri'} grow" data-a="vsalvar" ${conc ? '' : 'disabled'}>${ic('i-check')}${salvo ? 'Volumes salvos' : 'Salvar volumes'}</button>
+      <button class="btn ok grow" data-a="etiqueta" ${e.nf && salvo && n ? '' : 'disabled'}>Imprimir etiqueta${n > 1 ? 's' : ''}</button></div>
+    ${e.etiqueta_emitida_em ? `<div class="meta" style="margin-top:8px;text-align:center">Etiqueta emitida em ${dt(e.etiqueta_emitida_em)}</div>` : ''}
+    <div class="acts"><button class="btn out grow" data-a="close">Fechar</button></div>`);
+}
+let jsbOk = null;
+function loadJsBarcode() {
+  if (jsbOk) return jsbOk;
+  jsbOk = new Promise(res => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js'; s.onload = () => res(true); s.onerror = () => { jsbOk = null; res(false); }; document.head.appendChild(s); });
+  return jsbOk;
+}
+async function imprimirEtiquetas(e) {
+  const temBc = await loadJsBarcode();
+  const n = e.volumes.length, hoje = new Date().toLocaleDateString('pt-BR');
+  $('print').innerHTML = e.volumes.map(v => `<div class="lb">
+    <div class="emp">O MUNDO DAS EMBALAGENS<small>Loja ${esc(e.loja)}</small></div>
+    <div class="vol"><b>${v.seq}/${n}</b><span>VOLUME<br>${esc(v.tipo || '')}${v.peso_kg ? ' · ' + esc(Number(v.peso_kg).toLocaleString('pt-BR')) + ' kg' : ''}</span></div>
+    <div class="g2"><div><div class="k">${esc(e.nf_tipo === 'Cupom' ? 'Cupom' : 'Nota fiscal')}</div><div class="v big">${esc(e.nf)}</div></div><div><div class="k">Pedido (DAV)</div><div class="v big">${esc(e.nrodav)}</div></div></div>
+    <div><div class="k">Destinatário</div><div class="v big">${esc(e.cliente || '')}</div>${e.cpfcnpj ? `<div class="v">${esc(docFmt(e.cpfcnpj))}</div>` : ''}</div>
+    <div><div class="k">${esc(e.tipo_entrega || 'Entrega')}</div><div class="v">${esc(e.endereco || '—')}</div></div>
+    <div class="g2"><div><div class="k">Emissão NF</div><div class="v">${e.data_fat ? esc(e.data_fat.split('-').reverse().join('/')) : '—'}</div></div><div><div class="k">Etiqueta</div><div class="v">${hoje}</div></div></div>
+    <div class="bc">${temBc ? `<svg class="bcs" data-c="${esc(e.loja + '-' + e.nrodav + '-' + v.seq)}"></svg>` : `<div class="v big">${esc(e.loja + '-' + e.nrodav + '-' + v.seq)}</div>`}</div></div>`).join('');
+  if (temBc) document.querySelectorAll('#print .bcs').forEach(s => { try { JsBarcode(s, s.dataset.c, { format: 'CODE128', width: 2, height: 70, fontSize: 16, margin: 0 }); } catch (x) {} });
+  await new Promise(r => setTimeout(r, 120));
+  window.print();
+}
 function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
 
 document.addEventListener('click', e => {
@@ -806,6 +933,7 @@ function route() {
   }
   S.det = null;
   if (TABS.some(t => t.k === h)) S.tab = h;
+  if (S.tab === 'despacho' && S.prof && !podeDespacho()) { S.tab = 'separacao'; history.replaceState(null, '', '#separacao'); }
   render(false); window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
