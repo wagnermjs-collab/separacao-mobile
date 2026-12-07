@@ -35,12 +35,28 @@ jobs:
           path: ~/.android/debug.keystore
           key: separacao-debug-keystore-v1
 
+      - name: Chave fixa (secrets do repositório)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/separacao.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/separacao.jks" >> "$GITHUB_ENV"
+            echo "Assinando com a chave fixa."
+          else
+            echo "::warning::Secrets ANDROID_KEYSTORE_B64 / ANDROID_KEY_PASSWORD ausentes: usando chave de teste."
+          fi
+
       - name: Compilar APK
         working-directory: android
-        run: gradle assembleDebug --no-daemon --stacktrace
+        env:
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Copiar APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Separacao.apk
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Separacao.apk
+          rm -f "$RUNNER_TEMP/separacao.jks"
 
       - uses: actions/upload-artifact@v4
         with:

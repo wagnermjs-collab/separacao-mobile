@@ -16,8 +16,24 @@ android {
         versionCode = build
         versionName = "1.0.$build"
     }
+    // Chave fixa: vem dos secrets do GitHub (ANDROID_KEYSTORE_B64 / ANDROID_KEY_PASSWORD).
+    val ksFile = System.getenv("KEYSTORE_FILE")
+    signingConfigs {
+        create("fixa") {
+            if (ksFile != null) {
+                storeFile = file(ksFile)
+                storePassword = System.getenv("KEY_PASSWORD")
+                keyAlias = "separacao"
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         getByName("debug") { isMinifyEnabled = false }
+        getByName("release") {
+            isMinifyEnabled = false
+            signingConfig = if (ksFile != null) signingConfigs.getByName("fixa") else signingConfigs.getByName("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
