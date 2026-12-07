@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b2b">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Separação</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--nav:#0d0b2b;--red:#d71920;--red2:#b3121a;--bg:#f4f4f7;--card:#fff;--ink:#16162a;--mut:#6b6b80;--line:#e4e4ec;--soft:#ececf3;--ok:#1d9e75;--warn:#ef9f27;--bad:#e24b4a;--blue:#3b6fd8;--hd:'Barlow Semi Condensed',system-ui,sans-serif}
+:root[data-theme=dark]{--bg:#0b0b15;--card:#16162a;--ink:#ececf5;--mut:#9a9ab3;--line:#2a2a44;--soft:#202038}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+input,select,textarea{font-size:16px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:var(--nav);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;align-items:center;gap:8px}
+header h1{font:700 22px/1 var(--hd);margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;border:1px solid #ffffff2a}
+.hbtn.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.av{display:flex;align-items:center;gap:8px;border:1px solid #ffffff2a;border-radius:24px;padding:3px 10px 3px 3px;color:#fff}
+.av b{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#e8472e,#9b1010);display:grid;place-items:center;font:700 12px var(--hd);border:2px solid #f7b500}
+.av span{font-size:13px;line-height:1.1;text-align:left}.av small{display:block;color:#f7b500;font:700 10px var(--hd);letter-spacing:.06em;text-transform:uppercase}
+@media(max-width:380px){.av span{display:none}}
+
+/* toolbar */
+#tool{position:sticky;top:calc(env(safe-area-inset-top) + 56px);z-index:15;background:var(--bg);padding:10px 12px 8px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.srch{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 10px;height:44px;color:var(--mut)}
+.srch input{border:0;outline:0;background:none;flex:1;height:100%;color:var(--ink)}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dates label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.dates input{flex:1;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px}
+
+main{max-width:780px;margin:0 auto;padding:12px 12px calc(84px + env(safe-area-inset-bottom))}
+.ttl{font:700 21px/1.1 var(--hd);margin:4px 0 2px}.sub{color:var(--mut);font-size:13px;margin-bottom:12px}
+
+/* bottom nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{position:relative;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font:600 10.5px var(--hd);letter-spacing:-.01em;padding:0 1px}
+nav button.on{color:var(--red)}nav button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--red)}
+nav i{position:absolute;top:6px;left:calc(50% + 6px);font:700 10px/16px var(--hd);font-style:normal;min-width:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff}
+@media(min-width:900px){nav{max-width:780px;margin:0 auto;border:1px solid var(--line);border-radius:14px 14px 0 0}}
+</style>
+</head>
+<body>
+<header id="hdr" class="hide">
+  <h1 id="htitle">Separação</h1>
+  <button class="hbtn" data-a="refresh" id="rbtn" aria-label="Atualizar"><svg class="i"><use href="#i-ref"/></svg></button>
+  <button class="av" data-a="profile" aria-label="Perfil"><b id="avi">—</b><span><span id="avn">—</span><small id="avr"></small></span></button>
+</header>
+<div id="tool" class="hide">
+  <div class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Buscar por DAV ou cliente…" autocomplete="off"></div>
+  <div class="dates" id="dates"><label>De<input type="date" id="de"></label><label>Até<input type="date" id="ate"></label></div>
+</div>
+
+<style>
+/* cards & lists */
+.sec{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;overflow:hidden}
+.sech{display:flex;align-items:center;gap:8px;padding:12px 14px;font:700 16px var(--hd);background:var(--soft);width:100%;text-align:left}
+.sech .cnt{font:600 12px var(--hd);background:var(--card);border-radius:10px;padding:1px 8px;color:var(--mut)}
+.sech .ch{margin-left:auto;transition:transform .2s}.sec.closed .ch{transform:rotate(-90deg)}.sec.closed .secb{display:none}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}
+.row .tx{flex:1;cursor:pointer}
+.dav{font:700 16px var(--hd)}.dav em{font-style:normal;font-weight:500;color:var(--mut)}
+.meta svg.i{width:14px;height:14px}
+.meta{font-size:12.5px;color:var(--mut);line-height:1.35;overflow-wrap:anywhere}
+.pill{display:inline-block;font:700 11px/1 var(--hd);letter-spacing:.02em;text-transform:uppercase;padding:5px 8px;border-radius:7px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.pill.ok{background:#1d9e7522;color:var(--ok)}.pill.bad{background:#e24b4a22;color:var(--bad)}.pill.warn{background:#ef9f2726;color:#b9700b}.pill.blue{background:#3b6fd822;color:var(--blue)}
+:root[data-theme=dark] .pill.warn{color:var(--warn)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:9px;font:700 14px var(--hd);background:var(--soft);color:var(--ink);white-space:nowrap}
+.btn.pri{background:var(--red);color:#fff}.btn.pri:active{background:var(--red2)}
+.btn.ok{background:var(--ok);color:#fff}.btn.out{border:1px solid var(--line);background:var(--card)}
+.btn.bad{background:#e24b4a1c;color:var(--bad)}
+.btn.big{min-height:52px;font-size:16px;width:100%}
+.btn:disabled{opacity:.45}
+.btn svg.i{width:18px;height:18px}
+.empty{padding:22px;text-align:center;color:var(--mut);font-size:14px}
+.more{width:100%;padding:12px;border-top:1px solid var(--line);color:var(--red);font:700 14px var(--hd)}
+
+.card{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.ctop{display:flex;align-items:flex-start;gap:8px}.ctop .tx{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{white-space:nowrap;flex:none;min-height:36px;padding:0 12px;border-radius:18px;border:1.5px solid var(--line);font:600 13px var(--hd);display:inline-flex;align-items:center;gap:6px;background:var(--card)}
+.chip.on{border-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent)}
+.lbl{font:600 11px var(--hd);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-top:10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.acts .grow{flex:1}
+.bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden;margin-top:8px}.bar b{display:block;height:100%;background:var(--ok);border-radius:3px}
+.prazo{font:700 12px var(--hd);white-space:nowrap}.prazo.late{color:var(--bad)}.prazo.soon{color:#c47a07}
+</style>
+
+<main id="main"></main>
+
+<style>
+/* detail / items */
+.dhd{position:sticky;top:calc(env(safe-area-inset-top) + 56px);z-index:12;background:var(--bg);margin:-12px -12px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--mut);font:600 14px var(--hd);min-height:32px}
+.scan{display:flex;gap:8px;margin-top:8px}.scan .srch{flex:1}
+.banner{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:#3b6fd814;border:1px solid #3b6fd844;margin-bottom:10px;font-size:14px}
+.banner.red{background:#e24b4a14;border-color:#e24b4a44}
+.it{display:grid;grid-template-columns:64px 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:9px;scroll-margin-top:190px}
+.it.flash{animation:fl 1s}@keyframes fl{0%{box-shadow:0 0 0 3px var(--blue)}100%{box-shadow:0 0 0 0 transparent}}
+.it.done{opacity:.62}
+.img{width:64px;height:64px;border-radius:9px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--mut)}
+.img img{width:100%;height:100%;object-fit:contain;background:#fff}
+.itn{font-weight:600;line-height:1.25}
+.end{display:inline-flex;align-items:center;gap:4px;font:700 13px var(--hd);color:var(--blue);margin-top:3px}
+.qrow{display:flex;align-items:baseline;gap:10px;margin-top:6px;flex-wrap:wrap}
+.qbig{font:700 26px/1 var(--hd)}.qbig small{font-size:13px;color:var(--mut);margin-left:3px}
+.it .acts{grid-column:1/-1;margin-top:2px}
+.step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.step button{width:44px;height:44px;display:grid;place-items:center}
+.step input{width:64px;height:44px;border:0;text-align:center;background:none;font:700 20px var(--hd);outline:0}
+.foot{position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));z-index:14;padding:10px 12px;background:linear-gradient(transparent,var(--bg) 30%);display:flex;gap:8px;max-width:780px;margin:0 auto}
+.tabs2{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-top:10px}
+.cmp>div{background:var(--soft);border-radius:10px;padding:8px;font-size:13px}.cmp b{display:block;font-size:11px;text-transform:uppercase;color:var(--mut);font-family:var(--hd)}
+table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t .n{text-align:right;white-space:nowrap}
+</style>
+
+<nav id="nav" class="hide"></nav>
+
+<style>
+/* sheet, toast, scanner, login */
+#shade{position:fixed;inset:0;background:#0008;z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+#shade.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--card);border-radius:18px 18px 0 0;max-height:88vh;overflow:auto;transform:translateY(105%);transition:transform .22s;padding:8px 16px calc(18px + env(safe-area-inset-bottom));max-width:780px;margin:0 auto}
+#sheet.on{transform:none}
+#sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:4px auto 10px}
+#sheet h3{font:700 20px var(--hd);margin:0 0 4px}
+.fld{display:block;margin-top:12px}.fld span{display:block;font:600 13px var(--hd);color:var(--mut);margin-bottom:4px}
+.fld input,.fld textarea,.fld select{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;min-height:44px}
+.opt{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+.opt.on{border-color:var(--red);background:#d7192010}
+.res{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;cursor:pointer}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 66px);transform:translate(-50%,-12px);z-index:60;background:#16162a;color:#fff;padding:11px 16px;border-radius:10px;font-weight:600;font-size:14px;opacity:0;transition:.2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.err{background:var(--bad)}#toast.ok{background:var(--ok)}
+#scanner{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+#scanner video{flex:1;width:100%;object-fit:cover}
+#scanner .frame{position:absolute;left:10%;right:10%;top:35%;height:22%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px #0007}
+#scanner .sbar{position:absolute;left:0;right:0;bottom:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;color:#fff}
+#scanner .last{flex:1;font:700 16px var(--hd)}
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--nav)}
+#login form{width:100%;max-width:380px;background:var(--card);border-radius:18px;padding:24px}
+#login h2{font:700 30px var(--hd);margin:0}
+.logo{width:52px;height:52px;border-radius:14px;background:var(--red);display:grid;place-items:center;color:#fff;margin-bottom:14px}
+.logo svg.i{width:30px;height:30px}
+</style>
+
+<div id="login" class="hide">
+  <form id="lform">
+    <div class="logo"><svg class="i"><use href="#i-sep"/></svg></div>
+    <h2>Separação</h2>
+    <div class="sub">Entre com o mesmo usuário do portal.</div>
+    <label class="fld"><span>E-mail</span><input id="lem" type="email" autocomplete="username" required></label>
+    <label class="fld"><span>Senha</span><input id="lpw" type="password" autocomplete="current-password" required></label>
+    <div id="lerr" class="meta" style="color:var(--bad);margin-top:10px"></div>
+    <button class="btn pri big" style="margin-top:14px" id="lbtn">Entrar</button>
+    <div class="meta" style="text-align:center;margin-top:14px">v1.0.0 · mobile</div>
+  </form>
+</div>
+
+<div id="shade" data-a="close"></div>
+<div id="sheet" role="dialog" aria-modal="true"></div>
+<div id="toast"></div>
+<div id="scanner" class="hide">
+  <video id="vid" playsinline muted></video>
+  <div class="frame"></div>
+  <div class="sbar"><div class="last" id="slast">Aponte para o código de barras</div><button class="btn" data-a="scanClose" style="background:#fff;color:#000">Fechar</button></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ref" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-desp" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></symbol>
+  <symbol id="i-sep" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10"/></symbol>
+  <symbol id="i-pend" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.5 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.5A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.5z"/></symbol>
+  <symbol id="i-conf" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/><path d="m15 17 2 2 4-4"/></symbol>
+  <symbol id="i-fin" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 15l2 2 4-4"/></symbol>
+  <symbol id="i-canc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+</svg>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+/* ================= CONFIG ================= */
+const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
+const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
+const VERSAO = 'v1.2.0 · 2026-12-07';
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
+const db = sb.schema('staging');
+
+const TABS = [
+  { k: 'despacho', n: 'Despacho', i: 'i-desp', t: 'Despacho de pedidos' },
+  { k: 'separacao', n: 'Separação', i: 'i-sep', t: 'Separação' },
+  { k: 'pendencias', n: 'Pendências', i: 'i-pend', t: 'Pendências' },
+  { k: 'conferencia', n: 'Conferência', i: 'i-conf', t: 'Conferência' },
+  { k: 'finalizados', n: 'Finalizados', i: 'i-fin', t: 'Finalizados' },
+  { k: 'cancelados', n: 'Cancelados', i: 'i-canc', t: 'Cancelados' }
+];
+const MOTIVO = {
+  lista_inexistente: 'Pedido não encontrado.', fora_da_separacao: 'Este pedido não está mais na separação.',
+  ja_assumida: 'Outra pessoa já assumiu este pedido.', itens_pendentes: 'Ainda há itens pendentes ou aguardando substituição.',
+  ja_enviado: 'Este pedido já foi enviado para a separação.', etapa_nao_dispara: 'Mova o pedido para a etapa "Pronto p/ separar" antes de enviar.',
+  sem_classe: 'Defina a classificação (Urgente, Prioridade ou Normal) antes de enviar.', status_invalido: 'Status inválido.',
+  item_inexistente: 'Item não encontrado.', fora_do_despacho: 'O pedido já saiu do despacho.', ja_pendente: 'Já existe uma substituição aguardando aprovação.',
+  ja_puxado: 'Este DAV já foi puxado.', sem_itens_separaveis: 'Este DAV não tem itens para separar.',
+  pendencia_inexistente: 'Pendência não encontrada.', ja_resolvida: 'Esta pendência já foi resolvida.',
+  fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
+  itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
+  nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.',
+  sem_permissao: 'Você não tem permissão para cancelar este pedido.', classe_invalida: 'Classificação inválida.'
+};
+const ROLE_TAB = { separador: 'separacao', conferente: 'conferencia' };
+
+/* ================= STATE ================= */
+const S = {
+  user: null, prof: null, tab: 'despacho', det: null,
+  pool: [], funil: [], etapas: [], classes: [], fsep: [], fconf: [], pend: [], fin: [], canc: [], fat: {},
+  lista: null, items: [], cnt: {}, filtro: 'pend', ordEnd: false,
+  q: '', de: '', ate: '', poolLim: 40, poolOpen: true, loading: false, modo: 'unit'
+};
+try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ordEnd = !!p.ordEnd; if (p.modo === 'qty') S.modo = 'qty'; } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('sep-mobile-prefs', JSON.stringify({ theme: document.documentElement.dataset.theme || '', ordEnd: S.ordEnd, modo: S.modo })); } catch (e) {} };
+
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ic = (n, cls = '') => `<svg class="i ${cls}"><use href="#${n}"/></svg>`;
+const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const qf = v => v == null ? '—' : Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 3 });
+const strip = v => String(v ?? '').trim().replace(/\.0+$/, '');
+const dt = ts => { if (!ts) return '—'; const d = new Date(ts); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+const dEm = (d, h) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)} ${String(h || '').slice(0, 5)}` : '—';
+const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const match = r => { const q = S.q.trim().toLowerCase(); if (!q) return true; return String(r.nrodav).includes(q) || String(r.nome_cliente || '').toLowerCase().includes(q); };
+function prazo(p) {
+  if (!p) return '';
+  const m = Math.round((new Date(p) - Date.now()) / 60000), a = Math.abs(m);
+  const t = a >= 1440 ? `${Math.floor(a / 1440)}d ${Math.floor(a % 1440 / 60)}h` : a >= 60 ? `${Math.floor(a / 60)}h ${a % 60}m` : `${a}m`;
+  return `<span class="prazo ${m < 0 ? 'late' : m < 60 ? 'soon' : ''}">${m < 0 ? 'Atrasado ' + t : 'Prazo ' + t}</span>`;
+}
+function prazoDt(p) {
+  if (!p) return '';
+  const d = new Date(p), m = (d - Date.now()) / 60000;
+  const s = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ', ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `<span class="prazo ${m < 0 ? 'late' : m < 60 ? 'soon' : ''}" style="display:inline-flex;align-items:center;gap:4px"><svg class="i" style="width:14px;height:14px"><use href="#i-clock"/></svg>${m < 0 ? 'Atrasado' : 'Prazo'} · ${s}</span>`;
+}
+let tt;
+function toast(msg, kind = '') { const t = $('toast'); t.textContent = msg; t.className = 'on ' + kind; clearTimeout(tt); tt = setTimeout(() => t.className = '', 2600); }
+
+async function rpc(fn, args = {}) { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; }
+async function act(fn, args, okMsg) {
+  try {
+    const r = await rpc(fn, args);
+    if (r && r.ok === false) { toast(MOTIVO[r.motivo] || r.motivo || 'Não foi possível.', 'err'); buzz([60, 40, 60]); return null; }
+    if (okMsg) toast(okMsg, 'ok');
+    return r || { ok: true };
+  } catch (e) { toast(e.message || 'Erro de conexão', 'err'); return null; }
+}
+
+/* ================= SHEET ================= */
+let sheetRes = null;
+function openSheet(html) { $('sheet').innerHTML = '<div class="grab"></div>' + html; $('sheet').classList.add('on'); $('shade').classList.add('on'); }
+function closeSheet(v) { $('sheet').classList.remove('on'); $('shade').classList.remove('on'); if (sheetRes) { const r = sheetRes; sheetRes = null; r(v); } }
+function ask(title, msg, ok = 'Confirmar', danger = false) {
+  return new Promise(res => {
+    sheetRes = res;
+    openSheet(`<h3>${esc(title)}</h3><div class="meta" style="font-size:14px">${msg}</div>
+      <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn ${danger ? 'bad' : 'pri'} grow" data-a="sheetOk">${esc(ok)}</button></div>`);
+  });
+}
+
+/* ================= DATA ================= */
+async function loadAll(silent) {
+  if (S.loading) return; S.loading = true; $('rbtn').classList.add('spin');
+  const [pool, funil, et, cl, fs, fc, pe, fi, ca] = await Promise.allSettled([
+    rpc('fn_pick_pool'),
+    db.from('pick_lista').select('id,loja,nrodav,nome_cliente,canal_venda,vendedor,valortotal,funil_etapa_id,classificacao_id,prazo_limite,despachado_em,despachado_por').eq('status', 'em_despacho').order('despachado_em'),
+    rpc('fn_pick_etapa_listar'), rpc('fn_pick_classe_listar'),
+    rpc('fn_pick_fila_separacao'), rpc('fn_pick_fila_conferencia'), rpc('fn_pick_fila_pendencias'),
+    rpc('fn_pick_fila_finalizados'), rpc('fn_pick_fila_cancelados')
+  ]);
+  const v = (r, d = []) => r.status === 'fulfilled' ? (r.value?.data !== undefined && r.value?.error !== undefined ? (r.value.data || d) : (r.value || d)) : d;
+  S.pool = v(pool); S.funil = v(funil); S.etapas = v(et).filter(e => e.ativo).sort((a, b) => a.ordem - b.ordem);
+  S.classes = v(cl).filter(c => c.ativo).sort((a, b) => a.ordem - b.ordem);
+  S.fsep = v(fs); S.fconf = v(fc); S.pend = v(pe); S.fin = v(fi); S.canc = v(ca);
+  if (S.prof?.role === 'vendedor') S.funil = S.funil.filter(l => l.despachado_por === S.user.id);
+  const ids = S.fin.map(f => f.id);
+  if (ids.length) { const { data } = await db.from('pick_lista').select('id,faturado_em').in('id', ids); S.fat = Object.fromEntries((data || []).map(r => [r.id, r.faturado_em])); }
+  const err = [pool, fs, fc].find(r => r.status === 'rejected');
+  if (err && !silent) toast('Falha ao carregar: ' + (err.reason?.message || ''), 'err');
+  S.loading = false; $('rbtn').classList.remove('spin');
+  if (S.det) await loadDet(true); else render();
+}
+async function loadDet(keep) {
+  const id = S.det.id;
+  try {
+    const [{ data: l, error }, items] = await Promise.all([db.from('pick_lista').select('*').eq('id', id).single(), rpc('fn_pick_itens_lista', { p_lista_id: id })]);
+    if (error) throw error;
+    S.lista = l; S.items = items || [];
+  } catch (e) { toast(e.message, 'err'); }
+  render(keep);
+}
+
+/* ================= RENDER ================= */
+function render(keepScroll = true) {
+  const y = window.scrollY;
+  renderNav();
+  const tab = TABS.find(t => t.k === S.tab);
+  $('htitle').textContent = S.det ? `DAV ${S.det.dav || ''}` : 'Separação';
+  $('tool').classList.toggle('hide', !!S.det);
+  $('dates').classList.toggle('hide', S.tab !== 'despacho');
+  let h = '';
+  if (S.det) h = S.det.kind === 'sep' ? vSepDet() : vConfDet();
+  else h = ({ despacho: vDespacho, separacao: vSep, pendencias: vPend, conferencia: vConf, finalizados: vFin, cancelados: vCanc })[S.tab]();
+  $('main').innerHTML = h;
+  if (keepScroll) window.scrollTo(0, y);
+}
+function renderNav() {
+  const badge = { despacho: S.funil.length, separacao: S.fsep.length, pendencias: S.pend.length, conferencia: S.fconf.length };
+  $('nav').innerHTML = TABS.map(t => `<button data-a="tab" data-t="${t.k}" class="${S.tab === t.k ? 'on' : ''}">${ic(t.i)}${t.n}${badge[t.k] ? `<i>${badge[t.k]}</i>` : ''}</button>`).join('');
+}
+const etapaNome = id => S.etapas.find(e => e.id === id)?.nome || '—';
+const classe = id => S.classes.find(c => c.id === id);
+
+/* ---------- DESPACHO ---------- */
+function poolFiltered() {
+  return S.pool.filter(r => match(r) && (!S.de || r.dataemissao >= S.de) && (!S.ate || r.dataemissao <= S.ate));
+}
+function vDespacho() {
+  const pool = poolFiltered(), shown = pool.slice(0, S.poolLim);
+  const funil = S.funil.filter(match);
+  let h = `<div class="ttl">Despacho de pedidos</div><div class="sub">${funil.length} no funil · ${S.pool.length} no pool</div>`;
+  h += `<div class="sec ${S.poolOpen ? '' : 'closed'}"><button class="sech" data-a="togglePool">${ic('i-box')}Pool de pedidos a puxar <span class="cnt">${pool.length}</span>${ic('i-down', 'ch')}</button><div class="secb">`;
+  h += shown.length ? shown.map(r => `<div class="row"><div class="tx" data-a="davItens" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">
+      <div class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></div>
+      <div class="meta">${esc(r.nome_cliente)} · ${dEm(r.dataemissao, r.horaemissao)} · ${r.itens} ${r.itens == 1 ? 'item' : 'itens'} · ${brl(r.valortotal)}</div>
+      <div style="margin-top:5px"><span class="pill">${esc(r.vendedor || '—')}</span></div></div>
+      <button class="btn pri" data-a="puxar" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">${ic('i-plus')}Puxar</button></div>`).join('')
+    : '<div class="empty">Nenhum DAV no pool com esses filtros.</div>';
+  if (pool.length > shown.length) h += `<button class="more" data-a="poolMore">Mostrar mais (${pool.length - shown.length})</button>`;
+  h += '</div></div>';
+  for (const e of S.etapas) {
+    const ls = funil.filter(l => l.funil_etapa_id === e.id);
+    h += `<div class="sec"><div class="sech"><span class="dot" style="background:${esc(e.cor || (e.dispara_separacao ? 'var(--ok)' : 'var(--mut)'))}"></span>${esc(e.nome)}<span class="cnt" style="margin-left:auto">${ls.length}</span></div>
+      <div style="padding:10px 10px 0">${ls.length ? ls.map(cardFunil).join('') : '<div class="empty" style="padding:14px 0 18px">—</div>'}</div></div>`;
+  }
+  const orf = funil.filter(l => !S.etapas.some(e => e.id === l.funil_etapa_id));
+  if (orf.length) h += `<div class="sec"><div class="sech">Sem etapa<span class="cnt" style="margin-left:auto">${orf.length}</span></div><div style="padding:10px 10px 0">${orf.map(cardFunil).join('')}</div></div>`;
+  return h;
+}
+function cardFunil(l) {
+  const c = classe(l.classificacao_id), et = S.etapas.find(e => e.id === l.funil_etapa_id);
+  const pode = et?.dispara_separacao && c;
+  return `<div class="card" style="border-left-color:${esc(c?.cor || 'var(--line)')}">
+    <div class="ctop"><div class="tx" data-a="davItens" data-l="${esc(l.loja)}" data-d="${esc(l.nrodav)}"><div class="dav">DAV ${esc(l.nrodav)} <em>· L${esc(l.loja)}</em></div>
+    <div class="meta">${esc(l.nome_cliente)} · ${brl(l.valortotal)} · ${esc(l.canal_venda || '')}</div></div>${prazo(l.prazo_limite)}</div>
+    <div class="lbl">Classificação</div>
+    <div class="chips">${S.classes.map(k => `<button class="chip ${k.id === l.classificacao_id ? 'on' : ''}" style="color:${esc(k.cor)}" data-a="classe" data-id="${l.id}" data-c="${k.id}"><span class="dot" style="background:${esc(k.cor)}"></span><span style="color:var(--ink)">${esc(k.nome)}</span></button>`).join('')}</div>
+    <div class="lbl">Etapa</div>
+    <div class="chips">${S.etapas.map(e => `<button class="chip ${e.id === l.funil_etapa_id ? 'on' : ''}" style="color:var(--red)" data-a="etapa" data-id="${l.id}" data-e="${e.id}"><span style="color:var(--ink)">${esc(e.nome)}</span></button>`).join('')}</div>
+    <div class="acts"><button class="btn bad" data-a="cancelar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">Cancelar</button>
+    <button class="btn pri grow" data-a="enviar" data-id="${l.id}" ${pode ? '' : 'disabled'}>${ic('i-send')}Enviar p/ separação</button></div>
+    ${pode ? '' : `<div class="meta" style="margin-top:6px">${!c ? 'Defina a classificação' : ''}${!c && !et?.dispara_separacao ? ' e mova' : (!et?.dispara_separacao ? 'Mova' : '')}${!et?.dispara_separacao ? ' para uma etapa que libera a separação' : ''}.</div>`}
+  </div>`;
+}
+
+/* ---------- FILAS ---------- */
+function filaCard(r, kind) {
+  const tot = Number(r.total_itens || 0), done = Number(kind === 'sep' ? r.separados : r.conferidos || 0);
+  const me = kind === 'sep' ? r.separador_id === S.user.id : r.conferente_id === S.user.id;
+  const quem = kind === 'sep' ? r.separador_nome : r.conferente_nome;
+  const emCurso = r.status === 'em_separacao' || r.status === 'em_conferencia';
+  const st = emCurso ? `<span class="pill blue" style="text-transform:none">${kind === 'sep' ? 'em separação' : 'em conferência'}</span>` : '';
+  const op = kind === 'sep' ? 'openSep' : 'openConf';
+  const lbl = emCurso ? 'Continuar' : (kind === 'sep' ? 'Separar' : 'Conferir');
+  const bloqueado = emCurso && quem && !me;
+  return `<div class="card" style="border-left-color:${esc(r.classe_cor || 'var(--line)')}">
+    <div class="tx" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}" style="cursor:pointer">
+      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></span>
+        ${r.classe_nome ? `<span class="pill" style="text-transform:none;color:${esc(r.classe_cor)};background:color-mix(in srgb,${esc(r.classe_cor)} 16%,transparent)">${esc(r.classe_nome)}</span>` : ''}${st}
+        ${Number(r.retorno_itens) ? `<span class="pill bad" style="text-transform:none">${r.retorno_itens} retorno</span>` : ''}</div>
+      <div class="meta" style="margin-top:4px">${esc(r.nome_cliente)} · ${esc(r.canal_venda || '')} · ${brl(r.valortotal)}</div>
+      <div class="meta" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center">${prazoDt(r.prazo_limite)}<span>${done}/${tot} itens</span>
+        ${kind === 'conf' && r.separador_nome ? `<span>Sep.: ${esc(r.separador_nome)}</span>` : ''}
+        ${quem ? `<span style="display:inline-flex;align-items:center;gap:3px">${ic('i-user')}${me ? 'Você' : esc(quem)}</span>` : ''}</div>
+      <div class="bar"><b style="width:${tot ? Math.round(done / tot * 100) : 0}%"></b></div></div>
+    <div class="acts"><button class="btn pri grow" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-play')}${bloqueado ? 'Ver' : lbl}</button>
+      <button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-canc')}Cancelar</button></div></div>`;
+}
+function vSep() {
+  const l = S.fsep.filter(match);
+  return `<div class="ttl">Fila de separação</div><div class="sub">${l.length} pedido(s) · ordenado por prazo</div>` + (l.length ? l.map(r => filaCard(r, 'sep')).join('') : '<div class="empty">Nenhum pedido aguardando separação.</div>');
+}
+function vConf() {
+  const l = S.fconf.filter(match);
+  return `<div class="ttl">Fila de conferência</div><div class="sub">${l.length} pedido(s)</div>` + (l.length ? l.map(r => filaCard(r, 'conf')).join('') : '<div class="empty">Nenhum pedido aguardando conferência.</div>');
+}
+
+/* ---------- ITEM VIEW ---------- */
+function itemsSorted(list) {
+  const a = [...list];
+  if (S.ordEnd) a.sort((x, y) => String(x.endereco_gondola || 'ZZZ').localeCompare(String(y.endereco_gondola || 'ZZZ'), 'pt-BR', { numeric: true }));
+  return a;
+}
+const img = it => `<div class="img">${it.imagem_url ? `<img loading="lazy" src="${esc(it.imagem_url)}" alt="" onerror="this.remove()">` : ''}${ic('i-box')}</div>`;
+function detHead(kind) {
+  const l = S.lista || {}, tot = S.items.length;
+  const done = kind === 'sep' ? S.items.filter(i => i.status_sep !== 'pendente').length : S.items.filter(i => i.status_conf === 'conferido' || i.status_sep === 'em_falta').length;
+  return `<div class="dhd"><button class="back" data-a="back">${ic('i-left')}Voltar</button>
+    <div class="ctop" style="margin-top:2px"><div class="tx"><div class="dav">DAV ${esc(l.nrodav || '')} <em>· L${esc(l.loja || '')}</em></div><div class="meta">${esc(l.nome_cliente || '')} · ${brl(l.valortotal)}</div></div>${prazo(l.prazo_limite)}</div>
+    <div class="bar"><b style="width:${tot ? Math.round(done / tot * 100) : 0}%"></b></div>
+    <div class="scan"><div class="srch">${ic('i-search')}<input id="scanIn" inputmode="numeric" placeholder="Bipe ou digite o EAN / código" autocomplete="off" enterkeyhint="go"></div>
+      <button class="btn pri" data-a="scanCam" aria-label="Ler com a câmera" style="width:48px;padding:0">${ic('i-cam')}</button></div>
+    <div class="tabs2">
+      <button class="chip ${S.filtro === 'pend' ? 'on' : ''}" style="color:var(--red)" data-a="filtro" data-f="pend"><span style="color:var(--ink)">A fazer</span></button>
+      <button class="chip ${S.filtro === 'all' ? 'on' : ''}" style="color:var(--red)" data-a="filtro" data-f="all"><span style="color:var(--ink)">Todos (${tot})</span></button>
+      <button class="chip ${S.ordEnd ? 'on' : ''}" style="color:var(--blue)" data-a="ordEnd">${ic('i-pin')}<span style="color:var(--ink)">Por endereço</span></button>
+      <button class="chip" data-a="config">${ic(S.modo === 'qty' ? 'i-hash' : 'i-sep')}<span>${S.modo === 'qty' ? 'Bipe + qtde' : 'Bipe 1 a 1'}</span></button></div></div>`;
+}
+
+function vSepDet() {
+  const l = S.lista; if (!l) return '<div class="empty">Carregando…</div>';
+  const mine = l.separador_id === S.user.id, livre = l.status === 'aguardando' || (l.status === 'em_separacao' && !l.separador_id);
+  const ativo = l.status === 'em_separacao' && mine;
+  let h = detHead('sep');
+  if (!['aguardando', 'em_separacao'].includes(l.status)) h += `<div class="banner">Este pedido já saiu da separação (${esc(l.status)}).</div>`;
+  else if (!ativo) h += livre || mine ? `<div class="banner">${ic('i-sep')}<div style="flex:1">Assuma o pedido para começar a separar.</div><button class="btn pri" data-a="assumir">Assumir</button></div>`
+    : `<div class="banner red">Pedido em separação por outra pessoa. Somente leitura.</div>`;
+  let its = itemsSorted(S.items);
+  if (S.filtro === 'pend') its = its.filter(i => i.status_sep === 'pendente' || i.aguardando_sub);
+  h += its.length ? its.map(i => itSep(i, ativo)).join('') : `<div class="empty">${S.filtro === 'pend' ? 'Tudo separado. Confira e conclua.' : 'Sem itens.'}</div>`;
+  const pend = S.items.filter(i => i.status_sep === 'pendente' || i.aguardando_sub).length;
+  if (ativo) h += `<div style="height:70px"></div><div class="foot"><button class="btn ok big" data-a="concluirSep" ${pend ? 'disabled' : ''}>${ic('i-check')}${pend ? `Faltam ${pend} item(ns)` : 'Concluir separação'}</button></div>`;
+  return h;
+}
+function itSep(i, ativo) {
+  const c = S.cnt[i.id] || 0, sub = i.origem === 'substituicao';
+  const st = i.aguardando_sub ? '<span class="pill warn">Aguardando aprovação da substituição</span>'
+    : { separado: '<span class="pill ok">Separado</span>', parcial: '<span class="pill warn">Parcial</span>', em_falta: '<span class="pill bad">Em falta</span>', pendente: '' }[i.status_sep] || '';
+  let acts = '';
+  if (ativo && !i.aguardando_sub) {
+    const extra = `<button class="btn bad" data-a="mark" data-id="${i.id}" data-s="em_falta">Falta</button>${sub ? '' : `<button class="btn out" data-a="sub" data-id="${i.id}" aria-label="Substituir">${ic('i-swap')}</button>`}`;
+    if (i.status_sep === 'pendente') {
+      if (S.modo === 'qty') acts = `<div class="acts"><button class="btn pri grow" data-a="qtd" data-id="${i.id}">${ic('i-hash')}Informar qtde</button>${extra}</div>`;
+      else if (strip(i.ean)) acts = `<div class="acts"><div class="btn out grow" style="cursor:default">${ic('i-sep')}Bipe · ${c}/${qf(i.qtd_pedida)}</div>
+        ${c ? `<button class="btn ok" data-a="fechar" data-id="${i.id}">Fechar com ${c}</button>` : ''}${extra}</div>`;
+      else acts = `<div class="acts"><button class="btn ok grow" data-a="mark" data-id="${i.id}" data-s="separado">${ic('i-check')}Separado</button>
+        <button class="btn out" data-a="parcial" data-id="${i.id}">Parcial</button>${extra}</div><div class="meta" style="grid-column:1/-1">Item sem EAN cadastrado: confirmação manual.</div>`;
+    }
+    else acts = `<div class="acts"><button class="btn out" data-a="mark" data-id="${i.id}" data-s="pendente">${ic('i-undo')}Desfazer</button>
+      ${i.status_sep === 'em_falta' && !sub ? `<button class="btn out grow" data-a="sub" data-id="${i.id}">${ic('i-swap')}Propor substituto</button>` : ''}</div>`;
+  }
+  return `<div class="it ${i.status_sep !== 'pendente' && !i.aguardando_sub ? 'done' : ''}" id="it-${i.id}">${img(i)}<div>
+    <div class="itn">${esc(i.descricao)}</div>
+    <div class="meta">Cód ${esc(i.cod_produto)}${i.ean ? ' · EAN ' + esc(strip(i.ean)) : ''}</div>
+    ${i.endereco_gondola ? `<div class="end">${ic('i-pin')}${esc(i.endereco_gondola)}</div>` : ''}
+    <div class="qrow"><span class="qbig">${qf(i.qtd_pedida)}<small>${esc(i.unidade || '')}</small></span>
+      ${i.status_sep !== 'pendente' && i.qtd_separada != null ? `<span class="meta">separado ${qf(i.qtd_separada)}</span>` : ''}
+      ${c && i.status_sep === 'pendente' ? `<span class="pill blue">Bipado ${c}</span>` : ''}</div>
+    <div class="chips" style="margin-top:6px">${st}${sub ? '<span class="pill blue">Substituto</span>' : ''}${i.divergencia_flag ? '<span class="pill bad">Retorno da conferência</span>' : ''}</div>
+    </div>${acts}</div>`;
+}
+
+function vConfDet() {
+  const l = S.lista; if (!l) return '<div class="empty">Carregando…</div>';
+  const mine = l.conferente_id === S.user.id, ativo = l.status === 'em_conferencia' && mine;
+  let h = detHead('conf');
+  if (!['separado', 'em_conferencia'].includes(l.status)) h += `<div class="banner">Este pedido não está mais na conferência (${esc(l.status)}).</div>`;
+  else if (!ativo) h += l.status === 'separado' || mine ? `<div class="banner">${ic('i-conf')}<div style="flex:1">Assuma para conferir. A conferência é às cegas: conte o que está no volume.</div><button class="btn pri" data-a="assumirConf">Assumir</button></div>`
+    : `<div class="banner red">Pedido em conferência por outra pessoa. Somente leitura.</div>`;
+  let its = itemsSorted(S.items);
+  if (S.filtro === 'pend') its = its.filter(i => ['separado', 'parcial'].includes(i.status_sep) && i.status_conf !== 'conferido');
+  h += its.length ? its.map(i => itConf(i, ativo)).join('') : `<div class="empty">${S.filtro === 'pend' ? 'Todos os itens conferidos.' : 'Sem itens.'}</div>`;
+  const div = S.items.filter(i => i.status_conf === 'divergente').length;
+  const falta = S.items.filter(i => ['separado', 'parcial'].includes(i.status_sep) && i.status_conf !== 'conferido').length;
+  if (ativo) h += `<div style="height:70px"></div><div class="foot">${div ? `<button class="btn bad big" data-a="devolver">${ic('i-undo')}Devolver ${div}</button>` : ''}
+    <button class="btn ok big" data-a="concluirConf" ${falta ? 'disabled' : ''}>${ic('i-check')}${falta ? `Faltam ${falta}` : 'Concluir conferência'}</button></div>`;
+  return h;
+}
+function itConf(i, ativo) {
+  const conferivel = ['separado', 'parcial'].includes(i.status_sep);
+  const st = !conferivel ? '<span class="pill bad">Em falta — não conferir</span>'
+    : { conferido: '<span class="pill ok">Conferido</span>', divergente: '<span class="pill bad">Divergente</span>', pendente: '<span class="pill">A conferir</span>' }[i.status_conf] || '';
+  const v = S.cnt[i.id] ?? (i.qtd_conferida ?? 0);
+  const revela = i.status_conf === 'divergente' || i.status_conf === 'conferido';
+  return `<div class="it ${i.status_conf === 'conferido' || !conferivel ? 'done' : ''}" id="it-${i.id}">${img(i)}<div>
+    <div class="itn">${esc(i.descricao)}</div>
+    <div class="meta">Cód ${esc(i.cod_produto)}${i.ean ? ' · EAN ' + esc(strip(i.ean)) : ''} · ${esc(i.unidade || '')}</div>
+    <div class="chips" style="margin-top:6px">${st}${i.origem === 'substituicao' ? '<span class="pill blue">Substituto</span>' : ''}</div>
+    ${revela ? `<div class="meta" style="margin-top:6px">Separado ${qf(i.qtd_separada)} · Conferido <b style="color:${i.status_conf === 'divergente' ? 'var(--bad)' : 'var(--ok)'}">${qf(i.qtd_conferida)}</b></div>` : ''}
+    </div>${ativo && conferivel ? `<div class="acts"><div class="step"><button data-a="step" data-id="${i.id}" data-d="-1" aria-label="Menos">${ic('i-minus')}</button>
+      <input inputmode="decimal" value="${esc(v)}" data-in="${i.id}" aria-label="Quantidade conferida"><button data-a="step" data-id="${i.id}" data-d="1" aria-label="Mais">${ic('i-plus')}</button></div>
+      ${S.modo === 'qty' ? `<button class="btn out" data-a="qtd" data-id="${i.id}" aria-label="Informar quantidade">${ic('i-hash')}</button>` : ''}<button class="btn ${i.status_conf === 'conferido' ? 'out' : 'pri'} grow" data-a="conf" data-id="${i.id}">${ic('i-check')}${i.status_conf === 'pendente' ? 'Conferir' : 'Reconferir'}</button></div>` : ''}</div>`;
+}
+
+/* ---------- PENDÊNCIAS / FINALIZADOS / CANCELADOS ---------- */
+function vPend() {
+  const l = S.pend.filter(match);
+  return `<div class="ttl">Pendências</div><div class="sub">Substituições propostas pelo separador aguardando decisão</div>` + (l.length ? l.map(p => {
+    const dp = (Number(p.sub_preco || 0) * Number(p.sub_qtd || 0)) - (Number(p.original_preco || 0) * Number(p.original_qtd || 0));
+    return `<div class="card" style="border-left-color:var(--warn)">
+    <div class="ctop"><div class="tx"><div class="dav">DAV ${esc(p.nrodav)} <em>· L${esc(p.loja)}</em></div><div class="meta">${esc(p.nome_cliente)} · por ${esc(p.criada_por_nome || '—')} em ${dt(p.criada_em)}</div></div>${prazo(p.prazo_limite)}</div>
+    <div class="cmp"><div><b>Original</b>${esc(p.original_desc)}<br>${qf(p.original_qtd)} × ${brl(p.original_preco)}</div><span>${ic('i-swap')}</span>
+      <div><b>Sugerido</b>${esc(p.sub_desc)}<br>Cód ${esc(p.sub_cod)} · ${qf(p.sub_qtd)} ${esc(p.sub_unidade || '')} × ${p.sub_preco != null ? brl(p.sub_preco) : '—'}</div></div>
+    ${p.sub_preco != null ? `<div class="meta" style="margin-top:6px">Diferença estimada: <b style="color:${dp > 0 ? 'var(--bad)' : 'var(--ok)'}">${dp > 0 ? '+' : ''}${brl(dp)}</b></div>` : ''}
+    ${p.obs ? `<div class="meta" style="margin-top:6px">Obs.: ${esc(p.obs)}</div>` : ''}
+    <label class="fld"><span>Mensagem (opcional)</span><input id="pm-${p.id}" placeholder="Ex.: cliente aprovou por WhatsApp"></label>
+    <div class="acts"><button class="btn bad grow" data-a="pendRes" data-id="${p.id}" data-ok="0">Rejeitar</button><button class="btn ok grow" data-a="pendRes" data-id="${p.id}" data-ok="1">${ic('i-check')}Aprovar</button></div></div>`;
+  }).join('') : '<div class="empty">Nenhuma pendência em aberto.</div>');
+}
+function vFin() {
+  const l = S.fin.filter(match);
+  return `<div class="ttl">Finalizados</div><div class="sub">${l.length} pedido(s) separados e conferidos</div>` + (l.length ? l.map(f => {
+    const fat = S.fat[f.id];
+    return `<div class="card" style="border-left-color:${fat ? 'var(--ok)' : 'var(--blue)'}" data-a="openFin" data-id="${f.id}">
+    <div class="ctop"><div class="tx"><div class="dav">DAV ${esc(f.nrodav)} <em>· L${esc(f.loja)}</em></div><div class="meta">${esc(f.nome_cliente)} · ${brl(f.valortotal)}</div></div>
+    ${fat ? '<span class="pill ok">Faturado</span>' : '<span class="pill blue">A faturar</span>'}</div>
+    <div class="meta" style="margin-top:6px">Concluído ${dt(f.concluido_em)} · Sep. ${esc(f.separador_nome || '—')} · Conf. ${esc(f.conferente_nome || '—')}</div>
+    ${Number(f.n_alteracoes) ? `<div class="chips"><span class="pill warn">${f.n_alteracoes} alteração(ões)</span><span class="pill">${Number(f.valor_delta) > 0 ? '+' : ''}${brl(f.valor_delta)}</span></div>` : ''}</div>`;
+  }).join('') : '<div class="empty">Nenhum pedido finalizado.</div>');
+}
+function vCanc() {
+  const l = S.canc.filter(match);
+  return `<div class="ttl">Cancelados</div><div class="sub">${l.length} pedido(s)</div>` + (l.length ? l.map(c => `<div class="card" style="border-left-color:var(--bad)">
+    <div class="ctop"><div class="tx"><div class="dav">DAV ${esc(c.nrodav)} <em>· L${esc(c.loja)}</em></div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
+    ${c.cancelado_obs ? `<div class="meta" style="margin-top:6px">“${esc(c.cancelado_obs)}”</div>` : ''}
+    <div class="meta" style="margin-top:6px">${esc(c.cancelado_por_nome || '—')} · ${dt(c.cancelado_em)}</div></div>`).join('') : '<div class="empty">Nenhum pedido cancelado.</div>');
+}
+
+/* ================= ACTIONS ================= */
+const H = {
+  close: () => closeSheet(false), sheetOk: () => closeSheet(true),
+  tab: d => go(d.t),
+  back: () => history.length > 1 ? history.back() : go(S.tab),
+  refresh: () => loadAll(),
+  togglePool: () => { S.poolOpen = !S.poolOpen; render(); },
+  poolMore: () => { S.poolLim += 60; render(); },
+  async davItens(d) {
+    openSheet(`<h3>DAV ${esc(d.d)} · L${esc(d.l)}</h3><div class="empty">Carregando itens…</div>`);
+    try {
+      const it = await rpc('fn_pick_dav_itens', { p_loja: d.l, p_nrodav: d.d });
+      const tot = (it || []).reduce((s, r) => s + Number(r.subtotal || 0), 0);
+      openSheet(`<h3>DAV ${esc(d.d)} · L${esc(d.l)}</h3><div class="sub">${it.length} item(ns) · ${brl(tot)}</div>
+        <table class="t"><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Subtotal</th></tr>${it.map(r => `<tr><td>${esc(r.descricao)}<div class="meta">Cód ${esc(strip(r.cod_produto))}</div></td><td class="n">${qf(r.quantidade)} ${esc(r.unidade || '')}</td><td class="n">${brl(r.subtotal)}</td></tr>`).join('')}</table>
+        <div class="acts"><button class="btn out grow" data-a="close">Fechar</button></div>`);
+    } catch (e) { closeSheet(); toast(e.message, 'err'); }
+  },
+  async puxar(d, b) {
+    b.disabled = true;
+    const r = await act('fn_pick_puxar', { p_loja: d.l, p_nrodav: d.d }, `DAV ${d.d} puxado para o funil`);
+    if (r) { buzz(30); await loadAll(true); } else b.disabled = false;
+  },
+  async classe(d) { if (await act('fn_pick_definir_classe', { p_lista_id: d.id, p_classificacao_id: d.c })) loadAll(true); },
+  async etapa(d) { if (await act('fn_pick_mover_etapa', { p_lista_id: d.id, p_etapa_id: d.e })) loadAll(true); },
+  async enviar(d, b) { b.disabled = true; if (await act('fn_pick_enviar_separacao', { p_lista_id: d.id }, 'Enviado para a separação')) loadAll(true); else b.disabled = false; },
+  cancelar(d) {
+    S._canc = { id: d.id, m: '' };
+    openSheet(`<h3>Cancelar DAV ${esc(d.dav)}</h3><div class="meta">O pedido sai do fluxo e vai para Cancelados.</div>
+      ${['Falta de Produto', 'Desistência do Cliente', 'Outros'].map(m => `<button class="opt" data-a="cmot" data-m="${m}" style="width:100%">${esc(m)}</button>`).join('')}
+      <label class="fld"><span>Observação</span><textarea id="cobs" rows="2"></textarea></label>
+      <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn bad grow" data-a="cancOk">Cancelar pedido</button></div>`);
+  },
+  cmot(d, b) { S._canc.m = d.m; document.querySelectorAll('.opt').forEach(o => o.classList.toggle('on', o === b)); },
+  async cancOk() {
+    if (!S._canc.m) return toast('Escolha o motivo.', 'err');
+    const obs = $('cobs').value.trim() || null;
+    if (await act('fn_pick_cancelar', { p_lista_id: S._canc.id, p_motivo: S._canc.m, p_obs: obs }, 'Pedido cancelado')) { closeSheet(); if (S.det) go(S.tab); loadAll(true); }
+  },
+  openSep: d => openDet('sep', d.id, d.dav), openConf: d => openDet('conf', d.id, d.dav),
+  filtro: d => { S.filtro = d.f; render(false); },
+  ordEnd: () => { S.ordEnd = !S.ordEnd; savePrefs(); render(); },
+  async assumir() { if (await act('fn_pick_assumir', { p_lista_id: S.det.id }, 'Pedido assumido')) { loadDet(); loadAll(true); } },
+  async assumirConf() { if (await act('fn_pick_assumir_conferencia', { p_lista_id: S.det.id }, 'Conferência assumida')) { loadDet(); loadAll(true); } },
+  async mark(d) {
+    const it = S.items.find(i => i.id === d.id);
+    if (d.s === 'em_falta' && !(await ask('Marcar em falta?', `${esc(it?.descricao)} será marcado como <b>em falta</b>. Você ainda pode propor um substituto.`, 'Marcar falta', true))) return;
+    if (await act('fn_pick_marcar_item', { p_item_id: d.id, p_status: d.s, p_qtd: d.s === 'separado' ? Number(it.qtd_pedida) : null })) { buzz(25); delete S.cnt[d.id]; loadDet(); }
+  },
+  parcial(d) {
+    const it = S.items.find(i => i.id === d.id); S._par = { id: d.id, max: Number(it.qtd_pedida) };
+    S.cnt._p = S.cnt[d.id] || 0;
+    openSheet(`<h3>Separação parcial</h3><div class="meta">${esc(it.descricao)} · pedido ${qf(it.qtd_pedida)} ${esc(it.unidade || '')}</div>
+      <div style="display:flex;justify-content:center;margin:18px 0"><div class="step"><button data-a="pstep" data-d="-1">${ic('i-minus')}</button><input id="pq" inputmode="decimal" value="${S.cnt._p}"><button data-a="pstep" data-d="1">${ic('i-plus')}</button></div></div>
+      <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn pri grow" data-a="parOk">Confirmar parcial</button></div>`);
+  },
+  pstep(d) { const i = $('pq'); i.value = Math.max(0, (Number(String(i.value).replace(',', '.')) || 0) + Number(d.d)); },
+  async parOk() {
+    const q = Number(String($('pq').value).replace(',', '.'));
+    if (!(q > 0) || q >= S._par.max) return toast(`Informe entre 0 e ${qf(S._par.max)} (para o total use "Separado").`, 'err');
+    if (await act('fn_pick_marcar_item', { p_item_id: S._par.id, p_status: 'parcial', p_qtd: q }, 'Parcial registrado')) { closeSheet(); delete S.cnt[S._par.id]; loadDet(); }
+  },
+  sub(d) {
+    const it = S.items.find(i => i.id === d.id); S._sub = { id: d.id, it, p: null };
+    openSheet(`<h3>Propor substituto</h3><div class="meta">Para: ${esc(it.descricao)} · ${qf(it.qtd_pedida)} ${esc(it.unidade || '')}. O vendedor aprova em Pendências.</div>
+      <label class="fld"><span>Buscar produto (nome, código ou EAN)</span><input id="sq" autocomplete="off"></label><div id="sres"></div>
+      <div id="ssel" class="hide"><label class="fld"><span>Quantidade</span><input id="sqt" inputmode="decimal" value="${qf(it.qtd_pedida)}"></label>
+      <label class="fld"><span>Observação</span><input id="sob" placeholder="Ex.: mesma linha, cor diferente"></label></div>
+      <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn pri grow" data-a="subOk">Enviar para aprovação</button></div>`);
+    $('sq').addEventListener('input', debounce(async e => {
+      const t = e.target.value.trim(); if (t.length < 2) { $('sres').innerHTML = ''; return; }
+      try {
+        const r = await rpc('fn_pick_buscar_produto', { p_termo: t }); S._sub.res = r || [];
+        $('sres').innerHTML = S._sub.res.length ? S._sub.res.map((p, k) => `<div class="res" data-a="subPick" data-k="${k}">${img(p)}<div style="flex:1"><div class="itn">${esc(p.descricao)}</div><div class="meta">Cód ${esc(p.cod_produto)} · ${esc(p.unidade || '')} · estoque ${qf(p.estoque)}</div></div></div>`).join('') : '<div class="empty">Nada encontrado.</div>';
+      } catch (er) { toast(er.message, 'err'); }
+    }, 350));
+    setTimeout(() => $('sq').focus(), 250);
+  },
+  subPick(d, b) { S._sub.p = S._sub.res[d.k]; document.querySelectorAll('.res').forEach(r => r.style.background = r === b ? 'var(--soft)' : ''); $('ssel').classList.remove('hide'); },
+  async subOk() {
+    const p = S._sub.p; if (!p) return toast('Escolha o produto substituto.', 'err');
+    const q = Number(String($('sqt').value).replace(',', '.')); if (!(q > 0)) return toast('Quantidade inválida.', 'err');
+    if (await act('fn_pick_propor_substituicao', { p_item_id: S._sub.id, p_cod: p.cod_produto, p_ean: strip(p.ean), p_desc: p.descricao, p_unidade: p.unidade, p_qtd: q, p_obs: $('sob').value.trim() || null }, 'Substituição enviada para aprovação')) { closeSheet(); loadDet(); loadAll(true); }
+  },
+  async concluirSep() {
+    if (!(await ask('Concluir separação?', 'O pedido vai para a fila de conferência.', 'Concluir'))) return;
+    if (await act('fn_pick_concluir_separacao', { p_lista_id: S.det.id }, 'Separação concluída')) { buzz([40, 30, 40]); go('separacao'); loadAll(true); }
+  },
+  step(d) { const cur = Number(S.cnt[d.id] ?? (S.items.find(i => i.id === d.id)?.qtd_conferida ?? 0)); S.cnt[d.id] = Math.max(0, cur + Number(d.d)); const inp = document.querySelector(`[data-in="${d.id}"]`); if (inp) inp.value = S.cnt[d.id]; },
+  async conf(d) {
+    const inp = document.querySelector(`[data-in="${d.id}"]`); const q = Number(String(inp?.value ?? S.cnt[d.id] ?? 0).replace(',', '.'));
+    return conferir(d.id, q);
+  },
+  async _confQ(id, q) {
+    if (!(q >= 0)) return toast('Quantidade inválida.', 'err');
+    const d = { id };
+    const r = await act('fn_pick_conferir_item', { p_item_id: d.id, p_qtd_conferida: q });
+    if (r) { if (r.status_conf === 'conferido') { toast('Conferido', 'ok'); buzz(25); } else { toast(`Divergente: separado ${qf(r.qtd_separada)}, conferido ${qf(q)}`, 'err'); buzz([80, 50, 80]); } delete S.cnt[d.id]; loadDet(); }
+  },
+  async devolver() {
+    if (!(await ask('Devolver ao separador?', 'Os itens divergentes voltam para a separação marcados como "retorno da conferência".', 'Devolver', true))) return;
+    if (await act('fn_pick_devolver_separador', { p_lista_id: S.det.id }, 'Devolvido ao separador')) { go('conferencia'); loadAll(true); }
+  },
+  async concluirConf() {
+    if (!(await ask('Concluir conferência?', 'O pedido vai para Finalizados e fica pronto para faturar.', 'Concluir'))) return;
+    if (await act('fn_pick_concluir_conferencia', { p_lista_id: S.det.id }, 'Pedido finalizado')) { buzz([40, 30, 40]); go('conferencia'); loadAll(true); }
+  },
+  async pendRes(d) {
+    const ok = d.ok === '1', msg = ($('pm-' + d.id)?.value || '').trim() || null;
+    if (!ok && !(await ask('Rejeitar substituição?', 'O item original fica como em falta.', 'Rejeitar', true))) return;
+    if (await act('fn_pick_resolver_pendencia', { p_pendencia_id: d.id, p_aprovar: ok, p_msg: msg }, ok ? 'Substituição aprovada' : 'Substituição rejeitada')) loadAll(true);
+  },
+  async openFin(d) {
+    const f = S.fin.find(x => x.id === d.id); const fat = S.fat[d.id];
+    openSheet(`<h3>DAV ${esc(f.nrodav)} · L${esc(f.loja)}</h3><div class="empty">Carregando…</div>`);
+    try {
+      const [alt, its] = await Promise.all([rpc('fn_pick_alteracoes', { p_lista_id: d.id }), rpc('fn_pick_itens_lista', { p_lista_id: d.id })]);
+      openSheet(`<h3>DAV ${esc(f.nrodav)} · L${esc(f.loja)}</h3><div class="sub">${esc(f.nome_cliente)} · ${brl(f.valortotal)} · ${fat ? 'faturado ' + dt(fat) : 'a faturar'}</div>
+        ${alt?.length ? `<div class="lbl">Alterações para o faturamento</div><table class="t">${alt.map(a => `<tr><td><span class="pill ${a.tipo === 'substituicao' ? 'blue' : 'warn'}">${esc(a.tipo)}</span><div>${esc(a.original_desc)} (${qf(a.original_qtd)})</div>${a.sub_desc ? `<div class="meta">→ ${esc(a.sub_desc)} (${qf(a.sub_qtd)})</div>` : `<div class="meta">separado ${qf(a.qtd_separada)}</div>`}</td><td class="n">${Number(a.delta_valor) > 0 ? '+' : ''}${brl(a.delta_valor)}</td></tr>`).join('')}</table>` : '<div class="meta">Sem alterações: pedido atendido como vendido.</div>'}
+        <div class="lbl">Itens</div><table class="t"><tr><th>Produto</th><th class="n">Ped.</th><th class="n">Sep.</th><th class="n">Conf.</th></tr>${(its || []).map(i => `<tr><td>${esc(i.descricao)}</td><td class="n">${qf(i.qtd_pedida)}</td><td class="n">${qf(i.qtd_separada)}</td><td class="n">${qf(i.qtd_conferida)}</td></tr>`).join('')}</table>
+        <div class="acts"><button class="btn out grow" data-a="close">Fechar</button>${fat ? '' : `<button class="btn ok grow" data-a="faturar" data-id="${d.id}">${ic('i-check')}Marcar faturado</button>`}</div>`);
+    } catch (e) { closeSheet(); toast(e.message, 'err'); }
+  },
+  async faturar(d) { if (await act('fn_pick_marcar_faturado', { p_lista_id: d.id }, 'Marcado como faturado')) { closeSheet(); loadAll(true); } },
+  profile() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    openSheet(`<h3>${esc(S.prof?.nome_exibicao || S.user.email)}</h3><div class="sub">${esc(S.user.email)} · ${esc(S.prof?.role || '')}</div>
+      <button class="opt" style="width:100%" data-a="config">Configurações · ${S.modo === 'qty' ? 'Bipe + quantidade' : 'Bipe 1 a 1'}</button>
+      ${matchMedia('(display-mode: standalone)').matches ? '' : '<button class="opt" style="width:100%" data-a="instalar">Instalar na tela inicial</button>'}
+      <button class="opt" style="width:100%" data-a="theme">${dark ? 'Tema claro' : 'Tema escuro'}</button>
+      <button class="opt" style="width:100%;color:var(--bad)" data-a="logout">Sair</button>
+      <div class="meta" style="text-align:center;margin-top:14px">${VERSAO}</div>`);
+  },
+  theme() { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; savePrefs(); closeSheet(); },
+  async logout() { closeSheet(); await sb.auth.signOut(); location.hash = ''; showLogin(); },
+  config() {
+    const o = (k, t, s) => `<button class="opt ${S.modo === k ? 'on' : ''}" style="width:100%;text-align:left;padding:12px;align-items:flex-start" data-a="setModo" data-m="${k}"><span class="dot" style="margin-top:6px;background:${S.modo === k ? 'var(--red)' : 'var(--line)'}"></span><span><b style="font-family:var(--hd);font-size:16px">${t}</b><span class="meta" style="display:block">${s}</span></span></button>`;
+    openSheet(`<h3>Configurações</h3><div class="lbl" style="margin-top:4px">Método de leitura (separação e conferência)</div>
+      ${o('unit', 'Bipe 1 a 1', 'Cada leitura do EAN conta 1 unidade. O item fecha sozinho ao atingir a quantidade pedida. Itens sem EAN são confirmados manualmente.')}
+      ${o('qty', 'Bipe + quantidade', 'Ao bipar o EAN abre a tela de quantidade (como no app do iFood): digite quantas unidades pegou e confirme.')}
+      <div class="meta" style="margin-top:10px">Configuração deste aparelho.</div>
+      <div class="acts"><button class="btn out grow" data-a="close">Fechar</button></div>`);
+  },
+  setModo(d) { S.modo = d.m; S.cnt = {}; savePrefs(); closeSheet(); render(); toast(d.m === 'qty' ? 'Modo: bipe + quantidade' : 'Modo: bipe 1 a 1', 'ok'); },
+  async fechar(d) {
+    const it = S.items.find(i => i.id === d.id), n = S.cnt[d.id] || 0;
+    if (!(await ask('Fechar item parcial?', `${esc(it.descricao)}: ${n} de ${qf(it.qtd_pedida)} ${esc(it.unidade || '')}. O restante fica como não atendido.`, 'Fechar parcial'))) return;
+    if (await act('fn_pick_marcar_item', { p_item_id: d.id, p_status: 'parcial', p_qtd: n }, 'Parcial registrado')) { delete S.cnt[d.id]; loadDet(); }
+  },
+  qtd(d) {
+    const it = S.items.find(i => i.id === d.id); if (!it) return;
+    const sep = S.det.kind === 'sep'; S._q = { id: d.id, sep, ped: Number(it.qtd_pedida) };
+    const v = sep ? qf(it.qtd_pedida) : '';
+    openSheet(`<div style="display:flex;gap:12px;align-items:center">${img(it)}<div><h3 style="font-size:18px">${esc(it.descricao)}</h3><div class="meta">Cód ${esc(it.cod_produto)}${it.ean ? ' · EAN ' + esc(strip(it.ean)) : ''}</div></div></div>
+      ${sep ? `<div class="qrow" style="justify-content:center;margin-top:14px"><span class="meta">Pedido</span><span class="qbig">${qf(it.qtd_pedida)}<small>${esc(it.unidade || '')}</small></span></div>` : '<div class="meta" style="text-align:center;margin-top:14px">Conferência às cegas: conte as unidades no volume.</div>'}
+      <div style="display:flex;justify-content:center;margin:14px 0"><div class="step" style="transform:scale(1.25)"><button data-a="qstep" data-d="-1">${ic('i-minus')}</button><input id="qq" inputmode="decimal" value="${esc(v)}" placeholder="0"><button data-a="qstep" data-d="1">${ic('i-plus')}</button></div></div>
+      <div class="acts" style="margin-top:22px"><button class="btn out grow" data-a="close">Voltar</button><button class="btn pri grow" data-a="qtdOk">${ic('i-check')}Confirmar</button></div>`);
+    setTimeout(() => { const i = $('qq'); if (i) { i.focus(); i.select(); } }, 260);
+  },
+  qstep(d) { const i = $('qq'); i.value = Math.max(0, (Number(String(i.value).replace(',', '.')) || 0) + Number(d.d)); },
+  async qtdOk() {
+    const q = Number(String($('qq').value).replace(',', '.')), { id, sep, ped } = S._q;
+    if (!(q >= 0) || $('qq').value === '') return toast('Informe a quantidade.', 'err');
+    if (!sep) { closeSheet(); return conferir(id, q); }
+    if (q > ped) return toast(`Maior que o pedido (${qf(ped)}).`, 'err');
+    if (q === 0) { closeSheet(); return H.mark({ id, s: 'em_falta' }); }
+    const st = q === ped ? 'separado' : 'parcial';
+    if (await act('fn_pick_marcar_item', { p_item_id: id, p_status: st, p_qtd: q }, st === 'separado' ? 'Separado' : `Parcial: ${qf(q)} de ${qf(ped)}`)) { buzz(25); closeSheet(); delete S.cnt[id]; loadDet(); }
+  },
+  scanCam: () => openScanner(),
+  scanClose: () => closeScanner()
+};
+const conferir = (id, q) => H._confQ(id, q);
+function debounce(f, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  if (b.tagName !== 'BUTTON' && e.target.closest('button') && e.target.closest('button') !== b) return;
+  const f = H[b.dataset.a]; if (f) { e.preventDefault(); f(b.dataset, b, e); }
+});
+document.addEventListener('change', e => { const id = e.target.dataset?.in; if (id) S.cnt[id] = Number(String(e.target.value).replace(',', '.')) || 0; });
+
+/* ================= SCANNING ================= */
+function onCode(raw) {
+  const code = strip(raw).replace(/\s/g, ''); if (!code || !S.det) return;
+  const kind = S.det.kind;
+  const cands = S.items.filter(i => strip(i.ean) === code || String(i.cod_produto) === code);
+  const it = kind === 'sep' ? cands.find(i => i.status_sep === 'pendente' && !i.aguardando_sub) || cands[0]
+    : cands.find(i => ['separado', 'parcial'].includes(i.status_sep) && i.status_conf !== 'conferido') || cands[0];
+  if (!it) { toast(`Código ${code} não está neste pedido`, 'err'); buzz([120, 60, 120]); setLast('✗ ' + code); return; }
+  const l = S.lista;
+  const ativo = kind === 'sep' ? l.status === 'em_separacao' && l.separador_id === S.user.id : l.status === 'em_conferencia' && l.conferente_id === S.user.id;
+  if (!ativo) { toast('Assuma o pedido antes de bipar.', 'err'); return; }
+  if (S.modo === 'qty') {
+    if (kind === 'sep' && it.status_sep !== 'pendente') { toast('Este item já foi tratado.', 'err'); return; }
+    if (kind === 'conf' && !['separado', 'parcial'].includes(it.status_sep)) { toast('Item em falta: não deve estar no volume.', 'err'); buzz([120, 60, 120]); return; }
+    buzz(20); setLast(it.descricao); closeScanner(); H.qtd({ id: it.id }); return;
+  }
+  if (kind === 'sep') {
+    if (it.status_sep !== 'pendente') { toast('Este item já foi tratado.', 'err'); return; }
+    const n = (S.cnt[it.id] || 0) + 1; S.cnt[it.id] = n; buzz(20);
+    setLast(`${n}/${qf(it.qtd_pedida)} · ${it.descricao}`);
+    if (n >= Number(it.qtd_pedida)) { H.mark({ id: it.id, s: 'separado' }); toast(`${it.descricao}: completo`, 'ok'); }
+    else { toast(`${n} de ${qf(it.qtd_pedida)} — ${it.descricao}`); render(); }
+  } else {
+    if (!['separado', 'parcial'].includes(it.status_sep)) { toast('Item em falta: não deve estar no volume.', 'err'); buzz([120, 60, 120]); return; }
+    const n = Number(S.cnt[it.id] ?? 0) + 1; S.cnt[it.id] = n; buzz(20);
+    setLast(`${n} · ${it.descricao}`); toast(`${n} — ${it.descricao}`); render();
+  }
+  setTimeout(() => { const el = $('it-' + it.id); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('flash'); } }, 60);
+}
+const setLast = t => { $('slast').textContent = t; };
+document.addEventListener('keydown', e => {
+  if (e.target.id === 'scanIn' && e.key === 'Enter') { e.preventDefault(); const v = e.target.value; e.target.value = ''; onCode(v); }
+});
+let stream = null, det = null, scanT = null, lastC = '', lastAt = 0;
+async function openScanner() {
+  if (!window.isSecureContext) return openSheet(`<h3>Câmera indisponível aqui</h3><div class="meta" style="font-size:14px">O navegador só libera a câmera quando o app é aberto por um endereço <b>https</b> (site publicado ou app instalado). Aberto como arquivo (WhatsApp, Downloads) a câmera fica bloqueada.<br><br>Enquanto isso, use o campo <b>Bipe ou digite o EAN</b>: funciona com leitor Bluetooth ou digitando o código.</div><div class="acts"><button class="btn pri grow" data-a="close">Entendi</button></div>`);
+  if (!('BarcodeDetector' in window)) return toast('Este navegador não lê código pela câmera. Use o campo para bipar/digitar.', 'err');
+  try {
+    det = det || new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'itf', 'upc_a', 'upc_e'] });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const v = $('vid'); v.srcObject = stream; await v.play();
+    $('scanner').classList.remove('hide'); setLast('Aponte para o código de barras');
+    const loop = async () => {
+      if (!stream) return;
+      try { const r = await det.detect(v); if (r[0]) { const c = r[0].rawValue; if (c !== lastC || Date.now() - lastAt > 1500) { lastC = c; lastAt = Date.now(); onCode(c); } } } catch (e) {}
+      scanT = setTimeout(loop, 220);
+    };
+    loop();
+  } catch (e) { toast(e.name === 'NotAllowedError' ? 'Permissão da câmera negada. Libere em Configurações do site no Chrome.' : 'Não foi possível abrir a câmera: ' + e.message, 'err'); closeScanner(); }
+}
+function closeScanner() { clearTimeout(scanT); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('scanner').classList.add('hide'); }
+
+/* ================= ROUTING ================= */
+function go(tab) { S.det = null; S.tab = tab; if (location.hash !== '#' + tab) location.hash = tab; else render(false); }
+function openDet(kind, id, dav) { location.hash = `${kind}-${id}`; S._dav = dav; }
+function route() {
+  const h = location.hash.slice(1);
+  const m = h.match(/^(sep|conf)-([0-9a-f-]{36})$/);
+  closeScanner();
+  if (m) {
+    S.tab = m[1] === 'sep' ? 'separacao' : 'conferencia';
+    S.det = { kind: m[1], id: m[2], dav: S._dav || '' }; S.lista = null; S.items = []; S.cnt = {}; S.filtro = 'pend';
+    render(false); window.scrollTo(0, 0);
+    loadDet(false).then(() => { if (S.lista) { S.det.dav = S.lista.nrodav; render(); } });
+    return;
+  }
+  S.det = null;
+  if (TABS.some(t => t.k === h)) S.tab = h;
+  render(false); window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+$('q').addEventListener('input', debounce(e => { S.q = e.target.value; S.poolLim = 40; render(false); }, 200));
+$('de').addEventListener('change', e => { S.de = e.target.value; render(false); });
+$('ate').addEventListener('change', e => { S.ate = e.target.value; render(false); });
+
+/* ================= AUTH / BOOT ================= */
+function showLogin() { ['hdr', 'tool', 'nav', 'main'].forEach(i => $(i).classList.add('hide')); $('login').classList.remove('hide'); }
+async function startApp(user) {
+  S.user = user;
+  const { data: p } = await sb.from('profiles').select('nome_exibicao,role,ativo,vendedor_erp').eq('id', user.id).maybeSingle();
+  if (p && p.ativo === false) { await sb.auth.signOut(); showLogin(); $('lerr').textContent = 'Usuário inativo.'; return; }
+  S.prof = p || {};
+  $('avi').textContent = ini(S.prof.nome_exibicao || user.email); $('avn').textContent = (S.prof.nome_exibicao || user.email).split(' ')[0]; $('avr').textContent = S.prof.role || '';
+  $('login').classList.add('hide'); ['hdr', 'nav', 'main'].forEach(i => $(i).classList.remove('hide'));
+  if (!location.hash) S.tab = ROLE_TAB[S.prof.role] || 'despacho';
+  route();
+  await loadAll();
+  setInterval(() => { if (!document.hidden && !$('sheet').classList.contains('on') && !stream && !document.activeElement?.matches('input,textarea')) loadAll(true); }, 30000);
+}
+$('lform').addEventListener('submit', async e => {
+  e.preventDefault(); $('lerr').textContent = ''; $('lbtn').disabled = true;
+  const { data, error } = await sb.auth.signInWithPassword({ email: $('lem').value.trim(), password: $('lpw').value });
+  $('lbtn').disabled = false;
+  if (error) { $('lerr').textContent = error.message === 'Invalid login credentials' ? 'E-mail ou senha inválidos.' : error.message; return; }
+  startApp(data.user);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.user) loadAll(true); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+let instEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instEvt = e; });
+H.instalar = async () => { closeSheet(); if (!instEvt) return toast('Use o menu ⋮ do Chrome → Instalar app.', ''); instEvt.prompt(); await instEvt.userChoice; instEvt = null; };
+(async () => {
+  const { data } = await sb.auth.getSession();
+  if (data.session?.user) startApp(data.session.user); else showLogin();
+})();
+}
+</script>
+</body>
+</html>
