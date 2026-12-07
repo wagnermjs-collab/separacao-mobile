@@ -185,7 +185,6 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 <div id="toast"></div>
 <div id="print"></div>
 <style id="labelcss">
-@page{size:100mm 150mm;margin:0}
 .lb{width:100mm;height:150mm;padding:5mm;box-sizing:border-box;page-break-after:always;break-after:page;font-family:Barlow,Arial,sans-serif;color:#000;display:flex;flex-direction:column;gap:2.2mm;overflow:hidden}
 .lb:last-child{page-break-after:auto;break-after:auto}
 .lb .emp{font:700 15pt 'Barlow Semi Condensed',Arial;border-bottom:.6mm solid #000;padding-bottom:1.5mm;display:flex;justify-content:space-between;align-items:baseline}
@@ -196,6 +195,18 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 .lb .v{font:600 11pt/1.2 Barlow,Arial}.lb .v.big{font:700 14pt/1.15 'Barlow Semi Condensed',Arial}
 .lb .g2{display:grid;grid-template-columns:1fr 1fr;gap:2mm}
 .lb .bc{margin-top:auto;text-align:center}.lb .bc svg{width:88mm;height:24mm}
+.fx{width:190mm;height:46mm;display:flex;align-items:stretch;gap:2.5mm;font-family:Barlow,Arial,sans-serif;color:#1d2430;break-inside:avoid;page-break-inside:avoid;position:relative;margin:0 0 7mm}
+.fx::after{content:"";position:absolute;left:-4mm;right:-4mm;bottom:-3.6mm;border-bottom:.3mm dashed #9aa0aa}
+.fx:nth-child(5n)::after{display:none}
+.fx .tab{width:13mm;border:.3mm solid #cfd3da;border-radius:2mm;display:flex;align-items:center;justify-content:center}
+.fx .tab div{transform:rotate(-90deg);white-space:nowrap;text-align:center;line-height:1.15}
+.fx .tab b{display:block;font:700 10pt 'Barlow Semi Condensed',Arial;letter-spacing:.02em}.fx .tab span{display:block;font:500 7.5pt Barlow,Arial;letter-spacing:.06em;text-transform:uppercase}
+.fx .bx{flex:1;border:.35mm dashed #8a909a;border-radius:1.2mm;padding:3mm 4mm;display:flex;flex-direction:column;gap:1.3mm;overflow:hidden}
+.fx .bx h4{margin:0 0 .6mm;font:700 10.5pt 'Barlow Semi Condensed',Arial;letter-spacing:.03em}
+.fx .cid{font:500 8.5pt Barlow,Arial;color:#4a5260}.fx .nm{font:700 10pt Barlow,Arial;text-transform:uppercase;margin-top:1mm}
+.fx .ad{font:500 8.5pt/1.35 Barlow,Arial;margin-top:1.8mm}
+.fx .ex{margin-top:auto;font:600 7.5pt Barlow,Arial;color:#4a5260;display:flex;gap:3mm;flex-wrap:wrap}
+.fx .tes{width:6mm;display:flex;align-items:flex-start;justify-content:center;padding-top:1mm}
 </style>
 <div id="scanner" class="hide">
   <video id="vid" playsinline muted></video>
@@ -235,7 +246,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.4.0 · 2026-12-07';
+const VERSAO = 'v1.5.0 · 2026-12-07';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -272,11 +283,11 @@ const tabsVis = () => TABS.filter(t => t.k !== 'despacho' || podeDespacho());
 const S = {
   user: null, prof: null, tab: 'despacho', det: null,
   pool: [], funil: [], etapas: [], classes: [], fsep: [], fconf: [], pend: [], fin: [], canc: [], fat: {},
-  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {},
+  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, etqFmt: 'a4',
   q: '', de: '', ate: '', poolLim: 40, poolOpen: true, loading: false, modo: 'unit'
 };
-try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ord = ['padrao', 'end', 'dep'].includes(p.ord) ? p.ord : (p.ordEnd ? 'end' : 'padrao'); if (p.modo === 'qty') S.modo = 'qty'; } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem('sep-mobile-prefs', JSON.stringify({ theme: document.documentElement.dataset.theme || '', ord: S.ord, modo: S.modo })); } catch (e) {} };
+try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ord = ['padrao', 'end', 'dep'].includes(p.ord) ? p.ord : (p.ordEnd ? 'end' : 'padrao'); if (p.modo === 'qty') S.modo = 'qty'; if (p.etqFmt === 'termica') S.etqFmt = 'termica'; } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('sep-mobile-prefs', JSON.stringify({ theme: document.documentElement.dataset.theme || '', ord: S.ord, modo: S.modo, etqFmt: S.etqFmt })); } catch (e) {} };
 
 /* ================= HELPERS ================= */
 const $ = id => document.getElementById(id);
@@ -752,6 +763,9 @@ const H = {
       ${o('unit', 'Bipe 1 a 1', 'Cada leitura do EAN conta 1 unidade. O item fecha sozinho ao atingir a quantidade pedida. Itens sem EAN são confirmados manualmente.')}
       ${o('qty', 'Bipe + quantidade', 'Ao bipar o EAN abre a tela de quantidade (como no app do iFood): digite quantas unidades pegou e confirme.')}
       <div class="meta" style="margin-top:6px">Método vale só para este aparelho.</div>
+      <div class="lbl" style="margin-top:16px">Etiqueta de envio (este aparelho)</div>
+      ${[['a4', 'Folha A4 · impressora comum (Epson)', 'Faixas Destinatário/Remetente, até 5 por folha, com linha de corte. Imprime ou salva em PDF.'], ['termica', 'Térmica 100×150 mm', 'Uma etiqueta por volume, para impressora de etiquetas (Zebra, Elgin, Argox).']].map(([k, t, s]) => `<button class="opt ${S.etqFmt === k ? 'on' : ''}" style="width:100%;text-align:left;padding:12px;align-items:flex-start" data-a="setFmt" data-f="${k}"><span class="dot" style="margin-top:6px;background:${S.etqFmt === k ? 'var(--red)' : 'var(--line)'}"></span><span><b style="font-family:var(--hd);font-size:16px">${t}</b><span class="meta" style="display:block">${s}</span></span></button>`).join('')}
+      ${isAdmin() ? '<button class="opt" style="width:100%" data-a="remetente">Remetente da etiqueta (todos os aparelhos)</button>' : ''}
       <div class="lbl" style="margin-top:16px">Conferência (vale para todos)</div>
       <button class="opt" style="width:100%;text-align:left;padding:12px;gap:12px" data-a="cfgSod" ${isAdmin() ? '' : 'disabled'}>
         <span style="flex:1"><b style="font-family:var(--hd);font-size:16px">Quem separou pode conferir</b><span class="meta" style="display:block">${S.cfg.conf_permite_mesmo_separador === false ? 'Desligado: a conferência precisa ser feita por outra pessoa.' : 'Ligado: o mesmo usuário separa e confere o pedido.'}${isAdmin() ? '' : ' Somente o administrador altera.'}</span></span>
@@ -783,6 +797,20 @@ const H = {
     if (q === 0) { closeSheet(); return H.mark({ id, s: 'em_falta' }); }
     const st = q === ped ? 'separado' : 'parcial';
     if (await act('fn_pick_marcar_item', { p_item_id: id, p_status: st, p_qtd: q }, st === 'separado' ? 'Separado' : `Parcial: ${qf(q)} de ${qf(ped)}`)) { buzz(25); closeSheet(); delete S.cnt[id]; loadDet(); }
+  },
+  setFmt(d) { S.etqFmt = d.f; savePrefs(); H.config(); },
+  remetente() {
+    const r = S.cfg.remetente || {};
+    const f = (k, t, ph = '') => `<label class="fld"><span>${t}</span><input id="rm-${k}" value="${esc(r[k] || '')}" placeholder="${ph}"></label>`;
+    openSheet(`<h3>Remetente da etiqueta</h3><div class="meta">Vale para todas as etiquetas, em todos os aparelhos.</div>
+      ${f('nome', 'Nome')}${f('cidade_titulo', 'Cidade em destaque (topo)', 'Ex.: Osasco')}${f('endereco', 'Endereço')}${f('bairro', 'Bairro')}
+      <div style="display:grid;grid-template-columns:2fr 1fr 1.4fr;gap:8px">${f('cidade', 'Cidade')}${f('uf', 'UF')}${f('cep', 'CEP')}</div>
+      <div class="acts"><button class="btn out grow" data-a="config">Voltar</button><button class="btn pri grow" data-a="remSalvar">Salvar</button></div>`);
+  },
+  async remSalvar() {
+    const v = {}; ['nome', 'cidade_titulo', 'endereco', 'bairro', 'cidade', 'uf', 'cep'].forEach(k => v[k] = $('rm-' + k).value.trim());
+    if (!v.nome || !v.cidade) return toast('Informe ao menos nome e cidade.', 'err');
+    if (await act('fn_pick_config_salvar', { p_chave: 'remetente', p_valor: v }, 'Remetente salvo')) { S.cfg.remetente = v; H.config(); }
   },
   async cfgSod() {
     if (!isAdmin()) return;
@@ -863,7 +891,10 @@ function renderExp() {
   const conc = e.status === 'concluido';
   openSheet(`<h3>DAV ${esc(e.nrodav)} · L${esc(e.loja)}</h3><div class="sub">${esc(e.cliente || '')}</div>
     <div class="banner ${e.nf ? '' : 'red'}" style="margin:0 0 10px">${ic('i-fin')}<div style="flex:1">${e.nf ? `<b>NF ${esc(e.nf)}</b> · ${esc(e.nf_tipo || '')} · ${e.data_fat ? esc(e.data_fat.split('-').reverse().join('/')) : ''}` : '<b>Aguardando nota fiscal</b><br><span class="meta">A NF chega do ERP na próxima sincronização. A etiqueta libera quando ela existir.</span>'}</div>${e.nf ? '' : `<button class="btn out" data-a="expRef">${ic('i-ref')}</button>`}</div>
-    <div class="meta">${esc(e.tipo_entrega || '')}${e.endereco ? ' · ' + esc(e.endereco) : ''}</div>
+    <div class="lbl">Destinatário${e.dest?.fonte ? ` · ${{ romaneio: 'endereço de entrega (romaneio)', cadastro: 'cadastro do cliente', dav: 'endereço do DAV' }[e.dest.fonte]}` : ''}</div>
+    <div class="meta" style="font-size:14px;color:var(--ink)">${esc(e.dest?.nome || e.cliente || '')}<br>${esc(endLinha(e.dest))}<br>${esc(cidLinha(e.dest))}</div>
+    ${!e.dest?.cep ? '<div class="meta" style="color:var(--bad)">Sem CEP no cadastro: confira o endereço antes de enviar.</div>' : ''}
+    ${e.pedidoweb ? `<div class="meta">Pedido loja virtual #${esc(e.pedidoweb)}</div>` : ''}
     <div class="lbl" style="margin-top:14px">Volumes</div>
     <div style="display:flex;align-items:center;gap:12px;margin-top:8px"><div class="step"><button data-a="vstep" data-d="-1" aria-label="Menos">${ic('i-minus')}</button><input value="${n}" readonly aria-label="Quantidade de volumes"><button data-a="vstep" data-d="1" aria-label="Mais">${ic('i-plus')}</button></div>
       <div class="meta" style="flex:1">${n} volume(s)${pesoTot ? ` · ${pesoTot.toLocaleString('pt-BR')} kg` : ''}</div>${n > 1 ? '<button class="btn out" data-a="vtodos">Tipo p/ todos</button>' : ''}</div>
@@ -880,7 +911,31 @@ function loadJsBarcode() {
   jsbOk = new Promise(res => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js'; s.onload = () => res(true); s.onerror = () => { jsbOk = null; res(false); }; document.head.appendChild(s); });
   return jsbOk;
 }
+const tc = s => String(s || '').toLowerCase().replace(/(^|[\s\-/])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase());
+const endLinha = d => [d?.endereco, d?.complemento, d?.bairro].filter(Boolean).map(tc).join(', ');
+const cidLinha = d => { if (!d) return ''; const c = [d.cidade ? String(d.cidade).toUpperCase() : '', d.uf].filter(Boolean).join(' - '); return [c ? c + ' - Brasil' : '', d.cep ? 'CEP: ' + d.cep : ''].filter(Boolean).join(', '); };
+const TESOURA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1d2430" stroke-width="1.6" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg>';
+function etqA4(e) {
+  const d = e.dest || { nome: e.cliente, endereco: e.endereco }, r = e.remetente || {}, n = e.volumes.length;
+  const tab = e.pedidoweb ? [`PEDIDO #${e.pedidoweb}`, 'Loja virtual'] : [`DAV ${e.nrodav}`, `Loja ${e.loja}`];
+  return e.volumes.map(v => `<div class="fx">
+    <div class="tab"><div><b>${esc(tab[0])}</b><span>${esc(tab[1])}</span></div></div>
+    <div class="bx"><h4>DESTINATÁRIO</h4><div class="cid">${esc(tc(d.cidade || ''))}</div><div class="nm">${esc(d.nome || e.cliente || '')}</div>
+      <div class="ad">${esc(endLinha(d))}<br>${esc(cidLinha(d))}</div>
+      <div class="ex"><span>Volume ${v.seq}/${n}${v.tipo ? ' · ' + esc(v.tipo) : ''}${v.peso_kg ? ' · ' + esc(Number(v.peso_kg).toLocaleString('pt-BR')) + ' kg' : ''}</span><span>${esc(e.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(e.nf)}</span>${e.pedidoweb ? `<span>DAV ${esc(e.nrodav)}</span>` : ''}</div></div>
+    <div class="bx"><h4>REMETENTE</h4><div class="cid">${esc(r.cidade_titulo || tc(r.cidade || ''))}</div><div class="nm" style="text-transform:none">${esc(r.nome || '')}</div>
+      <div class="ad">${esc([r.endereco, r.bairro].filter(Boolean).join(', '))}<br>${esc([tc(r.cidade), r.uf].filter(Boolean).join(' - '))}${r.cep ? ', CEP: ' + esc(r.cep) : ''}</div></div>
+    <div class="tes">${TESOURA}</div></div>`).join('');
+}
+function setPage(css) { let s = $('pagecss'); if (!s) { s = document.createElement('style'); s.id = 'pagecss'; document.head.appendChild(s); } s.textContent = css; }
 async function imprimirEtiquetas(e) {
+  if (S.etqFmt !== 'termica') {
+    setPage('@page{size:A4 portrait;margin:10mm}');
+    $('print').innerHTML = etqA4(e);
+    await new Promise(r => setTimeout(r, 150));
+    return window.print();
+  }
+  setPage('@page{size:100mm 150mm;margin:0}');
   const temBc = await loadJsBarcode();
   const n = e.volumes.length, hoje = new Date().toLocaleDateString('pt-BR');
   $('print').innerHTML = e.volumes.map(v => `<div class="lb">
@@ -888,7 +943,7 @@ async function imprimirEtiquetas(e) {
     <div class="vol"><b>${v.seq}/${n}</b><span>VOLUME<br>${esc(v.tipo || '')}${v.peso_kg ? ' · ' + esc(Number(v.peso_kg).toLocaleString('pt-BR')) + ' kg' : ''}</span></div>
     <div class="g2"><div><div class="k">${esc(e.nf_tipo === 'Cupom' ? 'Cupom' : 'Nota fiscal')}</div><div class="v big">${esc(e.nf)}</div></div><div><div class="k">Pedido (DAV)</div><div class="v big">${esc(e.nrodav)}</div></div></div>
     <div><div class="k">Destinatário</div><div class="v big">${esc(e.cliente || '')}</div>${e.cpfcnpj ? `<div class="v">${esc(docFmt(e.cpfcnpj))}</div>` : ''}</div>
-    <div><div class="k">${esc(e.tipo_entrega || 'Entrega')}</div><div class="v">${esc(e.endereco || '—')}</div></div>
+    <div><div class="k">${esc(e.tipo_entrega || 'Entrega')}</div><div class="v">${esc(endLinha(e.dest) || e.endereco || '—')}<br>${esc(cidLinha(e.dest))}</div></div>
     <div class="g2"><div><div class="k">Emissão NF</div><div class="v">${e.data_fat ? esc(e.data_fat.split('-').reverse().join('/')) : '—'}</div></div><div><div class="k">Etiqueta</div><div class="v">${hoje}</div></div></div>
     <div class="bc">${temBc ? `<svg class="bcs" data-c="${esc(e.loja + '-' + e.nrodav + '-' + v.seq)}"></svg>` : `<div class="v big">${esc(e.loja + '-' + e.nrodav + '-' + v.seq)}</div>`}</div></div>`).join('');
   if (temBc) document.querySelectorAll('#print .bcs').forEach(s => { try { JsBarcode(s, s.dataset.c, { format: 'CODE128', width: 2, height: 70, fontSize: 16, margin: 0 }); } catch (x) {} });
