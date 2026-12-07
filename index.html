@@ -135,6 +135,13 @@ nav i{position:absolute;top:6px;left:calc(50% + 6px);font:700 10px/16px var(--hd
 .cmp2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.cmp2>div{background:var(--soft);border-radius:10px;padding:8px}
 .ctl{display:block;font:700 11px var(--hd);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-bottom:6px}
 .dif{margin-top:8px;padding:10px;border-radius:10px;background:var(--soft);font-size:14px;text-align:center}.dif.up{background:#e24b4a18;color:var(--bad)}.dif.down{background:#1d9e7518;color:var(--ok)}
+.img.zm{position:relative;cursor:zoom-in}.img.zm::after{content:"";position:absolute;z-index:2;right:3px;bottom:3px;width:16px;height:16px;border-radius:50%;background:#16162acc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='m20 20-4-4M11 8v6M8 11h6'/%3E%3C/svg%3E") center/11px no-repeat}
+.img img{position:relative;z-index:1}.img.zm>svg.i{position:absolute}
+#zoom{position:fixed;inset:0;z-index:55;background:#0b0b15f2;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+#zoom .zc{flex:1;min-height:0;background:#fff;border-radius:16px;overflow:auto;display:flex;align-items:center;justify-content:center;touch-action:pinch-zoom pan-x pan-y}
+#zoom .zc img{max-width:100%;max-height:100%;object-fit:contain;transition:transform .2s;cursor:zoom-in}
+#zoom .zc.big{display:block}#zoom .zc.big img{max-width:none;max-height:none;width:250%;cursor:zoom-out}
+#zoom .zi{color:#fff;padding:12px 4px 4px}#zoom .zi b{font:700 18px/1.2 var(--hd);display:block}#zoom .zi span{display:block;color:#c9c9dd;font-size:14px;margin-top:3px}
 table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}table.t .n{text-align:right;white-space:nowrap}
 </style>
 
@@ -184,6 +191,11 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast"></div>
 <div id="print"></div>
+<div id="zoom" class="hide" role="dialog" aria-modal="true" aria-label="Foto do produto">
+  <div style="display:flex;justify-content:space-between;align-items:center;color:#fff;margin-bottom:8px"><span class="meta" style="color:#c9c9dd">Toque na foto para aproximar</span><button class="btn" data-a="zoomClose" style="background:#fff;color:#000">Fechar</button></div>
+  <div class="zc" id="zc"><img id="zimg" alt="" data-a="zoomToggle"></div>
+  <div class="zi"><b id="zt"></b><span id="zs"></span><span id="zx"></span></div>
+</div>
 <style id="labelcss">
 .lb{width:100mm;height:150mm;padding:5mm;box-sizing:border-box;page-break-after:always;break-after:page;font-family:Barlow,Arial,sans-serif;color:#000;display:flex;flex-direction:column;gap:2.2mm;overflow:hidden}
 .lb:last-child{page-break-after:auto;break-after:auto}
@@ -250,7 +262,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.6.0 · 2026-12-07';
+const VERSAO = 'v1.7.0 · 2026-12-07';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -489,7 +501,8 @@ function listaItens(its, fn) {
   for (const i of its) { const d = i.departamento || 'Sem departamento'; if (d !== last) { const n = its.filter(x => (x.departamento || 'Sem departamento') === d).length; h += `<div class="dep">${esc(d)} · ${n}</div>`; last = d; } h += fn(i); }
   return h;
 }
-const img = it => `<div class="img">${it.imagem_url ? `<img loading="lazy" src="${esc(it.imagem_url)}" alt="" onerror="this.remove()">` : ''}${ic('i-box')}</div>`;
+const zAttr = (src, t, sub, extra) => src ? ` data-a="zoom" data-src="${esc(src)}" data-t="${esc(t || '')}" data-s="${esc(sub || '')}" data-x="${esc(extra || '')}" role="button" aria-label="Ampliar foto"` : '';
+const img = it => `<div class="img${it.imagem_url ? ' zm' : ''}"${zAttr(it.imagem_url, it.descricao, [it.cod_produto ? 'Cód ' + it.cod_produto : '', it.ean ? 'EAN ' + strip(it.ean) : ''].filter(Boolean).join(' · '), [it.endereco_gondola ? 'Endereço ' + it.endereco_gondola : '', it.departamento || '', it.qtd_pedida != null ? 'Pedido ' + qf(it.qtd_pedida) + ' ' + (it.unidade || '') : ''].filter(Boolean).join(' · '))}>${it.imagem_url ? `<img loading="lazy" src="${esc(it.imagem_url)}" alt="" onerror="this.parentNode.classList.remove('zm');this.parentNode.removeAttribute('data-a');this.remove()">` : ''}${ic('i-box')}</div>`;
 function detHead(kind) {
   const l = S.lista || {}, tot = S.items.length;
   const done = kind === 'sep' ? S.items.filter(i => i.status_sep !== 'pendente').length : S.items.filter(i => i.status_conf === 'conferido' || i.status_sep === 'em_falta').length;
@@ -594,7 +607,7 @@ function vPend() {
 function cmpBox(o, s) {
   const to = Number(o.qtd || 0) * Number(o.preco || 0), ts = s.preco != null ? Number(s.qtd || 0) * Number(s.preco) : null;
   const d = ts == null ? null : ts - to, pc = d != null && to ? d / to * 100 : null;
-  const col = x => `<div class="cbx">${x.img ? `<div class="img" style="width:100%;height:84px">${`<img loading="lazy" src="${esc(x.img)}" alt="" onerror="this.remove()">`}</div>` : `<div class="img" style="width:100%;height:84px">${ic('i-box')}</div>`}
+  const col = x => `<div class="cbx">${x.img ? `<div class="img zm" style="width:100%;height:84px"${zAttr(x.img, x.desc, x.cod ? 'Cód ' + x.cod : '')}>${`<img loading="lazy" src="${esc(x.img)}" alt="" onerror="this.remove()">`}</div>` : `<div class="img" style="width:100%;height:84px">${ic('i-box')}</div>`}
     <div class="itn" style="font-size:13px;margin-top:6px">${esc(x.desc || '')}</div><div class="meta">Cód ${esc(x.cod || '—')}</div>
     <div class="meta" style="margin-top:4px">${qf(x.qtd)} ${esc(x.un || '')} × ${x.preco != null ? brl(x.preco) : '—'}</div>
     <div style="font:700 17px var(--hd)">${x.preco != null ? brl(Number(x.qtd || 0) * Number(x.preco)) : 'Sem preço'}</div>
@@ -859,6 +872,17 @@ const H = {
     if (await act('fn_pick_etiqueta_emitida', { p_lista_id: e.id })) { e.etiqueta_emitida_em = new Date().toISOString(); S.etq[e.id] = e.etiqueta_emitida_em; renderExp(); }
   },
   async expRef() { H.expedicao({ id: S._exp.id }); },
+  zoom(d) {
+    $('zimg').src = d.src; $('zt').textContent = d.t || ''; $('zs').textContent = d.s || ''; $('zx').textContent = d.x || '';
+    $('zc').classList.remove('big'); $('zoom').classList.remove('hide');
+    try { history.pushState({ zoom: 1 }, ''); } catch (e) {}
+  },
+  zoomToggle(d, b, e) {
+    const c = $('zc'), big = !c.classList.contains('big'); const r = b.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
+    c.classList.toggle('big', big);
+    if (big) requestAnimationFrame(() => { c.scrollLeft = fx * c.scrollWidth - c.clientWidth / 2; c.scrollTop = fy * c.scrollHeight - c.clientHeight / 2; });
+  },
+  zoomClose() { if (!$('zoom').classList.contains('hide')) { $('zoom').classList.add('hide'); $('zimg').removeAttribute('src'); if (history.state?.zoom) history.back(); } },
   scanCam: () => openScanner(),
   scanClose: () => closeScanner()
 };
@@ -1050,6 +1074,8 @@ function route() {
   render(false); window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', route);
+window.addEventListener('popstate', () => { if (!$('zoom').classList.contains('hide')) { $('zoom').classList.add('hide'); $('zimg').removeAttribute('src'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') H.zoomClose(); });
 $('q').addEventListener('input', debounce(e => { S.q = e.target.value; S.poolLim = 40; render(false); }, 200));
 $('de').addEventListener('change', e => { S.de = e.target.value; render(false); });
 $('ate').addEventListener('change', e => { S.ate = e.target.value; render(false); });
