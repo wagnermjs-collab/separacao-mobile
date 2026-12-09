@@ -262,7 +262,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.7.0 · 2026-12-07';
+const VERSAO = 'v1.8.0 · 2026-12-09';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -299,10 +299,10 @@ const tabsVis = () => TABS.filter(t => t.k !== 'despacho' || podeDespacho());
 const S = {
   user: null, prof: null, tab: 'despacho', det: null,
   pool: [], funil: [], etapas: [], classes: [], fsep: [], fconf: [], pend: [], fin: [], canc: [], fat: {},
-  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, etqFmt: 'a4', etqW: 100, etqH: 150,
+  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, etqFmt: 'termica', etqW: 60, etqH: 80,
   q: '', de: '', ate: '', poolLim: 40, poolOpen: true, loading: false, modo: 'unit'
 };
-try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ord = ['padrao', 'end', 'dep'].includes(p.ord) ? p.ord : (p.ordEnd ? 'end' : 'padrao'); if (p.modo === 'qty') S.modo = 'qty'; if (p.etqFmt === 'termica') S.etqFmt = 'termica'; if (p.etqW > 19 && p.etqW < 112) S.etqW = +p.etqW; if (p.etqH > 19 && p.etqH < 400) S.etqH = +p.etqH; } catch (e) {}
+try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ord = ['padrao', 'end', 'dep'].includes(p.ord) ? p.ord : (p.ordEnd ? 'end' : 'padrao'); if (p.modo === 'qty') S.modo = 'qty'; if (['a4', 'termica'].includes(p.etqFmt)) S.etqFmt = p.etqFmt; const velho = +p.etqW === 100 && +p.etqH === 150; if (!velho && p.etqW > 19 && p.etqW < 112) S.etqW = +p.etqW; if (!velho && p.etqH > 19 && p.etqH < 400) S.etqH = +p.etqH; } catch (e) {}
 const savePrefs = () => { try { localStorage.setItem('sep-mobile-prefs', JSON.stringify({ theme: document.documentElement.dataset.theme || '', ord: S.ord, modo: S.modo, etqFmt: S.etqFmt, etqW: S.etqW, etqH: S.etqH })); } catch (e) {} };
 
 /* ================= HELPERS ================= */
@@ -783,7 +783,7 @@ const H = {
       <div class="lbl" style="margin-top:16px">Etiqueta de envio (este aparelho)</div>
       ${[['a4', 'Folha A4 · impressora comum (Epson)', 'Faixas Destinatário/Remetente, até 5 por folha, com linha de corte. Imprime ou salva em PDF.'], ['termica', `Térmica · ${S.etqW}×${S.etqH} mm`, 'Uma etiqueta por volume na Elgin L42 Pro Full (largura até 108 mm), já com VOLUME 1/N.']].map(([k, t, s]) => `<button class="opt ${S.etqFmt === k ? 'on' : ''}" style="width:100%;text-align:left;padding:12px;align-items:flex-start" data-a="setFmt" data-f="${k}"><span class="dot" style="margin-top:6px;background:${S.etqFmt === k ? 'var(--red)' : 'var(--line)'}"></span><span><b style="font-family:var(--hd);font-size:16px">${t}</b><span class="meta" style="display:block">${s}</span></span></button>`).join('')}
       ${S.etqFmt === 'termica' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="fld"><span>Largura (mm)</span><input id="ew" inputmode="numeric" value="${S.etqW}"></label><label class="fld"><span>Altura (mm)</span><input id="eh" inputmode="numeric" value="${S.etqH}"></label></div>
-        <div class="chips">${[[100, 150], [100, 100], [100, 80], [100, 50], [60, 40]].map(([w, x]) => `<button class="chip ${S.etqW === w && S.etqH === x ? 'on' : ''}" style="color:var(--red)" data-a="etqSize" data-w="${w}" data-h="${x}"><span style="color:var(--ink)">${w}×${x}</span></button>`).join('')}<button class="chip" data-a="etqSize">Aplicar medida</button></div>` : ''}
+        <div class="chips">${[[60, 80], [100, 150], [100, 100], [100, 50], [60, 40]].map(([w, x]) => `<button class="chip ${S.etqW === w && S.etqH === x ? 'on' : ''}" style="color:var(--red)" data-a="etqSize" data-w="${w}" data-h="${x}"><span style="color:var(--ink)">${w}×${x}</span></button>`).join('')}<button class="chip" data-a="etqSize">Aplicar medida</button></div>` : ''}
       ${isAdmin() ? '<button class="opt" style="width:100%" data-a="remetente">Remetente da etiqueta (todos os aparelhos)</button>' : ''}
       <div class="lbl" style="margin-top:16px">Conferência (vale para todos)</div>
       <button class="opt" style="width:100%;text-align:left;padding:12px;gap:12px" data-a="cfgSod" ${isAdmin() ? '' : 'disabled'}>
@@ -970,7 +970,7 @@ async function imprimirEtiquetas(e) {
     await new Promise(r => setTimeout(r, 150));
     return window.print();
   }
-  const W = S.etqW, H = S.etqH, u = W / 100, compacto = H < 75, temBc = H >= 90 ? await loadJsBarcode() : false;
+  const W = S.etqW, H = S.etqH, u = Math.min(1, W / 72), compacto = H < 75, temBc = H >= 90 ? await loadJsBarcode() : false;
   setPage(`@page{size:${W}mm ${H}mm;margin:0}`);
   const d = e.dest || { nome: e.cliente, endereco: e.endereco }, r = e.remetente || {}, n = e.volumes.length;
   const ped = e.pedidoweb ? `PEDIDO #${e.pedidoweb} · LOJA VIRTUAL` : `DAV ${e.nrodav} · LOJA ${e.loja}`;
