@@ -299,6 +299,30 @@ function drawCfg() {
 /* ---------- etiquetas ---------- */
 const endLinha = d => [d?.endereco, d?.complemento, d?.bairro].filter(Boolean).map(tc).join(', ');
 const cidLinha = d => { if (!d) return ''; const c = [d.cidade ? String(d.cidade).toUpperCase() : '', d.uf].filter(Boolean).join(' - '); return [c ? c + ' - Brasil' : '', d.cep ? 'CEP: ' + d.cep : ''].filter(Boolean).join(', '); };
+let jsbOk = null;
+/* Código de barras CODE128 (JsBarcode): tenta a cópia local em lib/ e depois o CDN. */
+function loadJsBarcode() {
+  if (window.JsBarcode) return Promise.resolve(true);
+  if (jsbOk) return jsbOk;
+  const tenta = src => new Promise(res => { const s = document.createElement('script'); s.src = src; s.onload = () => res(!!window.JsBarcode); s.onerror = () => { s.remove(); res(false); }; document.head.appendChild(s); });
+  jsbOk = (async () => (await tenta('../lib/JsBarcode.all.min.js')) || (await tenta('https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js')))();
+  jsbOk.then(ok => { if (!ok) jsbOk = null; });
+  return jsbOk;
+}
+async function desenharBarras(el) {
+  const svgs = [...el.querySelectorAll('svg[data-bc]')]; if (!svgs.length) return true;
+  if (!(await loadJsBarcode())) return false;
+  svgs.forEach(s => {
+    try {
+      JsBarcode(s, s.dataset.bc, { format: 'CODE128', displayValue: false, margin: 10, height: 60, width: 2, background: '#ffffff', lineColor: '#000000' });
+      const w = parseFloat(s.getAttribute('width')), h = parseFloat(s.getAttribute('height'));
+      s.setAttribute('viewBox', `0 0 ${w} ${h}`); s.removeAttribute('width'); s.removeAttribute('height');
+      s.setAttribute('preserveAspectRatio', 'none'); s.style.transform = '';
+    } catch (e) {}
+  });
+  return true;
+}
+const codVol = (e, v) => `${String(e.loja ?? '').replace(/\.0+$/, '')}-${String(e.nrodav ?? '').replace(/\.0+$/, '')}-${v.seq}`;
 /* Etiqueta térmica (Elgin L42 Pro Full). dx/dy: ajuste fino de posição em mm (+ direita / + para baixo). */
 function etqTermicaHTML(e, W, H, dx, dy) {
   const u = Math.max(0.8, Math.min(1.3, W / 60)), compacto = H < 70;
@@ -319,17 +343,17 @@ function etqTermicaHTML(e, W, H, dx, dy) {
       <div class="tl-vol" style="padding:${mm(1.2)} ${mm(2.2)};border-radius:${mm(1.5)}"><span style="font-size:${pt(6.5)}">VOLUME</span><b style="font-size:${pt(compacto ? 18 : 22)}">${v.seq}/${n}</b></div>
     </div>
     <div style="border-top:.5mm solid #000"></div>
-    <div class="tl-bx" style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:${mm(1.6)} ${mm(2.2)};border-radius:${mm(1.2)}">
-      <div class="tl-h" style="font-size:${pt(7)}">DESTINATÁRIO</div>
-      <div style="font-size:${pt(compacto ? 10 : 11)};font-weight:700;text-transform:uppercase;line-height:1.12">${esc(d.nome || e.cliente || '')}</div>
-      <div style="font-size:${pt(compacto ? 7.5 : 8.5)};line-height:1.25;margin-top:${mm(1)}">${esc(endLinha(d))}</div>
-      <div style="font-size:${pt(compacto ? 8 : 9)};font-weight:700;line-height:1.25;margin-top:${mm(0.4)}">${esc([[d.cidade ? String(d.cidade).toUpperCase() : '', d.uf].filter(Boolean).join(' - '), d.cep ? 'CEP ' + d.cep : ''].filter(Boolean).join(' · '))}</div>
+    <div class="tl-bx" style="flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;justify-content:${compacto ? 'flex-start' : 'center'};padding:${mm(compacto ? 1 : 1.4)} ${mm(2.2)};border-radius:${mm(1.2)}">
+      ${compacto ? '' : `<div class="tl-h" style="font-size:${pt(7)}">DESTINATÁRIO</div>`}
+      <div style="font-size:${pt(compacto ? 9 : 10.5)};font-weight:700;text-transform:uppercase;line-height:1.1">${esc(d.nome || e.cliente || '')}</div>
+      <div style="font-size:${pt(compacto ? 7 : 8)};line-height:1.2;margin-top:${mm(compacto ? 0.5 : 0.8)}">${esc(endLinha(d))}</div>
+      <div style="font-size:${pt(compacto ? 7.5 : 8.5)};font-weight:700;line-height:1.2;margin-top:${mm(0.4)}">${esc([[d.cidade ? String(d.cidade).toUpperCase() : '', d.uf].filter(Boolean).join(' - '), d.cep ? 'CEP ' + d.cep : ''].filter(Boolean).join(' · '))}</div>
     </div>
-    ${compacto ? `<div style="font-size:${pt(7)}">Rem.: ${esc(r.nome || '')} · ${esc([tc(r.cidade), r.uf].filter(Boolean).join(' - '))}${r.cep ? ' · CEP ' + esc(r.cep) : ''}</div>` :
-    `<div class="tl-bx" style="padding:${mm(1.3)} ${mm(2.2)};border-radius:${mm(1.2)};line-height:1.2">
-      <div class="tl-h" style="font-size:${pt(6.5)}">REMETENTE</div>
-      <div style="font-size:${pt(8.5)};font-weight:700">${esc(r.nome || '')}</div>
-      <div style="font-size:${pt(7.5)}">${esc([r.endereco, r.bairro].filter(Boolean).join(', '))}<br>${esc([tc(r.cidade), r.uf].filter(Boolean).join(' - '))}${r.cep ? ', CEP: ' + esc(r.cep) : ''}</div></div>`}
+    <div style="flex:none;text-align:center;line-height:1">
+      <svg class="tl-bc" data-bc="${esc(codVol(e, v))}" style="display:block;width:${compacto ? '80%' : '86%'};height:${mm(compacto ? 6.5 : 8.5)};margin:0 auto"></svg>
+      <div style="font-size:${pt(6.5)};font-weight:700;letter-spacing:.08em;margin-top:${mm(0.4)}">${esc(codVol(e, v))}</div>
+    </div>
+    ${compacto ? '' : `    <div style="flex:none;font-size:${pt(compacto ? 6.5 : 7)};line-height:1.2;border-top:.3mm solid #000;padding-top:${mm(0.6)}"><b>Rem.: ${esc(r.nome || '')}</b>${compacto ? '' : '<br>' + esc([r.endereco, r.bairro].filter(Boolean).join(', '))} · ${esc([tc(r.cidade), r.uf].filter(Boolean).join(' - '))}${r.cep ? ' · CEP ' + esc(r.cep) : ''}</div>`}
   </div>`;
   }).join('');
 }
@@ -355,6 +379,7 @@ async function imprimir(ids) {
   if (!exps.length) return toast('Nenhum pedido com NF e volumes para imprimir.', 'err');
   setPage(S.fmt === 'a4' ? '@page{size:A4 portrait;margin:10mm}' : `@page{size:${S.W}mm ${S.H}mm;margin:0}`);
   $('print').innerHTML = exps.map(e => S.fmt === 'a4' ? etqA4(e) : etqTermicaHTML(e, S.W, S.H, S.dx, S.dy)).join('');
+  if (S.fmt !== 'a4' && !(await desenharBarras($('print')))) toast('Sem o código de barras (biblioteca não carregou). Imprimindo só com o código em texto.', 'err');
   await new Promise(r => setTimeout(r, 250));
   window.print();
   const total = exps.reduce((a, e) => a + e.volumes.length, 0);
@@ -423,6 +448,7 @@ const H = {
     const dx = Number(($('edx')?.value || '0').replace(',', '.')) || 0, dy = Number(($('edy')?.value || '0').replace(',', '.')) || 0;
     setPage(`@page{size:${w}mm ${h}mm;margin:0}`);
     $('print').innerHTML = etqTermicaHTML(e, w, h, dx, dy).replace('class="tl"', 'class="tl" data-teste="1"');
+    await desenharBarras($('print'));
     await new Promise(r => setTimeout(r, 200)); window.print();
   },
   async sair() { await sb.auth.signOut(); location.reload(); }

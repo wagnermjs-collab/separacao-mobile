@@ -4,3 +4,7 @@ Baixe o arquivo abaixo e salve nesta pasta com o nome  supabase.min.js
 https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js
 
 Se o arquivo não estiver aqui, as páginas carregam automaticamente a mesma versão pelo CDN.
+
+Código de barras das etiquetas térmicas:
+JsBarcode.all.min.js (v3.11.6, licença MIT) já está nesta pasta. Se faltar, as páginas usam o CDN:
+https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js

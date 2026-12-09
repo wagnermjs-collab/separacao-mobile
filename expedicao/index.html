@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0b2b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Expedição</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--nav:#0d0b2b;--red:#d71920;--red2:#b3121a;--bg:#f4f4f7;--card:#fff;--ink:#16162a;--mut:#6b6b80;--line:#e4e4ec;--soft:#ececf3;--ok:#1d9e75;--warn:#ef9f27;--bad:#e24b4a;--blue:#3b6fd8;--hd:'Barlow Semi Condensed',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Barlow,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+input,select,textarea{font-size:16px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+header{position:sticky;top:0;z-index:30;background:var(--nav);color:#fff;padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;display:flex;align-items:center;gap:10px}
+header h1{font:700 22px/1 var(--hd);margin:0;white-space:nowrap}
+header h1 small{display:block;font:600 11px var(--hd);letter-spacing:.08em;text-transform:uppercase;color:#f7b500;margin-top:2px}
+.htabs{display:none;gap:2px;margin-left:14px;overflow-x:auto;scrollbar-width:none}
+.htabs button{flex:none;white-space:nowrap;color:#c9c9e0;font:700 15px var(--hd);padding:9px 14px;border-radius:9px;display:flex;align-items:center;gap:7px}
+.htabs button.on{background:#ffffff18;color:#fff;box-shadow:inset 0 -3px 0 var(--red)}
+.htabs i{font:700 11px/16px var(--hd);font-style:normal;min-width:18px;padding:0 5px;border-radius:8px;background:var(--red);color:#fff}
+.hsp{flex:1}
+.hbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;border:1px solid #ffffff2a;flex:none}
+.hbtn.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.av{display:flex;align-items:center;gap:8px;border:1px solid #ffffff2a;border-radius:24px;padding:3px 10px 3px 3px;color:#fff;flex:none}
+.av b{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#e8472e,#9b1010);display:grid;place-items:center;font:700 12px var(--hd);border:2px solid #f7b500}
+.av span{font-size:13px;line-height:1.1;text-align:left}.av small{display:block;color:#f7b500;font:700 10px var(--hd);letter-spacing:.06em;text-transform:uppercase}
+@media(max-width:420px){.av span{display:none}}
+
+main{max-width:1440px;margin:0 auto;padding:14px 14px calc(84px + env(safe-area-inset-bottom))}
+.ttl{font:700 24px/1.1 var(--hd);margin:2px 0 2px}.sub{color:var(--mut);font-size:13.5px;margin-bottom:12px}
+
+/* bottom nav (mobile) */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom)}
+nav button{position:relative;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mut);font:600 11px var(--hd)}
+nav button.on{color:var(--red)}nav button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--red)}
+nav i{position:absolute;top:6px;left:calc(50% + 6px);font:700 10px/16px var(--hd);font-style:normal;min-width:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff}
+
+@media(min-width:980px){
+  .htabs{display:flex} nav{display:none} main{padding-bottom:30px}
+}
+
+/* generic */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.pad{padding:14px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1}
+.meta{font-size:12.5px;color:var(--mut);line-height:1.35;overflow-wrap:anywhere}
+.meta svg.i{width:14px;height:14px;vertical-align:-2px}
+.pill{display:inline-flex;align-items:center;gap:4px;font:700 11px/1 var(--hd);letter-spacing:.03em;text-transform:uppercase;padding:5px 8px;border-radius:7px;background:var(--soft);color:var(--ink);white-space:nowrap}
+.pill.ok{background:#1d9e7522;color:var(--ok)}.pill.bad{background:#e24b4a22;color:var(--bad)}.pill.warn{background:#ef9f2726;color:#b9700b}.pill.blue{background:#3b6fd822;color:var(--blue)}.pill.dark{background:var(--nav);color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:9px;font:700 14px var(--hd);background:var(--soft);color:var(--ink);white-space:nowrap}
+.btn.pri{background:var(--red);color:#fff}.btn.pri:active{background:var(--red2)}
+.btn.ok{background:var(--ok);color:#fff}.btn.out{border:1px solid var(--line);background:var(--card)}
+.btn.dark{background:var(--nav);color:#fff}
+.btn.bad{background:#e24b4a1c;color:var(--bad)}
+.btn.sm{min-height:32px;padding:0 10px;font-size:13px;border-radius:8px}
+.btn.big{min-height:52px;font-size:16px;width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn svg.i{width:18px;height:18px}
+.ibtn{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;color:var(--mut);border:1px solid var(--line);background:var(--card);flex:none}
+.ibtn:disabled{opacity:.35}
+.ibtn svg.i{width:17px;height:17px}
+.empty{padding:26px;text-align:center;color:var(--mut);font-size:14px}
+.lbl{font:600 11px var(--hd);text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.fld{display:block;margin-top:10px}.fld>span{display:block;font:600 12px var(--hd);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin-bottom:4px}
+.fld input,.fld select,.fld textarea{width:100%;height:42px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:0 10px;outline:0}
+.fld textarea{height:auto;min-height:64px;padding:8px 10px;resize:vertical}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px #3b6fd822}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 10px}
+.srch{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 10px;height:42px;color:var(--mut)}
+.srch input{border:0;outline:0;background:none;flex:1;height:100%;color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;flex:none;min-height:32px;padding:0 11px;border-radius:16px;border:1.5px solid var(--line);font:600 13px var(--hd);display:inline-flex;align-items:center;gap:6px;background:var(--card)}
+.chip.on{border-color:var(--red);color:var(--red);background:#d7192010}
+.chip em{font-style:normal;color:var(--mut);font-weight:600}
+.bar{height:7px;background:var(--soft);border-radius:4px;overflow:hidden}.bar b{display:block;height:100%;background:var(--ok);border-radius:4px;transition:width .3s}
+.bar.warn b{background:var(--warn)}.bar.bad b{background:var(--bad)}
+.kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut)}.kv b{color:var(--ink);font-weight:600}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--mut);font:600 14px var(--hd);min-height:32px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.sw{position:relative;width:44px;height:26px;border-radius:13px;background:var(--line);flex:none;transition:.2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:.2s}
+.sw.on{background:var(--ok)}.sw.on::after{left:21px}
+</style>
+<style>
+/* ---- Planejamento ---- */
+.plan{display:grid;gap:14px}
+@media(min-width:980px){.plan{grid-template-columns:minmax(420px,5fr) 7fr;align-items:start}}
+.pool{display:flex;flex-direction:column}
+@media(min-width:980px){.pool{position:sticky;top:76px;max-height:calc(100vh - 92px)}}
+.ph{padding:12px 14px;border-bottom:1px solid var(--line);display:grid;gap:9px}
+.ph h2{font:700 19px var(--hd);margin:0;display:flex;align-items:center;gap:8px}
+.cnt{font:600 12px var(--hd);background:var(--soft);border-radius:10px;padding:1px 8px;color:var(--mut)}
+.plist{overflow:auto;flex:1}
+.pr{display:grid;grid-template-columns:auto 1fr auto;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start;cursor:pointer}
+.pr:hover{background:#3b6fd806}
+.pr.sel{background:#d719200b}
+.ck{width:22px;height:22px;border-radius:6px;border:2px solid #b9b9cc;display:grid;place-items:center;margin-top:2px;color:#fff;background:var(--card)}
+.pr.sel .ck{background:var(--red);border-color:var(--red)}
+.ck svg.i{width:14px;height:14px;stroke-width:3}
+.dav{font:700 16px var(--hd)}.dav em{font-style:normal;font-weight:500;color:var(--mut);font-size:14px}
+.cli{font-weight:600;line-height:1.2;margin-top:1px}
+.nums{text-align:right;font:700 15px var(--hd);white-space:nowrap}.nums small{display:block;font:500 12px Barlow,sans-serif;color:var(--mut)}
+.pfoot{padding:10px 14px;border-top:1px solid var(--line);background:var(--soft);border-radius:0 0 14px 14px;display:grid;gap:8px}
+@media(max-width:979px){.pfoot{position:sticky;bottom:calc(62px + env(safe-area-inset-bottom));z-index:5;border:1px solid var(--line);border-radius:12px;box-shadow:0 -6px 18px #0001}}
+.board-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.dnav{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:3px}
+.dnav input{border:0;height:34px;background:none;font:700 15px var(--hd);width:150px;text-align:center;outline:0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font:700 24px/1.05 var(--hd)}.kpi span{font:600 11px var(--hd);text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.cgrid{display:grid;gap:12px}
+@media(min-width:700px){.cgrid{grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}}
+.cc{background:var(--card);border:1px solid var(--line);border-top:5px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.cc.drop{outline:3px dashed var(--blue);outline-offset:-3px}
+.cc .top{display:flex;align-items:center;gap:8px}
+.cc h3{margin:0;font:700 20px/1 var(--hd)}
+.veh{display:flex;align-items:center;gap:8px;font-weight:600}
+.veh svg.i{color:var(--mut)}
+.capl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:3px}
+.cc .acts{display:flex;gap:6px;margin-top:auto;padding-top:4px}
+.newc{border:2px dashed #c9c9da;border-radius:14px;min-height:150px;display:grid;place-items:center;color:var(--mut);font:700 16px var(--hd);background:transparent}
+.newc:hover{border-color:var(--red);color:var(--red)}
+
+/* ---- Detalhe da carga ---- */
+.det{display:grid;gap:14px}
+@media(min-width:980px){.det{grid-template-columns:380px 1fr;align-items:start}.det .side{position:sticky;top:76px}}
+.dhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.dhead h2{margin:0;font:700 28px/1 var(--hd)}
+.steps{display:flex;gap:4px;margin:6px 0 12px}
+.steps div{flex:1;text-align:center;font:700 11px var(--hd);text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding-top:7px;border-top:4px solid var(--line)}
+.steps div.on{color:var(--ink);border-color:var(--red)}.steps div.done{color:var(--ok);border-color:var(--ok)}
+.ped{display:grid;grid-template-columns:34px 1fr auto;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);align-items:start}
+.ped:last-child{border-bottom:0}
+.ord{width:30px;height:30px;border-radius:50%;background:var(--nav);color:#fff;display:grid;place-items:center;font:700 14px var(--hd)}
+.ped.ok .ord{background:var(--ok)}
+.vols{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.vchip{min-width:30px;height:24px;padding:0 6px;border-radius:6px;border:1.5px solid var(--line);font:700 12px/21px var(--hd);text-align:center;color:var(--mut)}
+.vchip.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.pacts{display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.partner{border:1px dashed #c9c9da;border-radius:12px;padding:12px;margin-top:12px;background:var(--bg)}
+.ev{display:flex;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}.ev:last-child{border:0}
+.ev time{color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---- Carregamento ---- */
+.scanbox{position:sticky;top:64px;z-index:12;background:var(--bg);padding:8px 0 10px}
+@media(min-width:980px){.scanbox{top:66px}}
+.scanin{display:flex;gap:8px}
+.scanin .srch{flex:1;height:54px;border:2px solid var(--nav)}
+.scanin .srch input{font:700 19px var(--hd);letter-spacing:.03em}.scanin .srch input::placeholder{font:500 15px Barlow,sans-serif;letter-spacing:0}
+.big-prog{display:flex;align-items:baseline;gap:8px;margin:10px 0 6px}
+.big-prog b{font:700 40px/1 var(--hd)}.big-prog span{color:var(--mut);font-weight:600}
+.fb{border-radius:12px;padding:12px 14px;font:700 17px/1.25 var(--hd);display:flex;gap:10px;align-items:center;margin-top:8px}
+.fb.ok{background:var(--ok);color:#fff}.fb.bad{background:var(--bad);color:#fff}.fb.warn{background:#ef9f27;color:#fff}
+.fb small{display:block;font:500 13px Barlow,sans-serif;opacity:.92}
+.flash{animation:fl .6s}@keyframes fl{0%{transform:scale(1.03)}100%{transform:scale(1)}}
+
+/* ---- Tabelas ---- */
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font:700 11.5px var(--hd);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);padding:9px 10px;border-bottom:1px solid var(--line);background:var(--soft);white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl tr.click{cursor:pointer}.tbl tr.click:hover td{background:#3b6fd806}
+.tw{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---- Cadastros / Integrações ---- */
+.cols2{display:grid;gap:14px}@media(min-width:980px){.cols2{grid-template-columns:1fr 1fr}}
+.it{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}.it:last-child{border:0}
+.ava{width:42px;height:42px;border-radius:12px;background:var(--soft);display:grid;place-items:center;color:var(--ink);font:700 15px var(--hd);flex:none}
+.ava.truck{background:#0d0b2b;color:#fff}
+.igrid{display:grid;gap:12px}@media(min-width:760px){.igrid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}}
+.ic{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;border-left:6px solid var(--line)}
+.ic h3{margin:0;font:700 19px var(--hd)}
+.ic ul{margin:0;padding-left:18px;font-size:13px;color:var(--mut)}.ic li{margin:2px 0}
+.ic code{font-size:12px;background:var(--soft);padding:1px 5px;border-radius:5px}
+.sec-t{font:700 15px var(--hd);text-transform:uppercase;letter-spacing:.05em;color:var(--mut);margin:18px 0 8px}
+
+/* sheet / modal */
+#shade{position:fixed;inset:0;background:#0d0b2b88;z-index:40;opacity:0;pointer-events:none;transition:.2s}
+#shade.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--card);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;transform:translateY(105%);transition:transform .22s}
+#sheet.on{transform:none}
+#sheet h3{margin:0 0 4px;font:700 22px var(--hd)}
+@media(min-width:700px){#sheet{left:50%;right:auto;bottom:auto;top:50%;width:min(560px,94vw);border-radius:16px;transform:translate(-50%,-46%) scale(.98);opacity:0;pointer-events:none;transition:.18s}#sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}}
+.sacts{display:flex;gap:8px;margin-top:16px}.sacts .btn{flex:1}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 66px);transform:translate(-50%,-12px);z-index:60;background:#16162a;color:#fff;padding:11px 16px;border-radius:10px;font-weight:600;font-size:14px;opacity:0;transition:.2s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.err{background:var(--bad)}#toast.ok{background:var(--ok)}
+#scanner{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}
+#scanner video{flex:1;width:100%;object-fit:cover}
+#scanner .frame{position:absolute;left:10%;right:10%;top:35%;height:22%;border:3px solid #fff;border-radius:14px;box-shadow:0 0 0 999px #0007}
+#scanner .sbar{position:absolute;left:0;right:0;bottom:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;color:#fff}
+#scanner .last{flex:1;font:700 16px var(--hd)}
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--nav)}
+#login form{width:100%;max-width:380px;background:var(--card);border-radius:18px;padding:24px}
+#login h2{font:700 30px var(--hd);margin:0}
+.logo{width:52px;height:52px;border-radius:14px;background:var(--red);display:grid;place-items:center;color:#fff;margin-bottom:14px}
+.logo svg.i{width:30px;height:30px}
+.loading{padding:40px;text-align:center;color:var(--mut)}
+
+/* impressão */
+#print{display:none}
+@media print{
+  @page{size:A4;margin:10mm}
+  body>*:not(#print){display:none!important}
+  #print{display:block!important;font:10pt/1.3 Barlow,Arial,sans-serif;color:#000}
+  html,body{background:#fff}
+}
+.rm h1{font:700 20pt/1 'Barlow Semi Condensed',Arial;margin:0}
+.rm .hd{display:flex;align-items:center;gap:12px;border-bottom:.6mm solid #000;padding-bottom:3mm;margin-bottom:3mm}
+.rm .hd img{height:16mm}
+.rm .hd .cod{margin-left:auto;text-align:right}
+.rm .hd .cod b{font:700 22pt/1 'Barlow Semi Condensed',Arial;display:block}
+.rm .info{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm 4mm;margin-bottom:4mm;font-size:9.5pt}
+.rm .info div span{display:block;font:700 7pt Barlow,Arial;text-transform:uppercase;letter-spacing:.05em;color:#444}
+.rm table{width:100%;border-collapse:collapse;font-size:8.6pt}
+.rm th{font:700 7.5pt Barlow,Arial;text-transform:uppercase;letter-spacing:.04em;text-align:left;border-bottom:.4mm solid #000;padding:1.5mm 1.2mm}
+.rm td{border-bottom:.2mm solid #999;padding:1.8mm 1.2mm;vertical-align:top}
+.rm td.n{text-align:right;white-space:nowrap}
+.rm tr{break-inside:avoid;page-break-inside:avoid}
+.rm .ass{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8mm;margin-top:14mm;font-size:8.5pt;text-align:center}
+.rm .ass div{border-top:.3mm solid #000;padding-top:1.5mm}
+.rm .tot td{font-weight:700;border-top:.4mm solid #000;border-bottom:0}
+.rm .rec{width:38mm}
+</style>
+</head>
+<body>
+<header id="hdr" class="hide">
+  <h1>Expedição<small>O Mundo das Embalagens</small></h1>
+  <div class="htabs" id="htabs"></div>
+  <div class="hsp"></div>
+  <button class="hbtn" data-a="refresh" id="rbtn" aria-label="Atualizar"><svg class="i"><use href="#i-ref"/></svg></button>
+  <button class="av" data-a="profile" aria-label="Perfil"><b id="avi">—</b><span><span id="avn">—</span><small id="avr"></small></span></button>
+</header>
+
+<main id="main"><div class="loading">Carregando…</div></main>
+<nav id="nav" class="hide"></nav>
+
+<div id="login" class="hide">
+  <form id="lform">
+    <div class="logo"><svg class="i"><use href="#i-truck"/></svg></div>
+    <h2>Expedição</h2>
+    <div class="sub">Entre com o mesmo usuário do portal.</div>
+    <label class="fld"><span>E-mail</span><input id="lem" type="email" autocomplete="username" required></label>
+    <label class="fld"><span>Senha</span><input id="lpw" type="password" autocomplete="current-password" required></label>
+    <div id="lerr" class="meta" style="color:var(--bad);margin-top:10px"></div>
+    <button class="btn pri big" style="margin-top:14px" id="lbtn">Entrar</button>
+    <div class="meta" style="text-align:center;margin-top:14px" id="lver"></div>
+  </form>
+</div>
+
+<div id="shade" data-a="close"></div>
+<div id="sheet" role="dialog" aria-modal="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="print"></div>
+<div id="scanner" class="hide">
+  <video id="vid" playsinline muted></video>
+  <div class="frame"></div>
+  <div class="sbar"><div class="last" id="slast">Aponte para o código de barras</div><button class="btn" data-a="scanClose" style="background:#fff;color:#000">Fechar</button></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ref" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M3 21v-5h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
+  <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 13h3M8 17h6"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 22V4M4 4h13l-2 4 2 4H4"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M3 6h13M3 12h9M3 18h5M17 8v12M14 17l3 3 3-3"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17h.01"/></symbol>
+</svg>
+
+<script src="../config.js" onerror="this.remove()"></script>
+<script src="../lib/supabase.min.js" onerror="this.remove()"></script>
+<script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>')</script>
+<script>
+{
+/* ================= CONFIG ================= */
+const CFG = window.SEP_CONFIG || {};
+const SB_URL = CFG.supabaseUrl || 'https://cmfifxqawqkolgaynqmy.supabase.co';
+const SB_KEY = CFG.supabaseKey || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
+const VERSAO = 'v1.0.0 · 2026-12-09';
+const LOGO = 'data:image/jpeg;base64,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';
+const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'exp-auth' } });
+const db = sb.schema('staging');
+
+const TABS = [
+  { k: 'plan', n: 'Planejamento', m: 'Planejar', i: 'i-plan' },
+  { k: 'carregar', n: 'Carregamento', m: 'Carregar', i: 'i-scan' },
+  { k: 'cargas', n: 'Cargas', m: 'Cargas', i: 'i-list' },
+  { k: 'frota', n: 'Frota e motoristas', m: 'Frota', i: 'i-truck' },
+  { k: 'integra', n: 'Integrações', m: 'Integrações', i: 'i-plug' }
+];
+const ST = {
+  planejamento: { n: 'Planejamento', c: '' }, carregando: { n: 'Carregando', c: 'warn' }, carregada: { n: 'Carregada', c: 'blue' },
+  em_rota: { n: 'Em rota', c: 'dark' }, finalizada: { n: 'Finalizada', c: 'ok' }, cancelada: { n: 'Cancelada', c: 'bad' }
+};
+const PASSOS = ['planejamento', 'carregando', 'carregada', 'em_rota', 'finalizada'];
+const TURNOS = { manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' };
+const MOTIVO = {
+  sem_permissao: 'Você não tem permissão para isso.', carga_inexistente: 'Carga não encontrada.', carga_fechada: 'A carga já foi fechada. Reabra para alterar.',
+  carga_encerrada: 'Carga finalizada ou cancelada não pode ser editada.', modalidade_invalida: 'Modalidade inválida.', pedido_fora_da_carga: 'Este pedido não está na carga.',
+  transicao_invalida: 'Essa mudança de status não é permitida agora.', carga_vazia: 'Adicione pedidos à carga antes.', sem_veiculo_motorista: 'Defina veículo e motorista da frota antes de fechar a carga.',
+  volumes_pendentes: 'Ainda há pedidos sem todos os volumes conferidos.', status_invalido: 'Status inválido.', apelido_obrigatorio: 'Informe o nome do veículo.',
+  nome_obrigatorio: 'Informe o nome.', placa_duplicada: 'Essa placa já está cadastrada.', canal_inexistente: 'Canal não encontrado.',
+  nao_encontrado: 'Código não encontrado nesta carga.', ja_conferido: 'Este volume já foi lido.', outra_carga: 'Este volume é de outra carga!',
+  fora_da_carga: 'Este pedido NÃO está nesta carga!', sem_volumes: 'Pedido sem volumes gerados — confirme manualmente.', pedido_completo: 'Todos os volumes deste pedido já foram lidos.',
+  codigo_vazio: 'Leia ou digite um código.'
+};
+
+/* ================= STATE ================= */
+const S = {
+  prof: null, tab: 'plan', view: null, id: null, loading: false,
+  pool: [], cargas: [], cad: { veiculos: [], motoristas: [], canais: [] }, carga: null,
+  sel: new Set(), q: '', fcid: '', fsem: false, data: hoje(), hde: addD(hoje(), -15), hate: addD(hoje(), 7), hst: '',
+  fb: null, poolDias: 60
+};
+function hoje() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+function addD(s, n) { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ic = (n, cls = '') => `<svg class="i ${cls}"><use href="#${n}"/></svg>`;
+const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const kg = v => v ? Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' kg' : '—';
+const nf = v => Number(v || 0).toLocaleString('pt-BR');
+const dt = ts => { if (!ts) return '—'; const d = new Date(ts); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+const dbr = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—';
+const dsem = s => { if (!s) return ''; const d = new Date(s + 'T12:00:00'); const t = hoje(); const r = s === t ? 'Hoje' : s === addD(t, 1) ? 'Amanhã' : s === addD(t, -1) ? 'Ontem' : d.toLocaleDateString('pt-BR', { weekday: 'long' }); return r.charAt(0).toUpperCase() + r.slice(1); };
+const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const tc = s => String(s || '').toLowerCase().replace(/(^|[\s\-/])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase());
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const canal = k => S.cad.canais.find(c => c.canal === k) || { nome: k, cor: '#999' };
+const gestor = () => !!S.prof?.gestor;
+let tt;
+function toast(msg, kind = '') { const t = $('toast'); t.textContent = msg; t.className = 'on ' + kind; clearTimeout(tt); tt = setTimeout(() => t.className = '', 2800); }
+let actx;
+function beep(ok) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
+    o.type = ok ? 'sine' : 'square'; o.frequency.value = ok ? 1250 : 220; g.gain.value = .12;
+    o.start(); o.stop(actx.currentTime + (ok ? .12 : .45));
+  } catch (e) {}
+}
+async function rpc(fn, args = {}) { const { data, error } = await db.rpc(fn, args); if (error) throw error; return data; }
+async function act(fn, args, okMsg) {
+  try {
+    const r = await rpc(fn, args);
+    if (r && r.ok === false) { toast(MOTIVO[r.motivo] || r.motivo || 'Não foi possível.', 'err'); buzz([60, 40, 60]); return null; }
+    if (okMsg) toast(okMsg, 'ok');
+    return r || { ok: true };
+  } catch (e) { toast(e.message || 'Erro de conexão', 'err'); return null; }
+}
+const endTxt = p => [p.endereco, p.complemento].filter(Boolean).map(tc).join(', ');
+const cidTxt = p => [p.bairro ? tc(p.bairro) : '', p.cidade ? tc(p.cidade) + (p.uf ? '/' + p.uf : '') : '', p.cep].filter(Boolean).join(' · ');
+const endMaps = p => [p.endereco, p.bairro, p.cidade, p.uf, p.cep].filter(Boolean).join(', ');
+
+/* ================= SHEET ================= */
+function openSheet(html) { $('sheet').innerHTML = html; $('sheet').classList.add('on'); $('shade').classList.add('on'); const f = $('sheet').querySelector('[autofocus]'); if (f) setTimeout(() => f.focus(), 60); }
+function closeSheet() { $('sheet').classList.remove('on'); $('shade').classList.remove('on'); }
+function confirmar(titulo, texto, okTxt, cls = 'pri') {
+  return new Promise(res => {
+    openSheet(`<h3>${esc(titulo)}</h3><div class="meta" style="font-size:14px">${texto}</div>
+      <div class="sacts"><button class="btn out" id="cno">Voltar</button><button class="btn ${cls}" id="cok">${esc(okTxt)}</button></div>`);
+    $('cno').onclick = () => { closeSheet(); res(false); };
+    $('cok').onclick = () => { closeSheet(); res(true); };
+  });
+}
+
+/* ================= DATA ================= */
+async function loadCad() { S.cad = (await rpc('fn_exp_cadastros')) || { veiculos: [], motoristas: [], canais: [] }; }
+async function loadPool() { S.pool = (await rpc('fn_exp_pool', { p_dias: S.poolDias })) || []; const ids = new Set(S.pool.map(p => p.lista_id)); [...S.sel].forEach(i => ids.has(i) || S.sel.delete(i)); }
+async function loadCargas() { S.cargas = (await rpc('fn_exp_cargas', { p_de: S.hde < S.data ? S.hde : S.data, p_ate: S.hate > S.data ? S.hate : S.data })) || []; }
+async function loadCarga(id) { S.carga = await rpc('fn_exp_carga', { p_id: id }); }
+
+async function refresh(soft) {
+  const b = $('rbtn'); b.classList.add('spin');
+  try {
+    if (!S.cad.canais.length) await loadCad();
+    if (S.view === 'carga' || S.view === 'scan') await loadCarga(S.id);
+    else if (S.tab === 'plan') await Promise.all([loadPool(), loadCargas()]);
+    else if (S.tab === 'carregar' || S.tab === 'cargas') await loadCargas();
+    else await loadCad();
+  } catch (e) { toast(e.message || 'Erro ao carregar', 'err'); }
+  b.classList.remove('spin');
+  render(soft);
+}
+
+/* ================= ROUTING ================= */
+function go(h) { if (location.hash === '#' + h) route(); else location.hash = h; }
+function route() {
+  const h = location.hash.slice(1) || 'plan';
+  closeScanner(); closeSheet();
+  const m = h.match(/^(carga|scan)-([0-9a-f-]{36})$/);
+  if (m) { S.view = m[1]; S.id = m[2]; S.tab = m[1] === 'scan' ? 'carregar' : (S.tab === 'carregar' ? 'cargas' : S.tab === 'frota' || S.tab === 'integra' ? 'plan' : S.tab); S.fb = null; }
+  else { S.view = null; S.id = null; S.carga = null; S.tab = TABS.some(t => t.k === h) ? h : 'plan'; }
+  drawNav(); $('main').innerHTML = '<div class="loading">Carregando…</div>'; window.scrollTo(0, 0);
+  refresh();
+}
+window.addEventListener('hashchange', route);
+
+function drawNav() {
+  const open = S.cargas.filter(c => ['planejamento', 'carregando'].includes(c.status)).length;
+  const badge = k => k === 'plan' && S.pool.length ? `<i>${S.pool.length}</i>` : k === 'carregar' && open ? `<i>${open}</i>` : '';
+  $('htabs').innerHTML = TABS.map(t => `<button class="${S.tab === t.k ? 'on' : ''}" data-a="tab" data-k="${t.k}">${ic(t.i)}${t.n}${badge(t.k)}</button>`).join('');
+  $('nav').innerHTML = TABS.filter(t => t.k !== 'integra').map(t => `<button class="${S.tab === t.k ? 'on' : ''}" data-a="tab" data-k="${t.k}">${ic(t.i)}${t.m}${badge(t.k)}</button>`).join('')
+    + `<button class="${S.tab === 'integra' ? 'on' : ''}" data-a="tab" data-k="integra">${ic('i-plug')}Integr.</button>`;
+}
+
+function render() {
+  drawNav();
+  const m = $('main');
+  if (S.view === 'carga') m.innerHTML = vCarga();
+  else if (S.view === 'scan') { m.innerHTML = vScan(); const i = $('scode'); if (i && matchMedia('(pointer:fine)').matches) i.focus(); }
+  else m.innerHTML = ({ plan: vPlan, carregar: vCarregar, cargas: vCargas, frota: vFrota, integra: vIntegra })[S.tab]();
+}
+
+/* ================= VIEWS: PLANEJAMENTO ================= */
+function poolFiltrado() {
+  const q = S.q.trim().toLowerCase();
+  return S.pool.filter(p => (!S.fcid || (p.cidade || '—').toUpperCase() === S.fcid) && (!S.fsem || !p.nf) &&
+    (!q || [p.nrodav, p.nf, p.pedidoweb, p.cliente, p.bairro, p.cidade, p.cep].some(v => String(v || '').toLowerCase().includes(q))));
+}
+function cargaCap(c) {
+  const cap = c.veiculo?.capacidade_kg, pct = cap ? Math.round(100 * (c.peso || 0) / cap) : null;
+  return { cap, pct, cls: pct == null ? '' : pct > 100 ? 'bad' : pct > 85 ? 'warn' : '' };
+}
+function vPlan() {
+  const lst = poolFiltrado();
+  const cid = {}; S.pool.forEach(p => { const k = (p.cidade || '—').toUpperCase(); cid[k] = (cid[k] || 0) + 1; });
+  const sel = S.pool.filter(p => S.sel.has(p.lista_id));
+  const sv = sel.reduce((a, p) => a + (p.volumes || 0), 0), sp = sel.reduce((a, p) => a + Number(p.peso || 0), 0), sval = sel.reduce((a, p) => a + Number(p.valortotal || 0), 0);
+  const dia = S.cargas.filter(c => c.data_prevista === S.data && c.status !== 'cancelada');
+  const atras = S.cargas.filter(c => c.data_prevista < S.data && ['planejamento', 'carregando', 'carregada'].includes(c.status));
+  const abertas = S.cargas.filter(c => ['planejamento', 'carregando'].includes(c.status));
+  const kp = { ped: dia.reduce((a, c) => a + c.n_pedidos, 0), vol: dia.reduce((a, c) => a + c.n_volumes, 0), conf: dia.reduce((a, c) => a + c.n_conferidos, 0), val: dia.reduce((a, c) => a + Number(c.valor || 0), 0) };
+  return `<div class="plan">
+  <section class="card pool">
+    <div class="ph">
+      <h2>${ic('i-box')}Prontos para expedição <span class="cnt">${S.pool.length}</span>
+        <button class="btn sm out" style="margin-left:auto" data-a="selAll">${lst.length && lst.every(p => S.sel.has(p.lista_id)) ? 'Limpar' : 'Selecionar todos'}</button></h2>
+      <div class="srch">${ic('i-search')}<input id="q" type="search" placeholder="DAV, NF, cliente, bairro, CEP…" value="${esc(S.q)}" autocomplete="off"></div>
+      <div class="chips"><button class="chip ${!S.fcid && !S.fsem ? 'on' : ''}" data-a="fcid" data-c="">Todas <em>${S.pool.length}</em></button>
+        ${Object.entries(cid).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<button class="chip ${S.fcid === c ? 'on' : ''}" data-a="fcid" data-c="${esc(c)}">${esc(tc(c))} <em>${n}</em></button>`).join('')}
+        <button class="chip ${S.fsem ? 'on' : ''}" data-a="fsem">Sem NF <em>${S.pool.filter(p => !p.nf).length}</em></button></div>
+    </div>
+    <div class="plist">${lst.length ? lst.map(pRow).join('') : `<div class="empty">${S.pool.length ? 'Nenhum pedido neste filtro.' : 'Nenhum pedido concluído aguardando expedição.<br>Os pedidos aparecem aqui quando a conferência da Separação é concluída.'}</div>`}</div>
+    <div class="pfoot ${sel.length ? '' : 'hide'}">
+      <div class="row" style="font:700 15px var(--hd)">${sel.length} pedido${sel.length > 1 ? 's' : ''} · ${sv} vol · ${sp ? kg(sp) : 'peso n/i'} <span class="meta" style="margin-left:auto">${brl(sval)}</span></div>
+      <div class="row" style="flex-wrap:wrap">
+        <button class="btn pri grow" data-a="novaComSel">${ic('i-plus')}Nova carga</button>
+        ${abertas.length ? `<select id="addTo" class="btn out grow" style="padding:0 8px" aria-label="Carga de destino">${abertas.map(c => `<option value="${c.id}">${esc(c.codigo)} · ${esc(c.veiculo?.apelido || canal(c.modalidade).nome)} · ${dbr(c.data_prevista).slice(0, 5)}</option>`).join('')}</select>
+        <button class="btn dark" data-a="addSel">Adicionar</button>` : ''}
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="board-h">
+      <div class="dnav"><button class="ibtn" style="border:0" data-a="dia" data-d="-1" aria-label="Dia anterior">${ic('i-left')}</button>
+        <input type="date" id="dsel" value="${S.data}" aria-label="Data da expedição"><button class="ibtn" style="border:0" data-a="dia" data-d="1" aria-label="Próximo dia">${ic('i-right')}</button></div>
+      <div style="font:700 20px var(--hd)">${dsem(S.data)}</div>
+      ${S.data !== hoje() ? '<button class="btn sm out" data-a="hoje">Hoje</button>' : ''}
+      <button class="btn pri" style="margin-left:auto" data-a="novaCarga">${ic('i-plus')}Nova carga</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><span>Cargas</span><b>${dia.length}</b></div>
+      <div class="kpi"><span>Pedidos</span><b>${kp.ped}</b></div>
+      <div class="kpi"><span>Volumes lidos</span><b>${kp.conf}<small style="font-size:15px;color:var(--mut)">/${kp.vol}</small></b></div>
+      <div class="kpi"><span>Valor</span><b style="font-size:20px">${brl(kp.val)}</b></div>
+    </div>
+    ${atras.length ? `<div class="sec-t" style="margin-top:4px;color:var(--bad)">${ic('i-warn')} Abertas de dias anteriores</div><div class="cgrid" style="margin-bottom:14px">${atras.map(cCard).join('')}</div>` : ''}
+    <div class="cgrid">${dia.map(cCard).join('')}<button class="newc" data-a="novaCarga">${ic('i-plus')} Nova carga para ${dbr(S.data).slice(0, 5)}</button></div>
+    ${fleetStrip(dia)}
+  </section></div>`;
+}
+function pRow(p) {
+  const on = S.sel.has(p.lista_id);
+  return `<div class="pr ${on ? 'sel' : ''}" data-a="tsel" data-id="${p.lista_id}" draggable="true">
+    <span class="ck">${on ? ic('i-check') : ''}</span>
+    <div><div class="dav">DAV ${esc(p.nrodav)} <em>· L${esc(p.loja)}${p.pedidoweb ? ' · Site #' + esc(p.pedidoweb) : ''}</em></div>
+      <div class="cli">${esc(p.cliente || '—')}</div>
+      <div class="meta">${ic('i-pin')} ${esc(cidTxt(p) || 'Endereço não encontrado')}</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">${p.nf ? `<span class="pill ok">${esc(p.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(p.nf)}</span>` : '<span class="pill warn">Sem NF</span>'}
+        ${p.local_armazenagem ? `<span class="pill">Área ${esc(p.local_armazenagem)}</span>` : ''}${p.volumes ? '' : '<span class="pill bad">Sem volumes</span>'}${p.etiqueta_emitida_em ? '<span class="pill blue">Etiquetado</span>' : ''}</div></div>
+    <div class="nums">${p.volumes || 0} vol<small>${p.peso ? kg(p.peso) : ''}</small><small>${brl(p.valortotal)}</small></div></div>`;
+}
+function cCard(c) {
+  const ch = canal(c.modalidade), cap = cargaCap(c), st = ST[c.status];
+  const pv = c.n_volumes ? Math.round(100 * c.n_conferidos / c.n_volumes) : 0;
+  return `<div class="cc" style="border-top-color:${esc(ch.cor || '#999')}" data-drop="${c.id}">
+    <div class="top"><h3>${esc(c.codigo)}</h3><span class="pill ${st.c}">${st.n}</span><span class="meta" style="margin-left:auto">${c.turno ? TURNOS[c.turno] || '' : ''}</span></div>
+    ${c.modalidade === 'frota'
+      ? `<div class="veh">${ic('i-truck')}${c.veiculo ? esc(c.veiculo.apelido) + (c.veiculo.placa ? ` <span class="pill">${esc(c.veiculo.placa)}</span>` : ' <span class="meta">sem placa</span>') : '<span style="color:var(--bad)">Sem veículo</span>'}</div>
+         <div class="meta">${ic('i-users')} ${c.motorista ? esc(c.motorista) : '<b style="color:var(--bad)">Sem motorista</b>'}${c.ajudante ? ' + ' + esc(c.ajudante) : ''}</div>`
+      : `<div class="veh"><span class="dot" style="background:${esc(ch.cor)}"></span>${esc(ch.nome)}${c.parceiro_ref ? ` <span class="pill">${esc(c.parceiro_ref)}</span>` : ''}</div>`}
+    <div class="kv"><span><b>${c.n_pedidos}</b> pedidos</span><span><b>${c.n_volumes}</b> vol</span><span><b>${brl(c.valor)}</b></span></div>
+    ${cap.cap ? `<div><div class="capl"><span>Peso ${kg(c.peso)} de ${kg(cap.cap)}</span><b>${cap.pct}%</b></div><div class="bar ${cap.cls}"><b style="width:${Math.min(100, cap.pct)}%"></b></div></div>` : ''}
+    ${c.n_volumes && c.status !== 'planejamento' ? `<div><div class="capl"><span>Carregamento</span><b>${c.n_conferidos}/${c.n_volumes}</b></div><div class="bar"><b style="width:${pv}%"></b></div></div>` : ''}
+    <div class="acts"><button class="btn sm out grow" data-a="abrir" data-id="${c.id}">Abrir</button>
+      ${['planejamento', 'carregando'].includes(c.status) ? `<button class="btn sm dark grow" data-a="scanGo" data-id="${c.id}">${ic('i-scan')}Carregar</button>` : ''}
+      ${S.sel.size && ['planejamento', 'carregando'].includes(c.status) ? `<button class="btn sm pri" data-a="addSelTo" data-id="${c.id}">+ ${S.sel.size}</button>` : ''}</div>
+  </div>`;
+}
+function fleetStrip(dia) {
+  const vs = S.cad.veiculos.filter(v => v.ativo), ms = S.cad.motoristas.filter(m => m.ativo);
+  if (!vs.length) return '';
+  const usoV = id => dia.filter(c => c.veiculo_id === id).map(c => c.codigo), usoM = id => dia.filter(c => c.motorista_id === id).map(c => c.codigo);
+  return `<div class="sec-t">Frota no dia</div><div class="card" style="display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px">
+    ${vs.map(v => { const u = usoV(v.id); return `<span class="pill ${u.length ? 'dark' : ''}" title="${esc(v.placa || 'sem placa')}">${ic('i-truck')}${esc(v.apelido)}${u.length ? ' · ' + u.join(', ') : ' · livre'}</span>`; }).join('')}
+    ${ms.map(m => { const u = usoM(m.id); return `<span class="pill ${u.length ? 'blue' : ''}">${esc(m.nome)}${u.length ? ' · ' + u.join(', ') : ' · livre'}</span>`; }).join('')}</div>`;
+}
+
+/* ================= FORM DE CARGA ================= */
+function formCarga(c, listas) {
+  c = c || { data_prevista: S.data, modalidade: 'frota', turno: new Date().getHours() < 12 ? 'manha' : 'tarde' };
+  const can = S.cad.canais.filter(x => x.fase !== 'futuro' || x.canal === c.modalidade);
+  const vs = S.cad.veiculos.filter(v => v.ativo || v.id === c.veiculo_id), ms = S.cad.motoristas.filter(m => m.ativo || m.id === c.motorista_id);
+  openSheet(`<h3>${c.id ? 'Editar carga ' + esc(c.codigo) : 'Nova carga'}</h3>
+    ${listas?.length ? `<div class="meta">${listas.length} pedido(s) selecionado(s) entrarão nesta carga.</div>` : ''}
+    <form id="fcarga">
+      <div class="g2"><label class="fld"><span>Data</span><input type="date" name="data_prevista" value="${esc(c.data_prevista)}" required></label>
+        <label class="fld"><span>Turno</span><select name="turno"><option value="">—</option>${Object.entries(TURNOS).map(([k, n]) => `<option value="${k}" ${c.turno === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      <label class="fld"><span>Modalidade</span><select name="modalidade" id="fmod">${can.map(x => `<option value="${x.canal}" ${c.modalidade === x.canal ? 'selected' : ''}>${esc(x.nome)}${x.canal !== 'frota' && x.canal !== 'retirada' && !x.ativo ? ' (registro manual)' : ''}</option>`).join('')}</select></label>
+      <div id="ffrota">
+        <div class="g2"><label class="fld"><span>Veículo</span><select name="veiculo_id"><option value="">—</option>${vs.map(v => `<option value="${v.id}" ${c.veiculo_id === v.id ? 'selected' : ''}>${esc(v.apelido)}${v.placa ? ' · ' + esc(v.placa) : ''}</option>`).join('')}</select></label>
+          <label class="fld"><span>Motorista</span><select name="motorista_id"><option value="">—</option>${ms.map(m => `<option value="${m.id}" ${c.motorista_id === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></label></div>
+        <label class="fld"><span>Ajudante (opcional)</span><input name="ajudante" value="${esc(c.ajudante || '')}"></label>
+      </div>
+      <div id="fparc">
+        <div class="g2"><label class="fld"><span>Nº / ID no parceiro</span><input name="parceiro_ref" value="${esc(c.parceiro_ref || '')}" placeholder="Ex.: id da corrida"></label>
+          <label class="fld"><span>Custo do frete (R$)</span><input name="custo_frete" inputmode="decimal" value="${c.custo_frete ?? ''}"></label></div>
+        <label class="fld"><span>Link / código de rastreio</span><input name="parceiro_rastreio" value="${esc(c.parceiro_rastreio || '')}"></label>
+      </div>
+      <label class="fld"><span>Observações</span><textarea name="obs">${esc(c.obs || '')}</textarea></label>
+      <div class="sacts"><button type="button" class="btn out" data-a="close">Cancelar</button><button class="btn pri">${c.id ? 'Salvar' : 'Criar carga'}</button></div>
+    </form>`);
+  const tog = () => { const f = $('fmod').value === 'frota'; $('ffrota').classList.toggle('hide', !f); $('fparc').classList.toggle('hide', f || $('fmod').value === 'retirada'); };
+  $('fmod').onchange = tog; tog();
+  $('fcarga').onsubmit = async ev => {
+    ev.preventDefault();
+    const fd = Object.fromEntries(new FormData(ev.target)); if (c.id) fd.id = c.id;
+    if (fd.custo_frete) fd.custo_frete = fd.custo_frete.replace(/\./g, '').replace(',', '.');
+    const r = await act('fn_exp_carga_salvar', { p: fd }, c.id ? 'Carga salva' : null);
+    if (!r) return;
+    if (listas?.length) { const a = await act('fn_exp_carga_add', { p_carga: r.id, p_listas: listas }); if (a) toast(`Carga ${r.codigo} criada com ${a.adicionados} pedido(s)`, 'ok'); S.sel.clear(); }
+    else if (!c.id) toast(`Carga ${r.codigo} criada`, 'ok');
+    closeSheet();
+    if (!c.id && !listas?.length) go('carga-' + r.id); else refresh();
+  };
+}
+
+/* ================= VIEW: DETALHE DA CARGA ================= */
+function vCarga() {
+  const c = S.carga; if (!c) return '<div class="empty">Carga não encontrada.</div>';
+  const ch = canal(c.modalidade), st = ST[c.status], ed = ['planejamento', 'carregando'].includes(c.status), cap = cargaCap(c);
+  const ps = c.pedidos || [], idx = PASSOS.indexOf(c.status);
+  const semNF = ps.filter(p => !p.nf).length, pend = ps.filter(p => !p.carregado_em).length;
+  return `<button class="back" data-a="voltar">${ic('i-left')}Voltar</button>
+  <div class="dhead"><h2>Carga ${esc(c.codigo)}</h2><span class="pill ${st.c}">${st.n}</span>
+    <span class="pill" style="background:${esc(ch.cor)}22;color:${esc(ch.cor === '#ffe600' ? '#8a7a00' : ch.cor)}">${esc(ch.nome)}</span>
+    <span class="meta">${dsem(c.data_prevista)}, ${dbr(c.data_prevista)}${c.turno ? ' · ' + TURNOS[c.turno] : ''}</span></div>
+  ${c.status !== 'cancelada' ? `<div class="steps">${PASSOS.map((p, i) => `<div class="${i < idx ? 'done' : i === idx ? 'on' : ''}">${ST[p].n}</div>`).join('')}</div>` : `<div class="fb bad" style="margin-bottom:12px">Carga cancelada${c.cancelada_motivo ? ': ' + esc(c.cancelada_motivo) : ''}</div>`}
+  <div class="det">
+    <div class="side">
+      <div class="card pad">
+        ${c.modalidade === 'frota' ? `
+          <div class="lbl">Veículo</div><div class="veh" style="font-size:17px;margin:2px 0 8px">${ic('i-truck')}${c.veiculo ? esc(c.veiculo.apelido) + ' · ' + esc(c.veiculo.tipo) + (c.veiculo.placa ? ` <span class="pill">${esc(c.veiculo.placa)}</span>` : ' <span class="pill warn">sem placa</span>') : '<span style="color:var(--bad)">Não definido</span>'}</div>
+          <div class="lbl">Motorista</div><div style="font-weight:600;margin:2px 0 8px">${esc(c.motorista || '—')}${c.ajudante ? ' <span class="meta">+ ' + esc(c.ajudante) + '</span>' : ''}</div>`
+        : `<div class="lbl">Parceiro</div><div class="veh" style="font-size:17px;margin:2px 0 8px"><span class="dot" style="background:${esc(ch.cor)}"></span>${esc(ch.nome)}</div>
+           ${c.parceiro_ref ? `<div class="kv"><span>ID: <b>${esc(c.parceiro_ref)}</b></span>${c.custo_frete != null ? `<span>Frete: <b>${brl(c.custo_frete)}</b></span>` : ''}</div>` : ''}
+           ${c.parceiro_rastreio ? `<div class="meta" style="margin-top:4px">Rastreio: ${/^https?:/.test(c.parceiro_rastreio) ? `<a href="${esc(c.parceiro_rastreio)}" target="_blank" rel="noopener">${esc(c.parceiro_rastreio)}</a>` : esc(c.parceiro_rastreio)}</div>` : ''}`}
+        <div class="kv" style="margin-top:6px"><span><b>${c.n_pedidos}</b> pedidos</span><span><b>${c.n_volumes}</b> volumes</span><span><b>${kg(c.peso)}</b></span><span><b>${brl(c.valor)}</b></span></div>
+        ${cap.cap ? `<div style="margin-top:10px"><div class="capl"><span>Ocupação por peso</span><b>${cap.pct}%</b></div><div class="bar ${cap.cls}"><b style="width:${Math.min(100, cap.pct)}%"></b></div></div>` : ''}
+        ${c.n_volumes ? `<div style="margin-top:10px"><div class="capl"><span>Volumes conferidos</span><b>${c.n_conferidos}/${c.n_volumes}</b></div><div class="bar"><b style="width:${Math.round(100 * c.n_conferidos / c.n_volumes)}%"></b></div></div>` : ''}
+        ${c.obs ? `<div class="meta" style="margin-top:10px;font-size:13.5px">${esc(c.obs)}</div>` : ''}
+        ${semNF ? `<div class="fb warn" style="font-size:14px">${ic('i-warn')}${semNF} pedido(s) ainda sem nota fiscal.</div>` : ''}
+        ${c.modalidade !== 'frota' && c.modalidade !== 'retirada' ? partnerBox(c, ch) : ''}
+        <div style="display:grid;gap:8px;margin-top:14px">
+          ${acoesCarga(c, pend)}
+          <div class="row" style="flex-wrap:wrap">
+            ${c.status !== 'cancelada' && c.status !== 'finalizada' ? `<button class="btn out grow" data-a="editCarga">${ic('i-edit')}Editar</button>` : ''}
+            <button class="btn out grow" data-a="romaneio" ${ps.length ? '' : 'disabled'}>${ic('i-print')}Romaneio</button>
+            <button class="btn out grow" data-a="rota" ${ps.length ? '' : 'disabled'}>${ic('i-map')}Rota</button>
+          </div>
+        </div>
+      </div>
+      <div class="card pad" style="margin-top:12px"><div class="lbl" style="margin-bottom:4px">Histórico</div>
+        ${(c.eventos || []).slice(0, 12).map(e => `<div class="ev"><time>${dt(e.em)}</time><span>${esc(evTxt(e))}${e.por ? ` <span class="meta">· ${esc(e.por.split(' ')[0])}</span>` : ''}</span></div>`).join('') || '<div class="meta">—</div>'}
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="padding:12px 14px;border-bottom:1px solid var(--line)"><b style="font:700 18px var(--hd)">Pedidos e ordem de entrega</b>
+        ${ed && ps.length > 2 ? `<button class="btn sm out" style="margin-left:auto" data-a="ordCep">${ic('i-sort')}Ordenar por região</button>` : ''}
+        ${ed ? `<button class="btn sm pri" ${ed && ps.length > 2 ? '' : 'style="margin-left:auto"'} data-a="addPed">${ic('i-plus')}Pedidos</button>` : ''}</div>
+      ${ps.length ? ps.map((p, i) => pedRow(c, p, i, ps.length, ed)).join('') : `<div class="empty">Nenhum pedido nesta carga.${ed ? '<br><button class="btn pri" style="margin-top:10px" data-a="addPed">Adicionar pedidos</button>' : ''}</div>`}
+    </div>
+  </div>`;
+}
+function partnerBox(c, ch) {
+  const on = ch.ativo;
+  return `<div class="partner"><div style="font:700 15px var(--hd)">${esc(ch.nome)}</div>
+    <div class="meta" style="margin:3px 0 8px">${on ? 'Integração ativa: a solicitação automática usa a Edge Function do parceiro.' : 'Integração ainda não configurada. Por enquanto, solicite no app/portal do parceiro e registre aqui o ID e o custo.'}</div>
+    <div class="row" style="flex-wrap:wrap"><button class="btn sm out grow" data-a="copiaEnd">${ic('i-copy')}Copiar endereços</button>
+      <button class="btn sm grow" data-a="solicitar" ${on ? '' : 'disabled title="Disponível quando a integração estiver ativa"'}>${ic('i-send')}Solicitar via API</button></div></div>`;
+}
+function acoesCarga(c, pend) {
+  const b = (a, txt, cls, icn, extra = '') => `<button class="btn ${cls} big" data-a="${a}" ${extra}>${ic(icn)}${txt}</button>`;
+  switch (c.status) {
+    case 'planejamento': case 'carregando':
+      return b('scanGo', c.status === 'planejamento' ? 'Iniciar carregamento' : 'Continuar carregamento', 'dark', 'i-scan', `data-id="${c.id}"`)
+        + b('stCarregada', pend ? `Fechar carga (${pend} pendente${pend > 1 ? 's' : ''})` : 'Fechar carga', pend ? 'out' : 'ok', 'i-check', c.n_pedidos ? '' : 'disabled')
+        + `<button class="btn bad" data-a="stCancelar">${ic('i-x')}Cancelar carga</button>`;
+    case 'carregada':
+      return b('stRota', 'Saída para entrega', 'pri', 'i-truck') + `<div class="row"><button class="btn out grow" data-a="stReabrir">${ic('i-undo')}Reabrir</button><button class="btn bad grow" data-a="stCancelar">Cancelar</button></div>`;
+    case 'em_rota':
+      return b('stFinal', 'Finalizar carga', 'ok', 'i-flag') + '<div class="meta" style="text-align:center">No próximo módulo, o app de entregas finaliza cada pedido com canhoto e foto.</div>';
+    default: return '';
+  }
+}
+function pedRow(c, p, i, n, ed) {
+  const vs = p.vols || [], ok = !!p.carregado_em;
+  return `<div class="ped ${ok ? 'ok' : ''}">
+    <div class="ord">${i + 1}</div>
+    <div><div class="dav">DAV ${esc(p.nrodav)} <em>· L${esc(p.loja)}${p.pedidoweb ? ' · Site #' + esc(p.pedidoweb) : ''}</em> ${p.nf ? `<span class="pill ok">${esc(p.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(p.nf)}</span>` : '<span class="pill warn">Sem NF</span>'}</div>
+      <div class="cli">${esc(p.cliente || '—')}</div>
+      <div class="meta">${ic('i-pin')} ${esc(endTxt(p) || 'Endereço não encontrado')}${p.end_fonte ? ` <span class="pill" style="font-size:9.5px;padding:3px 5px">${esc(p.end_fonte)}</span>` : ''}</div>
+      <div class="meta">${esc(cidTxt(p))}${p.telefone ? ' · ' + esc(p.telefone) : ''}</div>
+      <div class="vols">${vs.length ? vs.map(v => `<span class="vchip ${v.conferido_em ? 'ok' : ''}" title="${esc(v.tipo || '')}${v.conferido_em ? ' · lido ' + dt(v.conferido_em) + (v.por ? ' por ' + v.por : '') : ''}">${v.seq}/${vs.length}</span>`).join('') : `<span class="pill ${ok ? 'ok' : 'bad'}">${ok ? 'Confirmado manualmente' : 'Sem volumes gerados'}</span>`}
+        ${p.status_entrega !== 'pendente' ? `<span class="pill ${p.status_entrega === 'entregue' ? 'ok' : p.status_entrega === 'em_rota' ? 'dark' : 'bad'}">${esc(p.status_entrega.replace('_', ' '))}</span>` : ''}</div>
+    </div>
+    <div class="pacts"><div class="nums">${p.volumes} vol<small>${brl(p.valortotal)}</small></div>
+      ${ed ? `<div class="row" style="gap:4px;margin-top:4px"><button class="ibtn" data-a="mv" data-id="${p.lista_id}" data-d="-1" ${i ? '' : 'disabled'} aria-label="Subir">${ic('i-up')}</button><button class="ibtn" data-a="mv" data-id="${p.lista_id}" data-d="1" ${i < n - 1 ? '' : 'disabled'} aria-label="Descer">${ic('i-down')}</button><button class="ibtn" data-a="rmPed" data-id="${p.lista_id}" aria-label="Remover da carga" style="color:var(--bad)">${ic('i-trash')}</button></div>` : ''}
+    </div></div>`;
+}
+function evTxt(e) {
+  const d = e.detalhe || {};
+  return ({
+    carga_criada: 'Carga criada', carga_editada: 'Dados da carga alterados', pedido_adicionado: 'Pedido adicionado', pedido_removido: 'Pedido removido',
+    rota_ordenada: 'Ordem de entrega alterada', volume_lido: `Volume ${d.seq ?? ''} lido`, leitura_rejeitada: `Leitura rejeitada (${d.codigo || ''})`,
+    pedido_conferido_manual: 'Pedido confirmado manualmente', conferencia_desfeita: 'Conferência desfeita',
+    status: `Status: ${ST[d.de]?.n || d.de} → ${ST[d.para]?.n || d.para}${d.forcado ? ' (forçado)' : ''}`
+  })[e.tipo] || e.tipo;
+}
+
+/* ================= VIEW: CARREGAMENTO ================= */
+function vCarregar() {
+  const ab = S.cargas.filter(c => ['planejamento', 'carregando'].includes(c.status));
+  const fe = S.cargas.filter(c => c.status === 'carregada');
+  return `<div class="ttl">Carregamento</div><div class="sub">Escolha a carga e leia as etiquetas dos volumes ao colocar no veículo.</div>
+    ${ab.length ? `<div class="cgrid">${ab.map(cCard).join('')}</div>` : '<div class="card empty">Nenhuma carga aberta para carregar.<br><button class="btn pri" style="margin-top:10px" data-a="tab" data-k="plan">Planejar cargas</button></div>'}
+    ${fe.length ? `<div class="sec-t">Carregadas, aguardando saída</div><div class="cgrid">${fe.map(cCard).join('')}</div>` : ''}`;
+}
+function vScan() {
+  const c = S.carga; if (!c) return '<div class="empty">Carga não encontrada.</div>';
+  const ps = c.pedidos || [], ed = ['planejamento', 'carregando'].includes(c.status);
+  const tot = c.n_volumes, lid = c.n_conferidos, pend = ps.filter(p => !p.carregado_em);
+  const pct = tot ? Math.round(100 * lid / tot) : 0;
+  const fb = S.fb;
+  return `<button class="back" data-a="voltarScan">${ic('i-left')}Cargas</button>
+  <div class="dhead" style="margin-bottom:0"><h2 style="font-size:24px">${esc(c.codigo)}</h2><span class="pill ${ST[c.status].c}">${ST[c.status].n}</span>
+    <span class="meta">${c.modalidade === 'frota' ? esc((c.veiculo?.apelido || 'sem veículo') + (c.veiculo?.placa ? ' · ' + c.veiculo.placa : '') + ' · ' + (c.motorista || 'sem motorista')) : esc(canal(c.modalidade).nome)}</span></div>
+  <div class="scanbox">
+    ${ed ? `<form class="scanin" id="fscan"><div class="srch">${ic('i-scan')}<input id="scode" inputmode="text" autocomplete="off" autocapitalize="off" placeholder="Leia o volume, DAV ou NF" enterkeyhint="go"></div>
+      <button type="button" class="btn dark" style="min-height:54px" data-a="cam" aria-label="Ler com a câmera">${ic('i-cam')}</button></form>` : `<div class="fb ${c.status === 'cancelada' ? 'bad' : 'ok'}">Carga ${ST[c.status].n.toLowerCase()}. Leitura encerrada.</div>`}
+    <div class="big-prog"><b>${lid}</b><span>de ${tot} volumes · ${ps.length - pend.length}/${ps.length} pedidos completos</span></div>
+    <div class="bar ${pct === 100 ? '' : 'warn'}"><b style="width:${pct}%"></b></div>
+    ${fb ? `<div class="fb ${fb.k} flash">${ic(fb.k === 'ok' ? 'i-check' : 'i-warn')}<div>${esc(fb.t)}<small>${esc(fb.s || '')}</small></div></div>` : ''}
+  </div>
+  <div class="card">${ps.map((p, i) => {
+    const vs = p.vols || [], ok = !!p.carregado_em;
+    return `<div class="ped ${ok ? 'ok' : ''}"><div class="ord">${i + 1}</div>
+      <div><div class="dav">DAV ${esc(p.nrodav)} ${p.nf ? `<em>· NF ${esc(p.nf)}</em>` : ''}</div><div class="cli">${esc(p.cliente || '—')}</div><div class="meta">${esc(cidTxt(p))}</div>
+        <div class="vols">${vs.map(v => `<span class="vchip ${v.conferido_em ? 'ok' : ''}">${v.seq}/${vs.length}</span>`).join('') || '<span class="pill bad">Sem volumes</span>'}</div></div>
+      <div class="pacts">${ed ? (ok ? `<button class="btn sm out" data-a="desconf" data-id="${p.lista_id}">${ic('i-undo')}Desfazer</button>` : `<button class="btn sm" data-a="manual" data-id="${p.lista_id}">${ic('i-check')}Confirmar</button>`) : ''}</div></div>`;
+  }).join('') || '<div class="empty">Nenhum pedido nesta carga.</div>'}</div>
+  ${ed ? `<div style="margin-top:14px;display:grid;gap:8px"><button class="btn ${pend.length ? 'out' : 'ok'} big" data-a="stCarregada">${ic('i-check')}${pend.length ? `Fechar carga (${pend.length} pendente${pend.length > 1 ? 's' : ''})` : 'Carregamento concluído — fechar carga'}</button></div>` : ''}
+  <div class="meta" style="margin-top:12px;text-align:center">Aceita o código do volume <b>LOJA-DAV-VOLUME</b> (ex.: 90-34766-1), o número do DAV, da NF ou do pedido do site.<br>Leitor USB/Bluetooth: deixe o cursor no campo acima.</div>`;
+}
+async function bipar(code) {
+  code = String(code || '').trim(); if (!code || !S.carga) return;
+  try {
+    const r = await rpc('fn_exp_bipar', { p_carga: S.carga.id, p_codigo: code });
+    if (r.ok) { beep(true); buzz(40); S.fb = { k: 'ok', t: `DAV ${r.nrodav} · volume ${r.seq}/${r.n}${r.pedido_completo ? ' — pedido completo ✓' : ''}`, s: r.cliente }; }
+    else {
+      beep(false); buzz([80, 50, 80]);
+      const txt = MOTIVO[r.motivo] || r.motivo;
+      S.fb = { k: ['ja_conferido', 'pedido_completo'].includes(r.motivo) ? 'warn' : 'bad', t: txt,
+        s: r.motivo === 'outra_carga' ? `DAV ${r.nrodav} pertence à carga ${r.outra_carga}. Separe este volume.` : r.motivo === 'fora_da_carga' ? `DAV ${r.nrodav} · ${r.cliente || ''} não foi planejado para esta carga.` : `Código: ${code}` };
+    }
+    setLast(S.fb.t);
+    await loadCarga(S.carga.id); render();
+  } catch (e) { beep(false); toast(e.message || 'Erro de conexão', 'err'); }
+}
+
+/* ================= VIEW: CARGAS (histórico) ================= */
+function vCargas() {
+  const l = S.cargas.filter(c => (!S.hst || c.status === S.hst) && c.data_prevista >= S.hde && c.data_prevista <= S.hate);
+  const cnt = k => S.cargas.filter(c => c.status === k && c.data_prevista >= S.hde && c.data_prevista <= S.hate).length;
+  return `<div class="ttl">Cargas</div><div class="sub">Todas as cargas do período e as que ainda estão abertas.</div>
+  <div class="row" style="flex-wrap:wrap;margin-bottom:10px">
+    <label class="fld" style="margin:0"><span>De</span><input type="date" id="hde" value="${S.hde}"></label>
+    <label class="fld" style="margin:0"><span>Até</span><input type="date" id="hate" value="${S.hate}"></label>
+  </div>
+  <div class="chips" style="margin-bottom:10px"><button class="chip ${!S.hst ? 'on' : ''}" data-a="hst" data-s="">Todas</button>
+    ${Object.entries(ST).map(([k, v]) => `<button class="chip ${S.hst === k ? 'on' : ''}" data-a="hst" data-s="${k}">${v.n} <em>${cnt(k)}</em></button>`).join('')}</div>
+  <div class="tw"><table class="tbl"><thead><tr><th>Carga</th><th>Data</th><th>Status</th><th>Modalidade / veículo</th><th>Motorista</th><th class="num">Pedidos</th><th class="num">Volumes</th><th class="num">Peso</th><th class="num">Valor</th><th>Saída</th></tr></thead><tbody>
+  ${l.map(c => `<tr class="click" data-a="abrir" data-id="${c.id}"><td><b style="font:700 15px var(--hd)">${esc(c.codigo)}</b></td><td>${dbr(c.data_prevista)}${c.turno ? '<div class="meta">' + TURNOS[c.turno] + '</div>' : ''}</td>
+    <td><span class="pill ${ST[c.status].c}">${ST[c.status].n}</span></td>
+    <td>${c.modalidade === 'frota' ? esc((c.veiculo?.apelido || '—') + (c.veiculo?.placa ? ' · ' + c.veiculo.placa : '')) : `<span class="dot" style="background:${esc(canal(c.modalidade).cor)}"></span> ${esc(canal(c.modalidade).nome)}`}</td>
+    <td>${esc(c.motorista || '—')}</td><td class="num">${c.n_pedidos}</td><td class="num">${c.n_conferidos}/${c.n_volumes}</td><td class="num">${kg(c.peso)}</td><td class="num">${brl(c.valor)}</td><td>${dt(c.saida_em)}</td></tr>`).join('')
+    || '<tr><td colspan="10" class="empty">Nenhuma carga no período.</td></tr>'}
+  </tbody></table></div>`;
+}
+
+/* ================= VIEW: FROTA ================= */
+function vFrota() {
+  const g = gestor();
+  return `<div class="ttl">Frota e motoristas</div><div class="sub">${g ? 'Cadastre placas, capacidades e motoristas.' : 'Somente administradores, diretoria e gerentes alteram os cadastros.'}</div>
+  <div class="cols2">
+    <div class="card"><div class="row" style="padding:12px 14px;border-bottom:1px solid var(--line)"><b style="font:700 18px var(--hd)">Veículos</b>${g ? `<button class="btn sm pri" style="margin-left:auto" data-a="veic">${ic('i-plus')}Veículo</button>` : ''}</div>
+      ${S.cad.veiculos.map(v => `<div class="it" style="${v.ativo ? '' : 'opacity:.5'}"><div class="ava truck">${ic('i-truck')}</div>
+        <div class="grow"><div style="font:700 17px var(--hd)">${esc(v.apelido)} <span class="meta">${esc(v.tipo)}</span></div>
+          <div class="kv"><span>Placa: <b>${esc(v.placa || 'a cadastrar')}</b></span>${v.capacidade_kg ? `<span>${kg(v.capacidade_kg)}</span>` : ''}${v.capacidade_m3 ? `<span>${nf(v.capacidade_m3)} m³</span>` : ''}${v.volumes_max ? `<span>até ${v.volumes_max} vol</span>` : ''}${v.ativo ? '' : '<span class="pill bad">Inativo</span>'}</div></div>
+        ${g ? `<button class="ibtn" data-a="veic" data-id="${v.id}" aria-label="Editar">${ic('i-edit')}</button>` : ''}</div>`).join('') || '<div class="empty">Nenhum veículo.</div>'}
+    </div>
+    <div class="card"><div class="row" style="padding:12px 14px;border-bottom:1px solid var(--line)"><b style="font:700 18px var(--hd)">Motoristas</b>${g ? `<button class="btn sm pri" style="margin-left:auto" data-a="mot">${ic('i-plus')}Motorista</button>` : ''}</div>
+      ${S.cad.motoristas.map(m => { const v = S.cad.veiculos.find(x => x.id === m.veiculo_padrao_id); const venc = m.cnh_validade && m.cnh_validade < addD(hoje(), 30);
+        return `<div class="it" style="${m.ativo ? '' : 'opacity:.5'}"><div class="ava">${esc(ini(m.nome))}</div>
+        <div class="grow"><div style="font:700 17px var(--hd)">${esc(m.nome)}</div>
+          <div class="kv">${m.telefone ? `<span>${esc(m.telefone)}</span>` : ''}${m.cnh_categoria ? `<span>CNH ${esc(m.cnh_categoria)}</span>` : ''}${m.cnh_validade ? `<span class="${venc ? 'pill bad' : ''}">CNH até ${dbr(m.cnh_validade)}</span>` : ''}${v ? `<span>Padrão: <b>${esc(v.apelido)}</b></span>` : ''}${m.login ? `<span>Login: ${esc(m.login)}</span>` : ''}${m.ativo ? '' : '<span class="pill bad">Inativo</span>'}</div></div>
+        ${g ? `<button class="ibtn" data-a="mot" data-id="${m.id}" aria-label="Editar">${ic('i-edit')}</button>` : ''}</div>`; }).join('') || '<div class="empty">Nenhum motorista.</div>'}
+    </div>
+  </div>`;
+}
+function formVeic(v) {
+  v = v || { ativo: true, tipo: 'HR' };
+  openSheet(`<h3>${v.id ? 'Editar veículo' : 'Novo veículo'}</h3><form id="fv">
+    <div class="g2"><label class="fld"><span>Nome</span><input name="apelido" value="${esc(v.apelido || '')}" required autofocus></label>
+      <label class="fld"><span>Tipo</span><input name="tipo" list="tipos" value="${esc(v.tipo || '')}"><datalist id="tipos"><option>HR<option>Fiorino<option>Van<option>Kombi<option>Caminhão 3/4<option>Moto<option>Carro</datalist></label></div>
+    <label class="fld"><span>Placa</span><input name="placa" value="${esc(v.placa || '')}" placeholder="ABC1D23" style="text-transform:uppercase" maxlength="8"></label>
+    <div class="g3"><label class="fld"><span>Carga útil (kg)</span><input name="capacidade_kg" inputmode="decimal" value="${v.capacidade_kg ?? ''}"></label>
+      <label class="fld"><span>Volume (m³)</span><input name="capacidade_m3" inputmode="decimal" value="${v.capacidade_m3 ?? ''}"></label>
+      <label class="fld"><span>Máx. volumes</span><input name="volumes_max" inputmode="numeric" value="${v.volumes_max ?? ''}"></label></div>
+    <div class="meta">Confira a carga útil no documento (CRLV) do veículo. Os valores iniciais são estimativas.</div>
+    <label class="fld"><span>Observações</span><input name="obs" value="${esc(v.obs || '')}"></label>
+    <label class="row" style="margin-top:12px"><input type="checkbox" name="ativo" ${v.ativo ? 'checked' : ''} style="width:20px;height:20px"> Ativo</label>
+    <div class="sacts"><button type="button" class="btn out" data-a="close">Cancelar</button><button class="btn pri">Salvar</button></div></form>`);
+  $('fv').onsubmit = async ev => {
+    ev.preventDefault(); const fd = Object.fromEntries(new FormData(ev.target));
+    fd.ativo = !!ev.target.ativo.checked; if (v.id) fd.id = v.id;
+    ['capacidade_kg', 'capacidade_m3'].forEach(k => fd[k] = String(fd[k] || '').replace(',', '.'));
+    if (await act('fn_exp_veiculo_salvar', { p: fd }, 'Veículo salvo')) { closeSheet(); await loadCad(); render(); }
+  };
+}
+function formMot(m) {
+  m = m || { ativo: true };
+  openSheet(`<h3>${m.id ? 'Editar motorista' : 'Novo motorista'}</h3><form id="fm">
+    <label class="fld"><span>Nome</span><input name="nome" value="${esc(m.nome || '')}" required autofocus></label>
+    <div class="g2"><label class="fld"><span>Telefone / WhatsApp</span><input name="telefone" inputmode="tel" value="${esc(m.telefone || '')}"></label>
+      <label class="fld"><span>Veículo padrão</span><select name="veiculo_padrao_id"><option value="">—</option>${S.cad.veiculos.filter(v => v.ativo).map(v => `<option value="${v.id}" ${m.veiculo_padrao_id === v.id ? 'selected' : ''}>${esc(v.apelido)}</option>`).join('')}</select></label></div>
+    <div class="g2"><label class="fld"><span>Categoria CNH</span><input name="cnh_categoria" value="${esc(m.cnh_categoria || '')}" maxlength="3" style="text-transform:uppercase"></label>
+      <label class="fld"><span>Validade da CNH</span><input type="date" name="cnh_validade" value="${esc(m.cnh_validade || '')}"></label></div>
+    <label class="fld"><span>Observações</span><input name="obs" value="${esc(m.obs || '')}"></label>
+    <label class="row" style="margin-top:12px"><input type="checkbox" name="ativo" ${m.ativo ? 'checked' : ''} style="width:20px;height:20px"> Ativo</label>
+    <div class="meta" style="margin-top:8px">O login do motorista (para o app de entregas) será vinculado na próxima etapa.</div>
+    <div class="sacts"><button type="button" class="btn out" data-a="close">Cancelar</button><button class="btn pri">Salvar</button></div></form>`);
+  $('fm').onsubmit = async ev => {
+    ev.preventDefault(); const fd = Object.fromEntries(new FormData(ev.target)); fd.ativo = !!ev.target.ativo.checked; if (m.id) fd.id = m.id;
+    if (await act('fn_exp_motorista_salvar', { p: fd }, 'Motorista salvo')) { closeSheet(); await loadCad(); render(); }
+  };
+}
+
+/* ================= VIEW: INTEGRAÇÕES ================= */
+const INFO = {
+  frota: { o: 'Cargas com os veículos e motoristas próprios.', f: [], p: ['Pronto para uso.'] },
+  retirada: { o: 'Cliente retira no balcão; serve para registrar a saída do pedido.', f: [], p: ['Pronto para uso.'] },
+  lalamove: { o: 'Cotação, solicitação, rastreio do motorista e webhooks de status (API v3, mercado BR / São Paulo).',
+    f: [['cidade', 'Cidade (código)', 'BR_SAO'], ['servico', 'Tipo de veículo padrão', 'ex.: carro, utilitário, van'], ['webhook', 'URL do webhook', 'preenchida ao publicar a Edge Function']],
+    p: ['Cadastro como parceiro de API no portal do Lalamove', 'Chaves de sandbox para testes; produção exige crédito na conta', 'Secrets <code>LALAMOVE_API_KEY</code> e <code>LALAMOVE_API_SECRET</code> na Edge Function']},
+  ifood: { o: 'Envios iFood / Entrega Sob Demanda para pedidos de canais próprios (site, WhatsApp, telefone).',
+    f: [['merchant_id', 'Merchant ID (loja)', ''], ['modalidade', 'Modalidade', 'Sob Demanda ou Envios']],
+    p: ['Conta no Portal do Parceiro com o serviço de entrega habilitado', 'Aplicativo no Portal do Desenvolvedor iFood (homologação)', 'Secrets <code>IFOOD_CLIENT_ID</code> e <code>IFOOD_CLIENT_SECRET</code>']},
+  tray: { o: 'Pedidos do site Tray e frete pelo Tray Envios (etiquetas e rastreio de Correios/transportadoras).',
+    f: [['loja_url', 'Endereço da API da loja', 'https://SUA-LOJA/web_api'], ['store_id', 'Store ID', '']],
+    p: ['Aplicativo de integração na Tray (consumer key/secret)', 'Confirmar com a Tray quais operações do Tray Envios ficam disponíveis via API', 'Secrets <code>TRAY_CONSUMER_KEY</code>, <code>TRAY_CONSUMER_SECRET</code> e token de acesso']},
+  mercadolivre: { o: 'Pedidos e etiquetas do Mercado Envios.', f: [], p: ['Fase futura'] },
+  shopee: { o: 'Pedidos e etiquetas da Shopee (Open Platform).', f: [], p: ['Fase futura'] },
+  amazon: { o: 'Pedidos e etiquetas da Amazon (SP-API).', f: [], p: ['Fase futura'] }
+};
+function vIntegra() {
+  const g = gestor();
+  const fase = { ativo: ['Ativo', 'ok'], configurar: ['A configurar', 'warn'], futuro: ['Futuro', ''] };
+  return `<div class="ttl">Integrações de entrega</div><div class="sub">Chaves e segredos dos parceiros nunca ficam no navegador: eles são guardados como <i>secrets</i> das Edge Functions do Supabase. Aqui ficam apenas o status e dados não sigilosos.</div>
+  <div class="igrid">${S.cad.canais.map(c => { const i = INFO[c.canal] || { o: '', f: [], p: [] }, fz = fase[c.fase] || ['', ''];
+    return `<div class="ic" style="border-left-color:${esc(c.cor || '#999')}">
+      <div class="row"><h3>${esc(c.nome)}</h3><span class="pill ${fz[1]}" style="margin-left:auto">${fz[0]}</span></div>
+      <div class="meta" style="font-size:13.5px">${esc(i.o)}</div>
+      ${c.fase !== 'futuro' && c.tipo !== 'propria' && c.tipo !== 'balcao' ? `
+        <div class="row"><span class="lbl">Ambiente</span><span class="pill ${c.ambiente === 'producao' ? 'ok' : 'blue'}">${c.ambiente === 'producao' ? 'Produção' : 'Sandbox'}</span>
+          <span class="lbl" style="margin-left:auto">Ativa</span><button class="sw ${c.ativo ? 'on' : ''}" data-a="togInt" data-k="${c.canal}" ${g ? '' : 'disabled'} aria-label="Ativar integração"></button></div>` : ''}
+      ${i.p.length ? `<ul>${i.p.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+      ${g && i.f.length ? `<button class="btn sm out" data-a="cfgInt" data-k="${c.canal}">${ic('i-edit')}Configurar</button>` : ''}
+    </div>`; }).join('')}</div>`;
+}
+function formInt(k) {
+  const c = S.cad.canais.find(x => x.canal === k), i = INFO[k];
+  openSheet(`<h3>${esc(c.nome)}</h3><div class="meta">Somente dados não sigilosos. As chaves ficam nos secrets do Supabase.</div><form id="fi">
+    <label class="fld"><span>Ambiente</span><select name="ambiente"><option value="sandbox" ${c.ambiente === 'sandbox' ? 'selected' : ''}>Sandbox (testes)</option><option value="producao" ${c.ambiente === 'producao' ? 'selected' : ''}>Produção</option></select></label>
+    ${i.f.map(([f, n, ph]) => `<label class="fld"><span>${esc(n)}</span><input name="${f}" value="${esc(c.config?.[f] || '')}" placeholder="${esc(ph)}"></label>`).join('')}
+    <div class="sacts"><button type="button" class="btn out" data-a="close">Cancelar</button><button class="btn pri">Salvar</button></div></form>`);
+  $('fi').onsubmit = async ev => {
+    ev.preventDefault(); const fd = Object.fromEntries(new FormData(ev.target)); const amb = fd.ambiente; delete fd.ambiente;
+    if (await act('fn_exp_integracao_salvar', { p_canal: k, p_ativo: null, p_ambiente: amb, p_config: { ...(c.config || {}), ...fd } }, 'Configuração salva')) { closeSheet(); await loadCad(); render(); }
+  };
+}
+
+/* ================= ROMANEIO / ROTA ================= */
+function romaneio() {
+  const c = S.carga, ps = c.pedidos || [], r = c.remetente || {};
+  const tv = ps.reduce((a, p) => a + (p.volumes || 0), 0), tp = ps.reduce((a, p) => a + Number(p.peso || 0), 0), tval = ps.reduce((a, p) => a + Number(p.valortotal || 0), 0);
+  $('print').innerHTML = `<div class="rm">
+    <div class="hd"><img src="${LOGO}" alt="O Mundo das Embalagens"><div><h1>Romaneio de carga</h1><div>${esc(r.nome || 'O Mundo das Embalagens')} · ${esc([r.endereco, tc(r.cidade), r.uf].filter(Boolean).join(', '))}</div></div>
+      <div class="cod"><b>${esc(c.codigo)}</b>${dbr(c.data_prevista)}${c.turno ? ' · ' + TURNOS[c.turno] : ''}</div></div>
+    <div class="info">
+      <div><span>Modalidade</span>${esc(canal(c.modalidade).nome)}</div>
+      <div><span>Veículo</span>${c.veiculo ? esc(c.veiculo.apelido + ' · ' + c.veiculo.tipo) : '—'}</div>
+      <div><span>Placa</span>${esc(c.veiculo?.placa || '—')}</div>
+      <div><span>Motorista</span>${esc(c.motorista || '—')}${c.ajudante ? ' + ' + esc(c.ajudante) : ''}</div>
+      <div><span>Pedidos</span>${ps.length}</div><div><span>Volumes</span>${tv}</div><div><span>Peso</span>${tp ? kg(tp) : '—'}</div><div><span>Valor total</span>${brl(tval)}</div>
+      ${c.parceiro_ref ? `<div><span>ID parceiro</span>${esc(c.parceiro_ref)}</div>` : ''}${c.obs ? `<div style="grid-column:span 3"><span>Observações</span>${esc(c.obs)}</div>` : ''}
+    </div>
+    <table><thead><tr><th>#</th><th>DAV / NF</th><th>Cliente e endereço de entrega</th><th>Vol.</th><th>Peso</th><th>Valor</th><th class="rec">Recebido por / data / assinatura</th></tr></thead><tbody>
+    ${ps.map((p, i) => `<tr><td>${i + 1}</td><td><b>${esc(p.nrodav)}</b><br>${p.nf ? (p.nf_tipo === 'Cupom' ? 'Cupom ' : 'NF ') + esc(p.nf) : 'sem NF'}${p.pedidoweb ? '<br>Site #' + esc(p.pedidoweb) : ''}</td>
+      <td><b>${esc(p.cliente || '')}</b><br>${esc(endTxt(p))}<br>${esc(cidTxt(p))}${p.telefone ? ' · Tel. ' + esc(p.telefone) : ''}</td>
+      <td class="n">${p.volumes}</td><td class="n">${p.peso ? kg(p.peso) : ''}</td><td class="n">${brl(p.valortotal)}</td><td></td></tr>`).join('')}
+    <tr class="tot"><td colspan="3">Totais</td><td class="n">${tv}</td><td class="n">${tp ? kg(tp) : ''}</td><td class="n">${brl(tval)}</td><td></td></tr></tbody></table>
+    <div class="ass"><div>Conferente (expedição)</div><div>Motorista</div><div>Saída ____:____ · KM ________</div></div>
+    <div style="margin-top:6mm;font-size:7.5pt;color:#555">Emitido em ${dt(new Date().toISOString())} por ${esc(S.prof?.nome || '')} · Expedição ${VERSAO}</div></div>`;
+  const img = $('print').querySelector('img');
+  const go = () => setTimeout(() => window.print(), 80);
+  if (img.complete) go(); else { img.onload = go; img.onerror = go; }
+}
+function rotaMaps() {
+  const c = S.carga, ps = (c.pedidos || []).filter(p => endMaps(p)), r = c.remetente || {};
+  if (!ps.length) return toast('Nenhum endereço para montar a rota.', 'err');
+  const origem = [r.endereco, r.cidade, r.uf, r.cep].filter(Boolean).join(', ');
+  const parte = ps.slice(0, 10), dest = endMaps(parte[parte.length - 1]);
+  const way = parte.slice(0, -1).map(endMaps).join('|');
+  const u = `https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${encodeURIComponent(origem)}&destination=${encodeURIComponent(dest)}${way ? '&waypoints=' + encodeURIComponent(way) : ''}`;
+  if (ps.length > 10) toast('O Google Maps aceita até 10 paradas por link; abrindo as 10 primeiras.', '');
+  window.open(u, '_blank', 'noopener');
+}
+async function copiaEnd() {
+  const ps = S.carga.pedidos || [];
+  const t = ps.map((p, i) => `${i + 1}) ${p.cliente || ''} — ${endTxt(p)}, ${cidTxt(p)}${p.telefone ? ' — Tel. ' + p.telefone : ''} — DAV ${p.nrodav} — ${p.volumes} vol`).join('\n');
+  try { await navigator.clipboard.writeText(t); toast('Endereços copiados', 'ok'); } catch (e) { openSheet(`<h3>Endereços</h3><textarea style="width:100%;height:240px">${esc(t)}</textarea><div class="sacts"><button class="btn out" data-a="close">Fechar</button></div>`); }
+}
+
+/* ================= SCANNER (câmera) ================= */
+let stream = null, det = null, scanT = null, lastC = '', lastAt = 0;
+function setLast(t) { const e = $('slast'); if (e) e.textContent = t; }
+async function openScanner() {
+  if (!window.isSecureContext) return toast('A câmera só funciona com o app aberto por https.', 'err');
+  if (!('BarcodeDetector' in window)) return toast('Este navegador não lê código pela câmera. Use o leitor ou digite.', 'err');
+  try {
+    det = det || new BarcodeDetector({ formats: ['code_128', 'code_39', 'qr_code', 'ean_13', 'itf'] });
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const v = $('vid'); v.srcObject = stream; await v.play();
+    $('scanner').classList.remove('hide'); setLast('Aponte para o código do volume');
+    const loop = async () => {
+      if (!stream) return;
+      try { const r = await det.detect(v); if (r[0]) { const c = r[0].rawValue; if (c !== lastC || Date.now() - lastAt > 2000) { lastC = c; lastAt = Date.now(); bipar(c); } } } catch (e) {}
+      scanT = setTimeout(loop, 220);
+    };
+    loop();
+  } catch (e) { toast(e.name === 'NotAllowedError' ? 'Permissão da câmera negada.' : 'Não foi possível abrir a câmera.', 'err'); closeScanner(); }
+}
+function closeScanner() { clearTimeout(scanT); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('scanner').classList.add('hide'); }
+
+/* ================= AÇÕES ================= */
+async function status(st, extra = {}) {
+  const r = await act('fn_exp_carga_status', { p_carga: S.carga.id, p_status: st, p_obs: extra.obs || null, p_forcar: !!extra.forcar });
+  if (r) { toast('Carga ' + ST[st === 'planejamento' ? 'carregando' : st].n.toLowerCase(), 'ok'); await loadCarga(S.carga.id); render(); }
+  return r;
+}
+const A = {
+  tab: e => go(e.dataset.k),
+  refresh: () => refresh(),
+  close: () => closeSheet(),
+  voltar: () => history.length > 1 ? history.back() : go('plan'),
+  voltarScan: () => go('carregar'),
+  profile: () => openSheet(`<h3>${esc(S.prof?.nome || '')}</h3><div class="meta">${esc(S.prof?.role || '')}${gestor() ? ' · gestor da expedição' : ''}</div><div class="meta" style="margin-top:6px">${VERSAO}</div>
+    <div class="sacts"><button class="btn out" data-a="close">Fechar</button><button class="btn bad" data-a="sair">Sair</button></div>`),
+  sair: async () => { closeSheet(); await sb.auth.signOut(); location.reload(); },
+  tsel: e => { const id = e.dataset.id; S.sel.has(id) ? S.sel.delete(id) : S.sel.add(id); render(); },
+  selAll: () => { const l = poolFiltrado(); if (l.length && l.every(p => S.sel.has(p.lista_id))) l.forEach(p => S.sel.delete(p.lista_id)); else l.forEach(p => S.sel.add(p.lista_id)); render(); },
+  fcid: e => { S.fcid = e.dataset.c; S.fsem = false; render(); },
+  fsem: () => { S.fsem = !S.fsem; S.fcid = ''; render(); },
+  dia: e => { S.data = addD(S.data, +e.dataset.d); refresh(); },
+  hoje: () => { S.data = hoje(); refresh(); },
+  novaCarga: () => formCarga(null, null),
+  novaComSel: () => formCarga(null, [...S.sel]),
+  addSel: async () => { const id = $('addTo').value; const r = await act('fn_exp_carga_add', { p_carga: id, p_listas: [...S.sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)`, 'ok'); S.sel.clear(); refresh(); } },
+  addSelTo: async e => { const r = await act('fn_exp_carga_add', { p_carga: e.dataset.id, p_listas: [...S.sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)`, 'ok'); S.sel.clear(); refresh(); } },
+  abrir: e => go('carga-' + e.dataset.id),
+  scanGo: e => go('scan-' + (e.dataset.id || S.carga.id)),
+  editCarga: () => formCarga(S.carga, null),
+  addPed: async () => {
+    await loadPool();
+    if (!S.pool.length) return toast('Não há pedidos prontos aguardando carga.', 'err');
+    const sel = new Set();
+    const draw = () => `<h3>Adicionar pedidos</h3><div class="meta">Pedidos concluídos ainda sem carga.</div>
+      <div style="max-height:52vh;overflow:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px">${S.pool.map(p => `<div class="pr ${sel.has(p.lista_id) ? 'sel' : ''}" data-pick="${p.lista_id}"><span class="ck">${sel.has(p.lista_id) ? ic('i-check') : ''}</span>
+        <div><div class="dav">DAV ${esc(p.nrodav)}</div><div class="cli">${esc(p.cliente || '')}</div><div class="meta">${esc(cidTxt(p))}</div></div><div class="nums">${p.volumes} vol</div></div>`).join('')}</div>
+      <div class="sacts"><button class="btn out" data-a="close">Cancelar</button><button class="btn pri" id="padd">Adicionar ${sel.size || ''}</button></div>`;
+    const bind = () => {
+      $('sheet').querySelectorAll('[data-pick]').forEach(el => el.onclick = () => { const i = el.dataset.pick; sel.has(i) ? sel.delete(i) : sel.add(i); const sc = el.parentNode.scrollTop; $('sheet').innerHTML = draw(); $('sheet').querySelector('[style*="max-height"]').scrollTop = sc; bind(); });
+      $('padd').onclick = async () => { if (!sel.size) return; const r = await act('fn_exp_carga_add', { p_carga: S.carga.id, p_listas: [...sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)`, 'ok'); closeSheet(); await loadCarga(S.carga.id); render(); } };
+    };
+    openSheet(draw()); bind();
+  },
+  rmPed: async e => {
+    const p = S.carga.pedidos.find(x => x.lista_id === e.dataset.id);
+    if (!await confirmar('Remover pedido?', `O DAV <b>${esc(p.nrodav)}</b> volta para "Prontos para expedição".`, 'Remover', 'bad')) return;
+    if (await act('fn_exp_carga_remover', { p_carga: S.carga.id, p_lista: p.lista_id }, 'Pedido removido')) { await loadCarga(S.carga.id); render(); }
+  },
+  mv: async e => {
+    const ids = S.carga.pedidos.map(p => p.lista_id), i = ids.indexOf(e.dataset.id), j = i + +e.dataset.d;
+    if (j < 0 || j >= ids.length) return; [ids[i], ids[j]] = [ids[j], ids[i]];
+    S.carga.pedidos = ids.map(id => S.carga.pedidos.find(p => p.lista_id === id)); render();
+    await act('fn_exp_carga_ordenar', { p_carga: S.carga.id, p_listas: ids });
+  },
+  ordCep: async () => {
+    const ps = [...S.carga.pedidos].sort((a, b) => String(a.cidade || '').localeCompare(String(b.cidade || '')) || String(a.cep || '').localeCompare(String(b.cep || '')) || String(a.bairro || '').localeCompare(String(b.bairro || '')));
+    S.carga.pedidos = ps; render();
+    if (await act('fn_exp_carga_ordenar', { p_carga: S.carga.id, p_listas: ps.map(p => p.lista_id) }, 'Ordem ajustada por cidade e CEP')) { await loadCarga(S.carga.id); render(); }
+  },
+  romaneio: () => romaneio(),
+  rota: () => rotaMaps(),
+  copiaEnd: () => copiaEnd(),
+  solicitar: () => toast('A solicitação automática entra quando a Edge Function do parceiro estiver publicada.', ''),
+  cam: () => openScanner(),
+  scanClose: () => closeScanner(),
+  manual: async e => { if (await act('fn_exp_conferir_pedido', { p_carga: S.carga.id, p_lista: e.dataset.id, p_ok: true }, 'Pedido confirmado')) { await loadCarga(S.carga.id); render(); } },
+  desconf: async e => { if (await act('fn_exp_conferir_pedido', { p_carga: S.carga.id, p_lista: e.dataset.id, p_ok: false })) { await loadCarga(S.carga.id); render(); } },
+  stCarregada: async () => {
+    const pend = (S.carga.pedidos || []).filter(p => !p.carregado_em).length;
+    if (pend) {
+      if (!gestor()) return toast(`${pend} pedido(s) ainda sem todos os volumes lidos.`, 'err');
+      if (!await confirmar('Fechar com pendências?', `${pend} pedido(s) não tiveram todos os volumes lidos. Como gestor, você pode fechar mesmo assim — fica registrado no histórico.`, 'Fechar mesmo assim', 'bad')) return;
+      return status('carregada', { forcar: true });
+    }
+    if (await confirmar('Fechar a carga?', 'Depois de fechada, a carga não aceita novos pedidos nem leituras (dá para reabrir).', 'Fechar carga', 'ok')) { if (await status('carregada') && S.view === 'scan') go('carga-' + S.carga.id); }
+  },
+  stRota: async () => { if (await confirmar('Registrar saída?', 'Os pedidos passam para "em rota".', 'Saída para entrega')) status('em_rota'); },
+  stFinal: async () => { if (await confirmar('Finalizar carga?', 'Use quando o veículo voltar e todas as entregas estiverem resolvidas.', 'Finalizar', 'ok')) status('finalizada'); },
+  stReabrir: () => status('planejamento'),
+  stCancelar: () => {
+    openSheet(`<h3>Cancelar carga ${esc(S.carga.codigo)}</h3><div class="meta">Os pedidos voltam para "Prontos para expedição" e as leituras são desfeitas.</div>
+      <label class="fld"><span>Motivo</span><input id="cmot" autofocus></label>
+      <div class="sacts"><button class="btn out" data-a="close">Voltar</button><button class="btn bad" id="cok">Cancelar carga</button></div>`);
+    $('cok').onclick = async () => { closeSheet(); if (await status('cancelada', { obs: $('cmot')?.value || null })) {} };
+  },
+  hst: e => { S.hst = e.dataset.s; render(); },
+  veic: e => formVeic(S.cad.veiculos.find(v => v.id === e.dataset.id)),
+  mot: e => formMot(S.cad.motoristas.find(m => m.id === e.dataset.id)),
+  togInt: async e => { const c = S.cad.canais.find(x => x.canal === e.dataset.k); if (await act('fn_exp_integracao_salvar', { p_canal: c.canal, p_ativo: !c.ativo, p_ambiente: null, p_config: null }, c.ativo ? 'Integração desativada' : 'Integração ativada')) { await loadCad(); render(); } },
+  cfgInt: e => formInt(e.dataset.k)
+};
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-a]'); if (!t || t.disabled) return;
+  const f = A[t.dataset.a]; if (f) { e.preventDefault(); f(t, e); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { S.q = e.target.value; const p = e.target.selectionStart; render(); const q = $('q'); q.focus(); q.setSelectionRange(p, p); }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'dsel' && e.target.value) { S.data = e.target.value; refresh(); }
+  if (e.target.id === 'hde' && e.target.value) { S.hde = e.target.value; refresh(); }
+  if (e.target.id === 'hate' && e.target.value) { S.hate = e.target.value; refresh(); }
+});
+document.addEventListener('submit', e => {
+  if (e.target.id === 'fscan') { e.preventDefault(); const i = $('scode'); const v = i.value; i.value = ''; bipar(v); }
+});
+// Arrastar pedido do pool para um cartão de carga (desktop)
+document.addEventListener('dragstart', e => { const r = e.target.closest?.('.pr[data-id]'); if (r) { if (!S.sel.has(r.dataset.id)) S.sel.add(r.dataset.id); e.dataTransfer.setData('text/plain', 'sel'); } });
+document.addEventListener('dragover', e => { const c = e.target.closest?.('[data-drop]'); if (c) { e.preventDefault(); c.classList.add('drop'); } });
+document.addEventListener('dragleave', e => { const c = e.target.closest?.('[data-drop]'); if (c) c.classList.remove('drop'); });
+document.addEventListener('drop', async e => {
+  const c = e.target.closest?.('[data-drop]'); if (!c) return; e.preventDefault(); c.classList.remove('drop');
+  const r = await act('fn_exp_carga_add', { p_carga: c.dataset.drop, p_listas: [...S.sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)`, 'ok'); S.sel.clear(); refresh(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeScanner(); } });
+
+/* ================= AUTH ================= */
+$('lver').textContent = VERSAO;
+$('lform').onsubmit = async ev => {
+  ev.preventDefault(); $('lbtn').disabled = true; $('lerr').textContent = '';
+  const { error } = await sb.auth.signInWithPassword({ email: $('lem').value.trim(), password: $('lpw').value });
+  $('lbtn').disabled = false;
+  if (error) { $('lerr').textContent = 'E-mail ou senha inválidos.'; return; }
+  start();
+};
+async function start() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { $('login').classList.remove('hide'); $('hdr').classList.add('hide'); $('nav').classList.add('hide'); $('main').classList.add('hide'); return; }
+  try { S.prof = await rpc('fn_exp_perfil'); } catch (e) { S.prof = null; }
+  if (!S.prof?.acesso) {
+    $('login').classList.add('hide'); $('main').classList.remove('hide');
+    $('main').innerHTML = `<div class="card empty" style="margin-top:40px">Seu usuário não tem acesso à Expedição.<br>Peça a um administrador para liberar o painel <b>/expedicao</b>.<br><button class="btn out" style="margin-top:12px" data-a="sair">Sair</button></div>`;
+    return;
+  }
+  $('login').classList.add('hide'); $('hdr').classList.remove('hide'); $('nav').classList.remove('hide'); $('main').classList.remove('hide');
+  $('avi').textContent = ini(S.prof.nome); $('avn').textContent = String(S.prof.nome || '').split(' ')[0]; $('avr').textContent = S.prof.role || '';
+  await loadCad();
+  route();
+}
+start();
+}
+</script>
+</body>
+</html>
