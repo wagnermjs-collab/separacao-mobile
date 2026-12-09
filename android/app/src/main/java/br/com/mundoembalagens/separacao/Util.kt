@@ -50,7 +50,13 @@ fun prazo(ts: String?): Pair<String, Int>? {
     return (if (m < 0) "Atrasado · $d" else "Prazo · $d") to (if (m < 0) 2 else if (m < 60) 1 else 0)
 }
 
+val LOCAIS = listOf("1", "2", "3", "4", "CD", "Ecommerce")
+fun localNome(l: String?): String = if (l.isNullOrBlank()) "" else if (l.length == 1 && l[0].isDigit()) "Área $l" else l
+
 val MOTIVO = mapOf(
+    "local_invalido" to "Local de armazenamento inválido.",
+    "somente_cancelados" to "Só pedidos cancelados podem voltar ao pool.",
+    "dav_cancelado_erp" to "Este DAV está cancelado no ERP.",
     "lista_inexistente" to "Pedido não encontrado.",
     "fora_da_separacao" to "Este pedido não está mais na separação.",
     "ja_assumida" to "Outra pessoa já assumiu este pedido.",

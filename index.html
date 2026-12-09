@@ -262,7 +262,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.10.0 · 2026-12-09';
+const VERSAO = 'v1.11.0 · 2026-12-09';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -285,7 +285,7 @@ const MOTIVO = {
   fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
   itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
   nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.',
-  sem_permissao: 'Você não tem permissão para cancelar este pedido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
+  sem_permissao: 'Você não tem permissão para cancelar este pedido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
   chave_invalida: 'Configuração inválida.', nao_desassociavel: 'Este pedido não está em separação nem em conferência.',
   volumes_invalidos: 'Informe entre 1 e 200 volumes.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir a etiqueta.', classe_invalida: 'Classificação inválida.'
 };
@@ -299,7 +299,7 @@ const tabsVis = () => TABS.filter(t => t.k !== 'despacho' || podeDespacho());
 const S = {
   user: null, prof: null, tab: 'despacho', det: null,
   pool: [], funil: [], etapas: [], classes: [], fsep: [], fconf: [], pend: [], fin: [], canc: [], fat: {},
-  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, etqFmt: 'termica', etqW: 60, etqH: 80, etqDx: 2, etqDy: 0,
+  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, loc: {}, etqFmt: 'termica', etqW: 60, etqH: 80, etqDx: 2, etqDy: 0,
   q: '', de: '', ate: '', poolLim: 40, poolOpen: true, loading: false, modo: 'unit'
 };
 try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ord = ['padrao', 'end', 'dep'].includes(p.ord) ? p.ord : (p.ordEnd ? 'end' : 'padrao'); if (p.modo === 'qty') S.modo = 'qty'; if (['a4', 'termica'].includes(p.etqFmt)) S.etqFmt = p.etqFmt; const velho = +p.etqW === 100 && +p.etqH === 150; if (!velho && p.etqW > 19 && p.etqW < 112) S.etqW = +p.etqW; if (!velho && p.etqH > 19 && p.etqH < 400) S.etqH = +p.etqH; if (typeof p.etqDx === 'number') S.etqDx = p.etqDx; if (typeof p.etqDy === 'number') S.etqDy = p.etqDy; } catch (e) {}
@@ -371,8 +371,8 @@ async function loadAll(silent) {
   if (S.prof?.role === 'vendedor') S.funil = S.funil.filter(l => l.despachado_por === S.user.id);
   const ids = S.fin.map(f => f.id);
   if (ids.length) {
-    const [{ data }, { data: vs }] = await Promise.all([db.from('pick_lista').select('id,faturado_em,etiqueta_emitida_em').in('id', ids), db.from('pick_volume').select('lista_id').in('lista_id', ids)]);
-    S.fat = Object.fromEntries((data || []).map(r => [r.id, r.faturado_em])); S.etq = Object.fromEntries((data || []).map(r => [r.id, r.etiqueta_emitida_em]));
+    const [{ data }, { data: vs }] = await Promise.all([db.from('pick_lista').select('id,faturado_em,etiqueta_emitida_em,local_armazenagem').in('id', ids), db.from('pick_volume').select('lista_id').in('lista_id', ids)]);
+    S.fat = Object.fromEntries((data || []).map(r => [r.id, r.faturado_em])); S.etq = Object.fromEntries((data || []).map(r => [r.id, r.etiqueta_emitida_em])); S.loc = Object.fromEntries((data || []).map(r => [r.id, r.local_armazenagem]));
     S.vols = {}; (vs || []).forEach(v => { S.vols[v.lista_id] = (S.vols[v.lista_id] || 0) + 1; });
   }
   try { S.cfg = await rpc('fn_pick_config_get') || {}; } catch (e) {}
@@ -419,7 +419,7 @@ function poolFiltered() {
 function vDespacho() {
   const pool = poolFiltered(), shown = pool.slice(0, S.poolLim);
   const funil = S.funil.filter(match);
-  let h = `<div class="ttl">Despacho de pedidos</div><div class="sub">${funil.length} no funil · ${S.pool.length} no pool</div>`;
+  let h = `<div class="ttl">Despacho de pedidos</div><div class="sub">${funil.length} no funil · ${S.pool.length} no pool${S.cfg.pool_data_inicio ? ' · DAVs desde ' + esc(String(S.cfg.pool_data_inicio).split('-').reverse().join('/')) : ''}</div>`;
   h += `<div class="sec ${S.poolOpen ? '' : 'closed'}"><button class="sech" data-a="togglePool">${ic('i-box')}Pool de pedidos a puxar <span class="cnt">${pool.length}</span>${ic('i-down', 'ch')}</button><div class="secb">`;
   h += shown.length ? shown.map(r => `<div class="row"><div class="tx" data-a="davItens" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">
       <div class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></div>
@@ -622,7 +622,7 @@ function vFin() {
     return `<div class="card" style="border-left-color:${fat ? 'var(--ok)' : 'var(--blue)'}" data-a="openFin" data-id="${f.id}">
     <div class="ctop"><div class="tx"><div class="dav">DAV ${esc(f.nrodav)} <em>· L${esc(f.loja)}</em></div><div class="meta">${esc(f.nome_cliente)} · ${brl(f.valortotal)}</div></div>
     ${fat ? '<span class="pill ok">Faturado</span>' : '<span class="pill blue">A faturar</span>'}</div>
-    <div class="chips">${S.vols[f.id] ? `<span class="pill">${S.vols[f.id]} volume(s)</span>` : '<span class="pill warn">Gerar volumes</span>'}${S.etq[f.id] ? '<span class="pill ok">Etiqueta emitida</span>' : ''}</div>
+    <div class="chips">${S.vols[f.id] ? `<span class="pill">${S.vols[f.id]} volume(s)</span>` : '<span class="pill warn">Gerar volumes</span>'}${S.loc[f.id] ? `<span class="pill blue">${esc(locNome(S.loc[f.id]))}</span>` : ''}${S.etq[f.id] ? '<span class="pill ok">Etiqueta emitida</span>' : ''}</div>
     <div class="meta" style="margin-top:6px">Concluído ${dt(f.concluido_em)} · Sep. ${esc(f.separador_nome || '—')} · Conf. ${esc(f.conferente_nome || '—')}</div>
     ${Number(f.n_alteracoes) ? `<div class="chips"><span class="pill warn">${f.n_alteracoes} alteração(ões)</span><span class="pill">${Number(f.valor_delta) > 0 ? '+' : ''}${brl(f.valor_delta)}</span></div>` : ''}</div>`;
   }).join('') : '<div class="empty">Nenhum pedido finalizado.</div>');
@@ -787,6 +787,8 @@ const H = {
         <label class="fld"><span>Ajuste horizontal (mm, + direita)</span><input id="edx" inputmode="decimal" value="${S.etqDx}"></label><label class="fld"><span>Ajuste vertical (mm, + desce)</span><input id="edy" inputmode="decimal" value="${S.etqDy}"></label></div>
         <div class="chips">${[[60, 80], [100, 150], [100, 100], [100, 50], [60, 40]].map(([w, x]) => `<button class="chip ${S.etqW === w && S.etqH === x ? 'on' : ''}" style="color:var(--red)" data-a="etqSize" data-w="${w}" data-h="${x}"><span style="color:var(--ink)">${w}×${x}</span></button>`).join('')}<button class="chip" data-a="etqSize">Aplicar medida</button></div>` : ''}
       ${isAdmin() ? '<button class="opt" style="width:100%" data-a="remetente">Remetente da etiqueta (todos os aparelhos)</button>' : ''}
+      ${isAdmin() ? `<div class="lbl" style="margin-top:16px">Pool do despacho (vale para todos)</div>
+      <div style="display:flex;gap:8px;align-items:flex-end"><label class="fld" style="flex:1"><span>Mostrar DAVs emitidos a partir de</span><input type="date" id="pooldt" value="${esc(S.cfg.pool_data_inicio || '')}"></label><button class="btn pri" data-a="poolDt" style="height:44px">Salvar</button></div>` : ''}
       <div class="lbl" style="margin-top:16px">Conferência (vale para todos)</div>
       <button class="opt" style="width:100%;text-align:left;padding:12px;gap:12px" data-a="cfgSod" ${isAdmin() ? '' : 'disabled'}>
         <span style="flex:1"><b style="font-family:var(--hd);font-size:16px">Quem separou pode conferir</b><span class="meta" style="display:block">${S.cfg.conf_permite_mesmo_separador === false ? 'Desligado: a conferência precisa ser feita por outra pessoa.' : 'Ligado: o mesmo usuário separa e confere o pedido.'}${isAdmin() ? '' : ' Somente o administrador altera.'}</span></span>
@@ -840,6 +842,10 @@ const H = {
     if (!v.nome || !v.cidade) return toast('Informe ao menos nome e cidade.', 'err');
     if (await act('fn_pick_config_salvar', { p_chave: 'remetente', p_valor: v }, 'Remetente salvo')) { S.cfg.remetente = v; H.config(); }
   },
+  async poolDt() {
+    const v = $('pooldt').value; if (!v) return toast('Informe a data.', 'err');
+    if (await act('fn_pick_config_salvar', { p_chave: 'pool_data_inicio', p_valor: v }, 'Pool atualizado: DAVs desde ' + v.split('-').reverse().join('/'))) { S.cfg.pool_data_inicio = v; closeSheet(); loadAll(); }
+  },
   async cfgSod() {
     if (!isAdmin()) return;
     const novo = S.cfg.conf_permite_mesmo_separador === false;
@@ -860,17 +866,19 @@ const H = {
     let e;
     try { e = await rpc('fn_pick_expedicao', { p_lista_id: d.id }); } catch (er) { closeSheet(); return toast(er.message, 'err'); }
     if (!e) { closeSheet(); return toast('Pedido não encontrado.', 'err'); }
-    S._exp = e;
+    S._exp = e; S._local = e.local || '';
     const vs = e.volumes?.length ? e.volumes : [{ seq: 1, tipo: 'Caixa', peso_kg: null }];
     S._vols = vs.map(v => ({ tipo: v.tipo || 'Caixa', peso_kg: v.peso_kg ?? '' }));
     renderExp();
   },
   vstep(d) { vSync(); const n = Math.min(200, Math.max(1, S._vols.length + Number(d.d))); while (S._vols.length < n) S._vols.push({ tipo: S._vols.at(-1)?.tipo || 'Caixa', peso_kg: '' }); S._vols.length = n; renderExp(); },
+  setLocal(d) { vSync(); S._local = d.l; renderExp(); },
   vtodos() { vSync(); const t = S._vols[0]?.tipo || 'Caixa'; S._vols.forEach(v => v.tipo = t); renderExp(); },
   async vsalvar() {
     vSync();
-    const r = await act('fn_pick_volumes_salvar', { p_lista_id: S._exp.id, p_volumes: S._vols.map(v => ({ tipo: v.tipo, peso_kg: v.peso_kg === '' ? null : Number(String(v.peso_kg).replace(',', '.')) })) }, 'Volumes salvos');
-    if (r) { S._exp.volumes = S._vols.map((v, k) => ({ seq: k + 1, ...v })); S.vols[S._exp.id] = S._vols.length; renderExp(); loadAll(true); }
+    if (!S._local) return toast('Escolha o local de armazenamento.', 'err');
+    const r = await act('fn_pick_volumes_salvar', { p_lista_id: S._exp.id, p_volumes: S._vols.map(v => ({ tipo: v.tipo, peso_kg: v.peso_kg === '' ? null : Number(String(v.peso_kg).replace(',', '.')) })), p_local: S._local }, `Volumes salvos · ${locNome(S._local)}`);
+    if (r) { S._exp.volumes = S._vols.map((v, k) => ({ seq: k + 1, ...v })); S._exp.local = S._local; S.vols[S._exp.id] = S._vols.length; S.loc[S._exp.id] = S._local; renderExp(); loadAll(true); }
   },
   async etiqueta() {
     vSync(); const e = S._exp;
@@ -925,11 +933,13 @@ function subSel(p) {
   $('subOkB').disabled = false;
   if (p.estoque != null && Number(p.estoque) <= 0) toast('Atenção: substituto sem estoque no sistema.', 'err');
 }
+const LOCAIS = ['1', '2', '3', '4', 'CD', 'Ecommerce'];
+const locNome = l => l ? (/^\d$/.test(l) ? 'Área ' + l : l) : '';
 const TIPOS_VOL = ['Caixa', 'Fardo', 'Saco', 'Pacote', 'Galão', 'Outro'];
 const docFmt = v => { if (!v) return ''; let s = String(v).replace(/\D/g, ''); if (s.length <= 11) { s = s.padStart(11, '0'); return s.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); } s = s.padStart(14, '0'); return s.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5'); };
 function vSync() { document.querySelectorAll('[data-vt]').forEach(s => { S._vols[s.dataset.vt].tipo = s.value; }); document.querySelectorAll('[data-vp]').forEach(i => { S._vols[i.dataset.vp].peso_kg = i.value; }); }
 function renderExp() {
-  const e = S._exp, n = S._vols.length, salvo = e.volumes?.length === n && e.volumes.every((v, k) => (v.tipo || '') === S._vols[k].tipo && String(v.peso_kg ?? '') === String(S._vols[k].peso_kg ?? ''));
+  const e = S._exp, n = S._vols.length, salvo = e.volumes?.length === n && e.volumes.every((v, k) => (v.tipo || '') === S._vols[k].tipo && String(v.peso_kg ?? '') === String(S._vols[k].peso_kg ?? '')) && (e.local || '') === S._local;
   const pesoTot = S._vols.reduce((s, v) => s + (Number(String(v.peso_kg).replace(',', '.')) || 0), 0);
   const conc = e.status === 'concluido';
   openSheet(`<h3>DAV ${esc(e.nrodav)} · L${esc(e.loja)}</h3><div class="sub">${esc(e.cliente || '')}</div>
@@ -942,6 +952,9 @@ function renderExp() {
     <div style="display:flex;align-items:center;gap:12px;margin-top:8px"><div class="step"><button data-a="vstep" data-d="-1" aria-label="Menos">${ic('i-minus')}</button><input value="${n}" readonly aria-label="Quantidade de volumes"><button data-a="vstep" data-d="1" aria-label="Mais">${ic('i-plus')}</button></div>
       <div class="meta" style="flex:1">${n} volume(s)${pesoTot ? ` · ${pesoTot.toLocaleString('pt-BR')} kg` : ''}</div>${n > 1 ? '<button class="btn out" data-a="vtodos">Tipo p/ todos</button>' : ''}</div>
     ${S._vols.map((v, k) => `<div class="vrow"><b>${k + 1}</b><select data-vt="${k}" aria-label="Tipo do volume ${k + 1}">${TIPOS_VOL.map(t => `<option ${t === v.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select><input data-vp="${k}" inputmode="decimal" placeholder="kg" value="${esc(v.peso_kg ?? '')}" aria-label="Peso do volume ${k + 1} em kg"></div>`).join('')}
+    <div class="lbl" style="margin-top:14px">Local de armazenamento (área de separação)</div>
+    <div class="chips">${LOCAIS.map(l => `<button class="chip ${S._local === l ? 'on' : ''}" style="color:var(--red)" data-a="setLocal" data-l="${l}"><span style="color:var(--ink)">${locNome(l)}</span></button>`).join('')}</div>
+    ${!S._local ? '<div class="meta" style="color:var(--bad);margin-top:4px">Escolha onde o pedido ficou guardado.</div>' : ''}
     ${conc ? '' : '<div class="banner red" style="margin-top:10px">Volumes só podem ser gerados depois da conferência concluída.</div>'}
     <div class="acts"><button class="btn ${salvo ? 'out' : 'pri'} grow" data-a="vsalvar" ${conc ? '' : 'disabled'}>${ic('i-check')}${salvo ? 'Volumes salvos' : 'Salvar volumes'}</button>
       <button class="btn ok grow" data-a="etiqueta" ${e.nf && salvo && n ? '' : 'disabled'}>Imprimir etiqueta${n > 1 ? 's' : ''}</button></div>

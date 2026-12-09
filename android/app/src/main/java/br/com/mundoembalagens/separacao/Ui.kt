@@ -1018,6 +1018,9 @@ fun Cancelados(vm: AppVM) {
                 }
                 c.s("cancelado_obs")?.let { Meta("“$it”") }
                 Meta("${c.s("cancelado_por_nome") ?: "—"} · ${dt(c.s("cancelado_em"))}", size = 12)
+                if (vm.isAdmin) OutlinedButton(onClick = { vm.reabrir(c.s("id") ?: "", c.s("nrodav") ?: "") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(18.dp)); Text(" Voltar para o pool")
+                }
             }
         }
     }
@@ -1210,6 +1213,7 @@ fun FinDlg(vm: AppVM, d: Dlg.Fin) {
     val nAtual = vm.vols[id] ?: 0
     var n by remember(d.exp) { mutableIntStateOf(max(1, d.exp?.optJSONArray("volumes")?.length() ?: nAtual)) }
     var tipo by remember(d) { mutableStateOf(d.exp?.optJSONArray("volumes")?.optJSONObject(0)?.s("tipo") ?: "Caixa") }
+    var local by remember(d) { mutableStateOf(d.exp?.s("local")) }
     FullDlg({ vm.dialog = null }) {
         DavTitle(f.s("nrodav"), f.s("loja"))
         Meta("${f.s("nome_cliente") ?: ""} · ${brl(f.d("valortotal"))} · ${if (fat != null) "faturado ${dt(fat)}" else "a faturar"}")
@@ -1251,7 +1255,12 @@ fun FinDlg(vm: AppVM, d: Dlg.Fin) {
                     FilterChip(selected = tipo == t, onClick = { tipo = t }, label = { Text(t) }, colors = FilterChipDefaults.filterChipColors())
                 }
             }
-            Button(onClick = { vm.salvarVolumes(f, n, tipo) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            Meta("LOCAL DE ARMAZENAMENTO (ÁREA DE SEPARAÇÃO)", size = 11)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                LOCAIS.forEach { l -> FilterChip(selected = local == l, onClick = { local = l }, label = { Text(localNome(l)) }) }
+            }
+            if (local == null) Meta("Escolha onde o pedido ficou guardado.", Bad, 12)
+            Button(onClick = { vm.salvarVolumes(f, n, tipo, local) }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(if (nAtual > 0) "Atualizar volumes ($nAtual salvos)" else "Salvar volumes", fontWeight = FontWeight.Bold)
             }
             Meta("Etiqueta: imprima pelo app web no computador da Elgin (Finalizados → Volumes e etiqueta).", size = 12)

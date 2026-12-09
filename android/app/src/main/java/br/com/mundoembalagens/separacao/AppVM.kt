@@ -396,10 +396,17 @@ class AppVM(app: Application) : AndroidViewModel(app) {
 
     fun faturar(id: String) = go { if (act("fn_pick_marcar_faturado", JSONObject().put("p_lista_id", id), "Marcado como faturado") != null) { dialog = null; loadAll() } }
 
-    fun salvarVolumes(f: JSONObject, n: Int, tipo: String) = go {
+    fun salvarVolumes(f: JSONObject, n: Int, tipo: String, local: String?) = go {
         val id = f.s("id") ?: return@go
+        if (local.isNullOrBlank()) { toast("Escolha o local de armazenamento.", true); return@go }
         val arr = JSONArray(); repeat(n) { arr.put(JSONObject().put("tipo", tipo)) }
-        if (act("fn_pick_volumes_salvar", JSONObject().put("p_lista_id", id).put("p_volumes", arr), "$n volume(s) salvo(s)") != null) { loadAll(); abrirFin(f) }
+        if (act("fn_pick_volumes_salvar", JSONObject().put("p_lista_id", id).put("p_volumes", arr).put("p_local", local), "$n volume(s) salvo(s) · ${localNome(local)}") != null) { loadAll(); abrirFin(f) }
+    }
+
+    fun reabrir(id: String, dav: String) {
+        dialog = Dlg.Confirm("Voltar para o pool?", "O DAV $dav sai de Cancelados e volta para o pool de pedidos a puxar. O histórico do cancelamento fica arquivado.", "Voltar para o pool", false) {
+            go { if (act("fn_pick_reabrir_pool", JSONObject().put("p_lista_id", id), "DAV $dav voltou para o pool") != null) loadAll() }
+        }
     }
 
     fun setSod(v: Boolean) = go {

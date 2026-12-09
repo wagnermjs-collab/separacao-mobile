@@ -64,7 +64,7 @@ select.sel{height:44px;border:1px solid var(--line);border-radius:10px;backgroun
 <main id="main" class="hide">
   <div class="kpis" id="kpis"></div>
   <div class="bar">
-    <label class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Buscar DAV, pedido do site, NF ou cliente…" autocomplete="off"></label>
+    <label class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Buscar DAV, pedido do site, NF, cliente ou área…" autocomplete="off"></label>
     <select class="sel" id="dias" aria-label="Período">
       <option value="7">Últimos 7 dias</option><option value="15">Últimos 15 dias</option><option value="30" selected>Últimos 30 dias</option><option value="60">Últimos 60 dias</option><option value="90">Últimos 90 dias</option>
     </select>
@@ -91,7 +91,7 @@ td.n{text-align:right;white-space:nowrap}
 </style>
   <div class="tw"><table><thead><tr>
     <th style="width:36px"><input type="checkbox" class="chk" id="chkAll" aria-label="Selecionar todos prontos"></th>
-    <th>Pedido</th><th>Cliente / destino</th><th>Nota fiscal</th><th>Volumes</th><th>Concluído</th><th>Etiqueta</th><th></th>
+    <th>Pedido</th><th>Cliente / destino</th><th>Nota fiscal</th><th>Volumes / local</th><th>Concluído</th><th>Etiqueta</th><th></th>
   </tr></thead><tbody id="tb"></tbody></table></div>
   <div class="meta" id="rodape" style="margin-top:10px"></div>
 </main>
@@ -201,7 +201,7 @@ const FILTROS = [
 ];
 function visiveis() {
   const q = S.q.trim().toLowerCase(), f = FILTROS.find(x => x[0] === S.filtro);
-  return S.rows.filter(r => (!f || st(r) === f[1]) && (!q || [r.nrodav, r.pedidoweb, r.nf, r.nome_cliente].some(v => String(v || '').toLowerCase().includes(q))));
+  return S.rows.filter(r => (!f || st(r) === f[1]) && (!q || [r.nrodav, r.pedidoweb, r.nf, r.nome_cliente, locNome(r.local_armazenagem)].some(v => String(v || '').toLowerCase().includes(q))));
 }
 
 /* ---------- render ---------- */
@@ -217,7 +217,7 @@ function render() {
       <td><div class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></div><div class="meta">${r.pedidoweb ? 'Site #' + esc(r.pedidoweb) + ' · ' : ''}${esc(r.canal_venda || '')} · ${brl(r.valortotal)}</div></td>
       <td><div style="font-weight:600">${esc(r.nome_cliente || '')}</div><div class="meta">${esc(dest || 'Sem cidade no cadastro')}${r.cep ? ' · CEP ' + esc(r.cep) : ''}${r.tipo_entrega ? ' · ' + esc(r.tipo_entrega) : ''}</div></td>
       <td>${r.nf ? `<div style="font-weight:700">${esc(r.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(r.nf)}</div><div class="meta">${r.data_fat ? esc(r.data_fat.split('-').reverse().join('/')) : ''}</div>` : '<span class="meta">Aguardando</span>'}</td>
-      <td><button class="vol" data-a="volumes" data-id="${r.id}" title="Editar volumes">${r.volumes ? r.volumes + ' vol.' : '+ Volumes'}</button>${r.peso_total ? `<div class="meta">${Number(r.peso_total).toLocaleString('pt-BR')} kg</div>` : ''}</td>
+      <td><button class="vol" data-a="volumes" data-id="${r.id}" title="Editar volumes">${r.volumes ? r.volumes + ' vol.' : '+ Volumes'}</button>${r.local_armazenagem ? `<div style="margin-top:4px"><span class="pill p-blue">${esc(locNome(r.local_armazenagem))}</span></div>` : ''}${r.peso_total ? `<div class="meta">${Number(r.peso_total).toLocaleString('pt-BR')} kg</div>` : ''}</td>
       <td class="n"><div>${dt(r.concluido_em)}</div><div class="meta">${esc(r.conferente_nome || '')}</div></td>
       <td><span class="pill ${ST[s][1]}">${ST[s][0]}</span>${r.etiqueta_emitida_em ? `<div class="meta">${dt(r.etiqueta_emitida_em)}${r.etiqueta_por ? ' · ' + esc(r.etiqueta_por.split(' ')[0]) : ''}</div>` : ''}</td>
       <td><div class="acts"><button class="btn ${s === 'pronto' ? 'pri' : 'out'}" data-a="imprimir" data-id="${r.id}" ${pode ? '' : 'disabled'}><svg class="i"><use href="#i-print"/></svg>${r.etiqueta_emitida_em ? 'Reimprimir' : 'Imprimir'}</button></div></td>
@@ -244,6 +244,8 @@ async function load(silent) {
 /* ---------- diálogo ---------- */
 function openDlg(h) { $('dlg').innerHTML = h; $('dlg').classList.add('on'); $('shade').classList.add('on'); }
 function closeDlg() { $('dlg').classList.remove('on'); $('shade').classList.remove('on'); }
+const LOCAIS = ['1', '2', '3', '4', 'CD', 'Ecommerce'];
+const locNome = l => l ? (/^\d$/.test(l) ? 'Área ' + l : l) : '';
 const TIPOS = ['Caixa', 'Fardo', 'Saco', 'Pacote', 'Galão', 'Outro'];
 function vSync() { document.querySelectorAll('[data-vt]').forEach(s => S._v[s.dataset.vt].tipo = s.value); document.querySelectorAll('[data-vp]').forEach(i => S._v[i.dataset.vp].peso_kg = i.value); }
 function drawVol() {
@@ -252,11 +254,15 @@ function drawVol() {
     <div style="display:flex;align-items:center;gap:12px;margin-top:14px"><div class="step"><button data-a="vstep" data-d="-1" aria-label="Menos">−</button><input value="${n}" readonly aria-label="Quantidade de volumes"><button data-a="vstep" data-d="1" aria-label="Mais">+</button></div>
     <span class="meta" style="flex:1">${n} volume(s)</span>${n > 1 ? '<button class="btn out" data-a="vtodos">Tipo do 1º para todos</button>' : ''}</div>
     ${S._v.map((v, k) => `<div class="vrow"><b>${k + 1}</b><select data-vt="${k}" aria-label="Tipo do volume ${k + 1}">${TIPOS.map(t => `<option ${t === v.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select><input data-vp="${k}" inputmode="decimal" placeholder="Peso kg" value="${esc(v.peso_kg ?? '')}" aria-label="Peso do volume ${k + 1}"></div>`).join('')}
+    <div class="meta" style="margin-top:16px;font-weight:700">LOCAL DE ARMAZENAMENTO (ÁREA DE SEPARAÇÃO)</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${LOCAIS.map(l => `<button class="btn ${S._loc === l ? 'pri' : 'out'}" data-a="setLocal" data-l="${l}">${locNome(l)}</button>`).join('')}</div>
+    ${!S._loc ? '<div class="meta" style="color:var(--bad);margin-top:6px">Escolha onde o pedido ficou guardado.</div>' : ''}
     <div class="row"><button class="btn out grow" data-a="close">Cancelar</button><button class="btn pri grow" data-a="vsalvar">Salvar volumes</button></div>`);
 }
 async function abrirVol(id) {
   openDlg('<h3>Volumes</h3><div class="meta">Carregando…</div>');
   try { S._e = await rpc('fn_pick_expedicao', { p_lista_id: id }); } catch (e) { closeDlg(); return toast(e.message, 'err'); }
+  S._loc = S._e.local || '';
   S._v = (S._e.volumes?.length ? S._e.volumes : [{ tipo: 'Caixa', peso_kg: null }]).map(v => ({ tipo: v.tipo || 'Caixa', peso_kg: v.peso_kg ?? '' }));
   drawVol();
 }
@@ -349,11 +355,13 @@ const H = {
   tog: d => { S.sel.has(d.id) ? S.sel.delete(d.id) : S.sel.add(d.id); render(); },
   volumes: d => abrirVol(d.id),
   vstep: d => { vSync(); const n = Math.min(200, Math.max(1, S._v.length + Number(d.d))); while (S._v.length < n) S._v.push({ tipo: S._v.at(-1)?.tipo || 'Caixa', peso_kg: '' }); S._v.length = n; drawVol(); },
+  setLocal: d => { vSync(); S._loc = d.l; drawVol(); },
   vtodos: () => { vSync(); const t = S._v[0].tipo; S._v.forEach(v => v.tipo = t); drawVol(); },
   async vsalvar() {
     vSync();
     const vols = S._v.map(v => ({ tipo: v.tipo, peso_kg: v.peso_kg === '' ? null : Number(String(v.peso_kg).replace(',', '.')) }));
-    if (await act('fn_pick_volumes_salvar', { p_lista_id: S._e.id, p_volumes: vols }, `${vols.length} volume(s) salvo(s)`)) { closeDlg(); load(true); }
+    if (!S._loc) return toast('Escolha o local de armazenamento.', 'err');
+    if (await act('fn_pick_volumes_salvar', { p_lista_id: S._e.id, p_volumes: vols, p_local: S._loc }, `${vols.length} volume(s) salvo(s) · ${locNome(S._loc)}`)) { closeDlg(); load(true); }
   },
   imprimir: d => imprimir([d.id]),
   imprimirSel: () => imprimir([...S.sel]),
