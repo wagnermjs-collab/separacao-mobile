@@ -36,6 +36,7 @@ header small{display:block;font:500 12px Barlow;color:#b9b9d0;margin-top:3px}
 </style>
 <header id="hdr" class="hide">
   <div class="brand"><img src="logo.png" alt="O Mundo das Embalagens"><div><h1>Etiquetas de separação</h1><small id="sub">Pedidos finalizados prontos para etiquetar</small></div></div>
+  <a class="hb" href="../" title="App de separação" style="text-decoration:none"><svg class="i"><use href="#i-box"/></svg><span>Separação</span></a>
   <button class="hb" data-a="refresh" id="rbtn" title="Atualizar"><svg class="i"><use href="#i-ref"/></svg><span>Atualizar</span></button>
   <button class="hb" data-a="config" title="Configurações"><svg class="i"><use href="#i-cfg"/></svg><span id="fmtLbl">Etiqueta</span></button>
   <button class="hb" data-a="sair" title="Sair"><svg class="i"><use href="#i-out"/></svg><span id="uname">—</span></button>
@@ -165,10 +166,12 @@ td.n{text-align:right;white-space:nowrap}
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
 </svg>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../config.js"></script>
+<script src="../lib/supabase.min.js" onerror="this.remove()"></script>
+<script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>')</script>
 <script>
 {
-const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co', SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
+const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://cmfifxqawqkolgaynqmy.supabase.co', SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 const S = { user: null, prof: null, rows: [], filtro: 'prontos', q: '', dias: 30, sel: new Set(), cfg: {}, fmt: 'termica', W: 60, H: 80, dx: 2, dy: 0, loading: false };

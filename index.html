@@ -256,12 +256,14 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
 </svg>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="lib/supabase.min.js" onerror="this.remove()"></script>
+<script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>')</script>
 <script>
 {
 /* ================= CONFIG ================= */
-const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
-const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
+const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://cmfifxqawqkolgaynqmy.supabase.co';
+const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const VERSAO = 'v1.12.0 · 2026-12-09';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
@@ -773,6 +775,7 @@ const H = {
     openSheet(`<h3>${esc(S.prof?.nome_exibicao || S.user.email)}</h3><div class="sub">${esc(S.user.email)} · ${esc(S.prof?.role || '')}</div>
       <button class="opt" style="width:100%" data-a="config">Configurações · ${S.modo === 'qty' ? 'Bipe + quantidade' : 'Bipe 1 a 1'}</button>
       ${matchMedia('(display-mode: standalone)').matches ? '' : '<button class="opt" style="width:100%" data-a="instalar">Instalar na tela inicial</button>'}
+      <a class="opt" style="width:100%;text-decoration:none;color:inherit" href="etiquetas/">Painel de etiquetas (computador da Elgin)</a>
       <button class="opt" style="width:100%" data-a="theme">${dark ? 'Tema claro' : 'Tema escuro'}</button>
       <button class="opt" style="width:100%;color:var(--bad)" data-a="logout">Sair</button>
       <div class="meta" style="text-align:center;margin-top:14px">${VERSAO}</div>`);

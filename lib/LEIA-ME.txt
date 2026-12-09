@@ -1,0 +1,6 @@
+Biblioteca opcional (para a Intranet não depender do CDN):
+
+Baixe o arquivo abaixo e salve nesta pasta com o nome  supabase.min.js
+https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js
+
+Se o arquivo não estiver aqui, as páginas carregam automaticamente a mesma versão pelo CDN.
