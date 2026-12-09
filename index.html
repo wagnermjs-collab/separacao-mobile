@@ -262,7 +262,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.8.0 · 2026-12-09';
+const VERSAO = 'v1.9.0 · 2026-12-09';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -299,11 +299,11 @@ const tabsVis = () => TABS.filter(t => t.k !== 'despacho' || podeDespacho());
 const S = {
   user: null, prof: null, tab: 'despacho', det: null,
   pool: [], funil: [], etapas: [], classes: [], fsep: [], fconf: [], pend: [], fin: [], canc: [], fat: {},
-  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, etqFmt: 'termica', etqW: 60, etqH: 80,
+  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, etqFmt: 'termica', etqW: 60, etqH: 80, etqDx: 2, etqDy: 0,
   q: '', de: '', ate: '', poolLim: 40, poolOpen: true, loading: false, modo: 'unit'
 };
-try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ord = ['padrao', 'end', 'dep'].includes(p.ord) ? p.ord : (p.ordEnd ? 'end' : 'padrao'); if (p.modo === 'qty') S.modo = 'qty'; if (['a4', 'termica'].includes(p.etqFmt)) S.etqFmt = p.etqFmt; const velho = +p.etqW === 100 && +p.etqH === 150; if (!velho && p.etqW > 19 && p.etqW < 112) S.etqW = +p.etqW; if (!velho && p.etqH > 19 && p.etqH < 400) S.etqH = +p.etqH; } catch (e) {}
-const savePrefs = () => { try { localStorage.setItem('sep-mobile-prefs', JSON.stringify({ theme: document.documentElement.dataset.theme || '', ord: S.ord, modo: S.modo, etqFmt: S.etqFmt, etqW: S.etqW, etqH: S.etqH })); } catch (e) {} };
+try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ord = ['padrao', 'end', 'dep'].includes(p.ord) ? p.ord : (p.ordEnd ? 'end' : 'padrao'); if (p.modo === 'qty') S.modo = 'qty'; if (['a4', 'termica'].includes(p.etqFmt)) S.etqFmt = p.etqFmt; const velho = +p.etqW === 100 && +p.etqH === 150; if (!velho && p.etqW > 19 && p.etqW < 112) S.etqW = +p.etqW; if (!velho && p.etqH > 19 && p.etqH < 400) S.etqH = +p.etqH; if (typeof p.etqDx === 'number') S.etqDx = p.etqDx; if (typeof p.etqDy === 'number') S.etqDy = p.etqDy; } catch (e) {}
+const savePrefs = () => { try { localStorage.setItem('sep-mobile-prefs', JSON.stringify({ theme: document.documentElement.dataset.theme || '', ord: S.ord, modo: S.modo, etqFmt: S.etqFmt, etqW: S.etqW, etqH: S.etqH, etqDx: S.etqDx, etqDy: S.etqDy })); } catch (e) {} };
 
 /* ================= HELPERS ================= */
 const $ = id => document.getElementById(id);
@@ -782,7 +782,8 @@ const H = {
       <div class="meta" style="margin-top:6px">Método vale só para este aparelho.</div>
       <div class="lbl" style="margin-top:16px">Etiqueta de envio (este aparelho)</div>
       ${[['a4', 'Folha A4 · impressora comum (Epson)', 'Faixas Destinatário/Remetente, até 5 por folha, com linha de corte. Imprime ou salva em PDF.'], ['termica', `Térmica · ${S.etqW}×${S.etqH} mm`, 'Uma etiqueta por volume na Elgin L42 Pro Full (largura até 108 mm), já com VOLUME 1/N.']].map(([k, t, s]) => `<button class="opt ${S.etqFmt === k ? 'on' : ''}" style="width:100%;text-align:left;padding:12px;align-items:flex-start" data-a="setFmt" data-f="${k}"><span class="dot" style="margin-top:6px;background:${S.etqFmt === k ? 'var(--red)' : 'var(--line)'}"></span><span><b style="font-family:var(--hd);font-size:16px">${t}</b><span class="meta" style="display:block">${s}</span></span></button>`).join('')}
-      ${S.etqFmt === 'termica' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="fld"><span>Largura (mm)</span><input id="ew" inputmode="numeric" value="${S.etqW}"></label><label class="fld"><span>Altura (mm)</span><input id="eh" inputmode="numeric" value="${S.etqH}"></label></div>
+      ${S.etqFmt === 'termica' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="fld"><span>Largura (mm)</span><input id="ew" inputmode="numeric" value="${S.etqW}"></label><label class="fld"><span>Altura (mm)</span><input id="eh" inputmode="numeric" value="${S.etqH}"></label>
+        <label class="fld"><span>Ajuste horizontal (mm, + direita)</span><input id="edx" inputmode="decimal" value="${S.etqDx}"></label><label class="fld"><span>Ajuste vertical (mm, + desce)</span><input id="edy" inputmode="decimal" value="${S.etqDy}"></label></div>
         <div class="chips">${[[60, 80], [100, 150], [100, 100], [100, 50], [60, 40]].map(([w, x]) => `<button class="chip ${S.etqW === w && S.etqH === x ? 'on' : ''}" style="color:var(--red)" data-a="etqSize" data-w="${w}" data-h="${x}"><span style="color:var(--ink)">${w}×${x}</span></button>`).join('')}<button class="chip" data-a="etqSize">Aplicar medida</button></div>` : ''}
       ${isAdmin() ? '<button class="opt" style="width:100%" data-a="remetente">Remetente da etiqueta (todos os aparelhos)</button>' : ''}
       <div class="lbl" style="margin-top:16px">Conferência (vale para todos)</div>
@@ -820,6 +821,8 @@ const H = {
   setFmt(d) { S.etqFmt = d.f; savePrefs(); H.config(); },
   etqSize(d) {
     const w = Number(d.w || $('ew').value), x = Number(d.h || $('eh').value);
+    const dx = Number(String($('edx')?.value ?? S.etqDx).replace(',', '.')), dy = Number(String($('edy')?.value ?? S.etqDy).replace(',', '.'));
+    if (Math.abs(dx) <= 8) S.etqDx = dx; if (Math.abs(dy) <= 8) S.etqDy = dy;
     if (!(w >= 20 && w <= 108) || !(x >= 20 && x <= 300)) return toast('Largura entre 20 e 108 mm e altura entre 20 e 300 mm.', 'err');
     S.etqW = w; S.etqH = x; savePrefs(); toast(`Etiqueta ${w}×${x} mm`, 'ok'); H.config();
   },
@@ -963,6 +966,40 @@ function etqA4(e) {
     <div class="tes">${TESOURA}</div></div>`).join('');
 }
 function setPage(css) { let s = $('pagecss'); if (!s) { s = document.createElement('style'); s.id = 'pagecss'; document.head.appendChild(s); } s.textContent = css; }
+/* Etiqueta térmica (Elgin L42 Pro Full). dx/dy: ajuste fino de posição em mm (+ direita / + para baixo). */
+function etqTermicaHTML(e, W, H, dx, dy) {
+  const u = Math.max(0.8, Math.min(1.3, W / 60)), compacto = H < 70;
+  const mm = x => (x * u).toFixed(2) + 'mm', pt = x => (x * u).toFixed(1) + 'pt';
+  const padX = 3.5 * u, padY = 3 * u;
+  const pl = Math.max(0.5, padX + (dx || 0)), pr = Math.max(0.5, padX - (dx || 0)), pt0 = Math.max(0.5, padY + (dy || 0)), pb = Math.max(0.5, padY - (dy || 0));
+  const d = e.dest || { nome: e.cliente, endereco: e.endereco }, r = e.remetente || {}, n = e.volumes.length;
+  const doc = e.nf_tipo === 'Cupom' ? 'CUPOM' : 'NF';
+  return e.volumes.map(v => {
+    const extra = [e.pedidoweb ? 'Site #' + e.pedidoweb : '', v.tipo || '', v.peso_kg ? Number(v.peso_kg).toLocaleString('pt-BR') + ' kg' : ''].filter(Boolean).join(' · ');
+    return `<div class="tl" style="width:${W}mm;height:${H}mm;padding:${pt0.toFixed(2)}mm ${pr.toFixed(2)}mm ${pb.toFixed(2)}mm ${pl.toFixed(2)}mm;gap:${mm(compacto ? 1 : 1.6)}">
+    <div style="display:flex;align-items:center;gap:${mm(2)}">
+      <div style="flex:1;min-width:0;line-height:1.1">
+        <div style="font-size:${pt(9)};font-weight:700">DAV ${esc(e.nrodav)} · LOJA ${esc(e.loja)}</div>
+        <div style="font-family:'Barlow Semi Condensed',Arial;font-weight:700;font-size:${pt(compacto ? 13 : 16)};margin-top:${mm(0.6)}">${doc} ${esc(e.nf)}</div>
+        ${extra ? `<div style="font-size:${pt(7.5)};font-weight:600;margin-top:${mm(0.5)}">${esc(extra)}</div>` : ''}
+      </div>
+      <div class="tl-vol" style="padding:${mm(1.2)} ${mm(2.2)};border-radius:${mm(1.5)}"><span style="font-size:${pt(6.5)}">VOLUME</span><b style="font-size:${pt(compacto ? 18 : 22)}">${v.seq}/${n}</b></div>
+    </div>
+    <div style="border-top:.5mm solid #000"></div>
+    <div class="tl-bx" style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:${mm(1.6)} ${mm(2.2)};border-radius:${mm(1.2)}">
+      <div class="tl-h" style="font-size:${pt(7)}">DESTINATÁRIO</div>
+      <div style="font-size:${pt(compacto ? 10 : 11)};font-weight:700;text-transform:uppercase;line-height:1.12">${esc(d.nome || e.cliente || '')}</div>
+      <div style="font-size:${pt(compacto ? 7.5 : 8.5)};line-height:1.25;margin-top:${mm(1)}">${esc(endLinha(d))}</div>
+      <div style="font-size:${pt(compacto ? 8 : 9)};font-weight:700;line-height:1.25;margin-top:${mm(0.4)}">${esc([[d.cidade ? String(d.cidade).toUpperCase() : '', d.uf].filter(Boolean).join(' - '), d.cep ? 'CEP ' + d.cep : ''].filter(Boolean).join(' · '))}</div>
+    </div>
+    ${compacto ? `<div style="font-size:${pt(7)}">Rem.: ${esc(r.nome || '')} · ${esc([tc(r.cidade), r.uf].filter(Boolean).join(' - '))}${r.cep ? ' · CEP ' + esc(r.cep) : ''}</div>` :
+    `<div class="tl-bx" style="padding:${mm(1.3)} ${mm(2.2)};border-radius:${mm(1.2)};line-height:1.2">
+      <div class="tl-h" style="font-size:${pt(6.5)}">REMETENTE</div>
+      <div style="font-size:${pt(8.5)};font-weight:700">${esc(r.nome || '')}</div>
+      <div style="font-size:${pt(7.5)}">${esc([r.endereco, r.bairro].filter(Boolean).join(', '))}<br>${esc([tc(r.cidade), r.uf].filter(Boolean).join(' - '))}${r.cep ? ', CEP: ' + esc(r.cep) : ''}</div></div>`}
+  </div>`;
+  }).join('');
+}
 async function imprimirEtiquetas(e) {
   if (S.etqFmt !== 'termica') {
     setPage('@page{size:A4 portrait;margin:10mm}');
@@ -970,24 +1007,8 @@ async function imprimirEtiquetas(e) {
     await new Promise(r => setTimeout(r, 150));
     return window.print();
   }
-  const W = S.etqW, H = S.etqH, u = Math.min(1, W / 72), compacto = H < 75, temBc = H >= 90 ? await loadJsBarcode() : false;
-  setPage(`@page{size:${W}mm ${H}mm;margin:0}`);
-  const d = e.dest || { nome: e.cliente, endereco: e.endereco }, r = e.remetente || {}, n = e.volumes.length;
-  const ped = e.pedidoweb ? `PEDIDO #${e.pedidoweb} · LOJA VIRTUAL` : `DAV ${e.nrodav} · LOJA ${e.loja}`;
-  const mm = x => (x * u).toFixed(2) + 'mm', pt = x => (x * u).toFixed(1) + 'pt';
-  $('print').innerHTML = e.volumes.map(v => `<div class="tl" style="width:${W}mm;height:${H}mm;padding:${mm(3)};gap:${mm(compacto ? 1.2 : 2)}">
-    <div class="tl-top" style="padding-bottom:${mm(1.5)}"><div><div style="font-size:${pt(compacto ? 9 : 10.5)};font-weight:700">${esc(ped)}</div>
-      <div style="font-size:${pt(8)}">${esc(e.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(e.nf)}${e.pedidoweb ? ' · DAV ' + esc(e.nrodav) : ''}${v.tipo ? ' · ' + esc(v.tipo) : ''}${v.peso_kg ? ' · ' + esc(Number(v.peso_kg).toLocaleString('pt-BR')) + ' kg' : ''}</div></div>
-      <div class="tl-vol" style="padding:${mm(1)} ${mm(2.5)};border-radius:${mm(1.5)}"><span style="font-size:${pt(7)}">VOLUME</span><b style="font-size:${pt(compacto ? 20 : 26)}">${v.seq}/${n}</b></div></div>
-    <div class="tl-bx" style="padding:${mm(2)} ${mm(2.5)};border-radius:${mm(1.2)}"><div class="tl-h" style="font-size:${pt(8)}">DESTINATÁRIO${d.cidade ? ' · ' + esc(tc(d.cidade)) : ''}</div>
-      <div style="font-size:${pt(compacto ? 11 : 13)};font-weight:700;text-transform:uppercase;line-height:1.15">${esc(d.nome || e.cliente || '')}</div>
-      <div style="font-size:${pt(compacto ? 8.5 : 9.5)};line-height:1.3;margin-top:${mm(1)}">${esc(endLinha(d))}<br><b>${esc(cidLinha(d))}</b></div></div>
-    ${compacto ? `<div style="font-size:${pt(7.5)}">Rem.: ${esc(r.nome || '')} · ${esc([tc(r.cidade), r.uf].filter(Boolean).join(' - '))}${r.cep ? ' · CEP ' + esc(r.cep) : ''}</div>` :
-    `<div class="tl-bx" style="padding:${mm(1.8)} ${mm(2.5)};border-radius:${mm(1.2)}"><div class="tl-h" style="font-size:${pt(7.5)}">REMETENTE</div>
-      <div style="font-size:${pt(9.5)};font-weight:700">${esc(r.nome || '')}</div>
-      <div style="font-size:${pt(8.5)};line-height:1.3">${esc([r.endereco, r.bairro].filter(Boolean).join(', '))}<br>${esc([tc(r.cidade), r.uf].filter(Boolean).join(' - '))}${r.cep ? ', CEP: ' + esc(r.cep) : ''}</div></div>`}
-    ${temBc ? `<div style="margin-top:auto;text-align:center"><svg class="bcs" data-c="${esc(e.loja + '-' + e.nrodav + '-' + v.seq)}" style="width:${mm(80)};height:${mm(17)}"></svg></div>` : ''}</div>`).join('');
-  if (temBc) document.querySelectorAll('#print .bcs').forEach(s => { try { JsBarcode(s, s.dataset.c, { format: 'CODE128', width: 2, height: 60, fontSize: 14, margin: 0 }); } catch (x) {} });
+  setPage(`@page{size:${S.etqW}mm ${S.etqH}mm;margin:0}`);
+  $('print').innerHTML = etqTermicaHTML(e, S.etqW, S.etqH, S.etqDx, S.etqDy);
   await new Promise(r => setTimeout(r, 150));
   window.print();
 }
