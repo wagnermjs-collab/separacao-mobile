@@ -86,6 +86,7 @@ td.n{text-align:right;white-space:nowrap}
 .chk{width:20px;height:20px;accent-color:var(--red)}
 .vol{white-space:nowrap;font:700 15px var(--hd);border:1px dashed var(--line);border-radius:8px;padding:4px 10px;background:var(--card)}
 .vol:hover{border-color:var(--blue);color:var(--blue)}
+.lk{color:var(--blue);font-weight:600;text-decoration:underline;padding:0}
 .empty{padding:40px;text-align:center;color:var(--mut)}
 @media(max-width:760px){thead{display:none}table,tbody,tr,td{display:block}tr{padding:10px 12px;border-top:1px solid var(--line)}td{border:0;padding:3px 0}td.n{text-align:left}td.c0{float:right}.acts{justify-content:flex-start;margin-top:6px}}
 </style>
@@ -180,7 +181,7 @@ const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', cur
 const dt = ts => { if (!ts) return '—'; const d = new Date(ts); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
 const tc = s => String(s || '').toLowerCase().replace(/(^|[\s\-/])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase());
 let tt; function toast(m, k = '') { const t = $('toast'); t.textContent = m; t.className = 'on ' + k; clearTimeout(tt); tt = setTimeout(() => t.className = '', 2800); }
-const MOT = { sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir.', nao_concluido: 'O pedido não está concluído.', volumes_invalidos: 'Informe entre 1 e 200 volumes.', somente_admin: 'Somente o administrador pode fazer isso.' };
+const MOT = { nf_invalida: 'Número de NF inválido.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir.', nao_concluido: 'O pedido não está concluído.', volumes_invalidos: 'Informe entre 1 e 200 volumes.', somente_admin: 'Somente o administrador pode fazer isso.' };
 async function rpc(fn, a = {}) { const { data, error } = await db.rpc(fn, a); if (error) throw error; return data; }
 async function act(fn, a, okMsg) {
   try { const r = await rpc(fn, a); if (r && r.ok === false) { toast(MOT[r.motivo] || r.motivo, 'err'); return null; } if (okMsg) toast(okMsg, 'ok'); return r || { ok: true }; }
@@ -196,7 +197,7 @@ const ST = {
 const FILTROS = [
   ['prontos', 'pronto', 'Prontos para etiquetar', 'NF emitida e volumes gerados', 'var(--ok)'],
   ['sem_vol', 'sem_vol', 'Sem volumes', 'Conferidos, falta informar volumes', 'var(--blue)'],
-  ['sem_nf', 'sem_nf', 'Aguardando NF', 'A nota ainda não chegou do ERP', 'var(--warn)'],
+  ['sem_nf', 'sem_nf', 'Aguardando NF', 'Informe a NF ou aguarde o ERP', 'var(--warn)'],
   ['emitidas', 'emitida', 'Etiquetas emitidas', 'No período selecionado', 'var(--mut)']
 ];
 function visiveis() {
@@ -216,7 +217,10 @@ function render() {
       <td class="c0"><input type="checkbox" class="chk" data-a="tog" data-id="${r.id}" ${S.sel.has(r.id) ? 'checked' : ''} ${pode ? '' : 'disabled'} aria-label="Selecionar DAV ${esc(r.nrodav)}"></td>
       <td><div class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></div><div class="meta">${r.pedidoweb ? 'Site #' + esc(r.pedidoweb) + ' · ' : ''}${esc(r.canal_venda || '')} · ${brl(r.valortotal)}</div></td>
       <td><div style="font-weight:600">${esc(r.nome_cliente || '')}</div><div class="meta">${esc(dest || 'Sem cidade no cadastro')}${r.cep ? ' · CEP ' + esc(r.cep) : ''}${r.tipo_entrega ? ' · ' + esc(r.tipo_entrega) : ''}</div></td>
-      <td>${r.nf ? `<div style="font-weight:700">${esc(r.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(r.nf)}</div><div class="meta">${r.data_fat ? esc(r.data_fat.split('-').reverse().join('/')) : ''}</div>` : '<span class="meta">Aguardando</span>'}</td>
+      <td>${r.nf ? `<div style="font-weight:700">${esc(r.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(r.nf)}</div>${r.nf_origem === 'manual'
+          ? `<div class="meta"><span class="pill p-warn" style="padding:3px 6px">manual</span> ${esc((r.nf_manual_por || '').split(' ')[0])} · <button class="lk" data-a="nf" data-id="${r.id}">alterar</button></div>`
+          : `<div class="meta">${r.data_fat ? esc(r.data_fat.split('-').reverse().join('/')) : ''}${r.nf_manual && r.nf_manual !== r.nf_erp ? ` · <span style="color:var(--bad)">manual era ${esc(r.nf_manual)}</span>` : ''}</div>`}`
+        : `<button class="btn out" style="min-height:34px" data-a="nf" data-id="${r.id}">Informar NF</button><div class="meta">ERP ainda não enviou</div>`}</td>
       <td><button class="vol" data-a="volumes" data-id="${r.id}" title="Editar volumes">${r.volumes ? r.volumes + ' vol.' : '+ Volumes'}</button>${r.local_armazenagem ? `<div style="margin-top:4px"><span class="pill p-blue">${esc(locNome(r.local_armazenagem))}</span></div>` : ''}${r.peso_total ? `<div class="meta">${Number(r.peso_total).toLocaleString('pt-BR')} kg</div>` : ''}</td>
       <td class="n"><div>${dt(r.concluido_em)}</div><div class="meta">${esc(r.conferente_nome || '')}</div></td>
       <td><span class="pill ${ST[s][1]}">${ST[s][0]}</span>${r.etiqueta_emitida_em ? `<div class="meta">${dt(r.etiqueta_emitida_em)}${r.etiqueta_por ? ' · ' + esc(r.etiqueta_por.split(' ')[0]) : ''}</div>` : ''}</td>
@@ -365,6 +369,22 @@ const H = {
   },
   imprimir: d => imprimir([d.id]),
   imprimirSel: () => imprimir([...S.sel]),
+  nf(d) {
+    const r = S.rows.find(x => x.id === d.id); S._nf = { id: d.id, tipo: r?.nf_tipo === 'Cupom' && r?.nf_origem === 'manual' ? 'Cupom' : 'NotaFiscal' };
+    openDlg(`<h3>Informar nota fiscal · DAV ${esc(r?.nrodav)}</h3>
+      <div class="meta" style="font-size:14px">${esc(r?.nome_cliente || '')}</div>
+      <div class="meta" style="margin-top:8px">O ERP sincroniza a cada 2 horas. A NF informada aqui libera a etiqueta agora; quando a NF do ERP chegar, ela passa a valer no lugar desta (e o painel avisa se forem diferentes).</div>
+      <label class="fld"><span>Número da NF</span><input id="nfn" inputmode="numeric" value="${esc(r?.nf_origem === 'manual' ? r.nf : '')}" placeholder="Ex.: 8412"></label>
+      <div style="display:flex;gap:6px;margin-top:10px">${['NotaFiscal', 'Cupom'].map(t => `<button class="btn ${S._nf.tipo === t ? 'pri' : 'out'}" data-a="nfTipo" data-t="${t}">${t === 'Cupom' ? 'Cupom' : 'Nota fiscal'}</button>`).join('')}</div>
+      <div class="row">${r?.nf_origem === 'manual' ? '<button class="btn out" style="color:var(--bad)" data-a="nfRem">Remover</button>' : ''}<button class="btn out grow" data-a="close">Cancelar</button><button class="btn pri grow" data-a="nfOk">Salvar NF</button></div>`);
+    setTimeout(() => $('nfn')?.focus(), 50);
+  },
+  nfTipo: d => { S._nf.tipo = d.t; document.querySelectorAll('[data-a=nfTipo]').forEach(b => b.className = 'btn ' + (b.dataset.t === d.t ? 'pri' : 'out')); },
+  async nfOk() {
+    const v = $('nfn').value.replace(/\D/g, ''); if (!v) return toast('Informe o número da NF.', 'err');
+    if (await act('fn_pick_nf_manual', { p_lista_id: S._nf.id, p_nf: v, p_tipo: S._nf.tipo }, `NF ${v} associada — etiqueta liberada`)) { closeDlg(); load(true); }
+  },
+  async nfRem() { if (await act('fn_pick_nf_manual', { p_lista_id: S._nf.id, p_nf: null }, 'NF manual removida')) { closeDlg(); load(true); } },
   config: drawCfg,
   fmt: d => { S.fmt = d.f; savePrefs(); drawCfg(); render(); },
   async cfgSalvar() {

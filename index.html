@@ -262,7 +262,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.11.0 · 2026-12-09';
+const VERSAO = 'v1.12.0 · 2026-12-09';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -285,7 +285,7 @@ const MOTIVO = {
   fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
   itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
   nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.',
-  sem_permissao: 'Você não tem permissão para cancelar este pedido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
+  sem_permissao: 'Você não tem permissão para isso.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
   chave_invalida: 'Configuração inválida.', nao_desassociavel: 'Este pedido não está em separação nem em conferência.',
   volumes_invalidos: 'Informe entre 1 e 200 volumes.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir a etiqueta.', classe_invalida: 'Classificação inválida.'
 };
@@ -299,7 +299,7 @@ const tabsVis = () => TABS.filter(t => t.k !== 'despacho' || podeDespacho());
 const S = {
   user: null, prof: null, tab: 'despacho', det: null,
   pool: [], funil: [], etapas: [], classes: [], fsep: [], fconf: [], pend: [], fin: [], canc: [], fat: {},
-  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, loc: {}, etqFmt: 'termica', etqW: 60, etqH: 80, etqDx: 2, etqDy: 0,
+  lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, loc: {}, users: [], etqFmt: 'termica', etqW: 60, etqH: 80, etqDx: 2, etqDy: 0,
   q: '', de: '', ate: '', poolLim: 40, poolOpen: true, loading: false, modo: 'unit'
 };
 try { const p = JSON.parse(localStorage.getItem('sep-mobile-prefs') || '{}'); if (p.theme) document.documentElement.dataset.theme = p.theme; S.ord = ['padrao', 'end', 'dep'].includes(p.ord) ? p.ord : (p.ordEnd ? 'end' : 'padrao'); if (p.modo === 'qty') S.modo = 'qty'; if (['a4', 'termica'].includes(p.etqFmt)) S.etqFmt = p.etqFmt; const velho = +p.etqW === 100 && +p.etqH === 150; if (!velho && p.etqW > 19 && p.etqW < 112) S.etqW = +p.etqW; if (!velho && p.etqH > 19 && p.etqH < 400) S.etqH = +p.etqH; if (typeof p.etqDx === 'number') S.etqDx = p.etqDx; if (typeof p.etqDy === 'number') S.etqDy = p.etqDy; } catch (e) {}
@@ -376,6 +376,7 @@ async function loadAll(silent) {
     S.vols = {}; (vs || []).forEach(v => { S.vols[v.lista_id] = (S.vols[v.lista_id] || 0) + 1; });
   }
   try { S.cfg = await rpc('fn_pick_config_get') || {}; } catch (e) {}
+  if (!S.users.length) try { S.users = await rpc('fn_pick_usuarios_despacho') || []; } catch (e) {}
   const err = [pool, fs, fc].find(r => r.status === 'rejected');
   if (err && !silent) toast('Falha ao carregar: ' + (err.reason?.message || ''), 'err');
   S.loading = false; $('rbtn').classList.remove('spin');
@@ -419,7 +420,8 @@ function poolFiltered() {
 function vDespacho() {
   const pool = poolFiltered(), shown = pool.slice(0, S.poolLim);
   const funil = S.funil.filter(match);
-  let h = `<div class="ttl">Despacho de pedidos</div><div class="sub">${funil.length} no funil · ${S.pool.length} no pool${S.cfg.pool_data_inicio ? ' · DAVs desde ' + esc(String(S.cfg.pool_data_inicio).split('-').reverse().join('/')) : ''}</div>`;
+  let h = `<div class="ttl">Despacho de pedidos</div><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="sub" style="margin:0">${funil.length} no funil · ${S.pool.length} no pool${S.cfg.pool_data_inicio ? ' · DAVs desde ' + esc(String(S.cfg.pool_data_inicio).split('-').reverse().join('/')) : ''}</div></div>
+    <button class="btn out" data-a="direcionar" data-todos="1">${ic('i-swap')}Passar meus pedidos</button></div><div style="height:12px"></div>`;
   h += `<div class="sec ${S.poolOpen ? '' : 'closed'}"><button class="sech" data-a="togglePool">${ic('i-box')}Pool de pedidos a puxar <span class="cnt">${pool.length}</span>${ic('i-down', 'ch')}</button><div class="secb">`;
   h += shown.length ? shown.map(r => `<div class="row"><div class="tx" data-a="davItens" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">
       <div class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></div>
@@ -448,7 +450,9 @@ function cardFunil(l) {
     <div class="chips">${S.classes.map(k => `<button class="chip ${k.id === l.classificacao_id ? 'on' : ''}" style="color:${esc(k.cor)}" data-a="classe" data-id="${l.id}" data-c="${k.id}"><span class="dot" style="background:${esc(k.cor)}"></span><span style="color:var(--ink)">${esc(k.nome)}</span></button>`).join('')}</div>
     <div class="lbl">Etapa</div>
     <div class="chips">${S.etapas.map(e => `<button class="chip ${e.id === l.funil_etapa_id ? 'on' : ''}" style="color:var(--red)" data-a="etapa" data-id="${l.id}" data-e="${e.id}"><span style="color:var(--ink)">${esc(e.nome)}</span></button>`).join('')}</div>
+    <div class="meta" style="margin-top:8px">Responsável: <b>${esc(nomeUser(l.despachado_por))}</b></div>
     <div class="acts"><button class="btn bad" data-a="cancelar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">Cancelar</button>
+    <button class="btn out" data-a="direcionar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">${ic('i-swap')}Direcionar</button>
     <button class="btn pri grow" data-a="enviar" data-id="${l.id}" ${pode ? '' : 'disabled'}>${ic('i-send')}Enviar p/ separação</button></div>
     ${pode ? '' : `<div class="meta" style="margin-top:6px">${!c ? 'Defina a classificação' : ''}${!c && !et?.dispara_separacao ? ' e mova' : (!et?.dispara_separacao ? 'Mova' : '')}${!et?.dispara_separacao ? ' para uma etapa que libera a separação' : ''}.</div>`}
   </div>`;
@@ -851,6 +855,44 @@ const H = {
     const novo = S.cfg.conf_permite_mesmo_separador === false;
     if (await act('fn_pick_config_salvar', { p_chave: 'conf_permite_mesmo_separador', p_valor: novo }, novo ? 'Quem separou agora pode conferir' : 'Conferência exige outra pessoa')) { S.cfg.conf_permite_mesmo_separador = novo; H.config(); }
   },
+  direcionar(d) {
+    const todos = d.todos === '1';
+    S._dir = { id: d.id, dav: d.dav, todos, sel: null };
+    const lista = () => S.users.filter(u => u.id !== S.user.id && (!S._dir.q || u.nome.toLowerCase().includes(S._dir.q)));
+    const draw = () => {
+      $('dirl').innerHTML = lista().map(u => `<button class="opt ${S._dir.sel === u.id ? 'on' : ''}" style="width:100%;text-align:left" data-a="dirSel" data-u="${u.id}"><span style="flex:1"><b>${esc(u.nome)}</b> <span class="meta">${esc(u.role)}</span></span></button>`).join('') || '<div class="empty">Nenhum usuário.</div>';
+    };
+    S._dirDraw = draw;
+    openSheet(`<h3>${todos ? 'Passar meus pedidos' : 'Direcionar DAV ' + esc(d.dav)}</h3>
+      <div class="meta">${todos ? 'Todos os pedidos em aberto sob sua responsabilidade (despacho, separação, conferência e pendências) passam para a pessoa escolhida.' : 'O pedido e as pendências dele passam a ser de responsabilidade da pessoa escolhida.'}</div>
+      <label class="fld"><span>Para quem?</span><input id="dirq" placeholder="Buscar pelo nome" autocomplete="off"></label><div id="dirl"></div>
+      <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn pri grow" data-a="dirOk">Direcionar</button></div>`);
+    draw();
+    $('dirq').addEventListener('input', e => { S._dir.q = e.target.value.trim().toLowerCase(); draw(); });
+  },
+  dirSel(d) { S._dir.sel = d.u; S._dirDraw(); },
+  async dirOk() {
+    const u = S.users.find(x => x.id === S._dir.sel); if (!u) return toast('Escolha para quem direcionar.', 'err');
+    const r = S._dir.todos ? await act('fn_pick_direcionar_todos', { p_usuario: u.id })
+      : await act('fn_pick_direcionar', { p_lista_id: S._dir.id, p_usuario: u.id }, `DAV ${S._dir.dav} direcionado para ${u.nome}`);
+    if (r) { if (S._dir.todos) toast(`${r.qtd || 0} pedido(s) passados para ${u.nome}`, 'ok'); closeSheet(); loadAll(true); }
+  },
+  nfManual() {
+    const e = S._exp;
+    openSheet(`<h3>Informar nota fiscal · DAV ${esc(e.nrodav)}</h3>
+      <div class="meta">Use enquanto o ERP não sincroniza (a cada 2 horas). Quando a NF chegar do ERP, ela passa a valer no lugar desta.</div>
+      <label class="fld"><span>Número</span><input id="nfn" inputmode="numeric" value="${esc(e.nf_manual || '')}" placeholder="Ex.: 8412"></label>
+      <div class="chips"><button class="chip on" style="color:var(--red)" data-a="nfTipo" data-t="NotaFiscal" id="nft-NotaFiscal"><span style="color:var(--ink)">Nota fiscal</span></button><button class="chip" style="color:var(--red)" data-a="nfTipo" data-t="Cupom" id="nft-Cupom"><span style="color:var(--ink)">Cupom</span></button></div>
+      <div class="acts">${e.nf_manual ? '<button class="btn bad" data-a="nfRem">Remover</button>' : ''}<button class="btn out grow" data-a="nfVoltar">Voltar</button><button class="btn pri grow" data-a="nfOk">Salvar NF</button></div>`);
+    S._nft = 'NotaFiscal'; setTimeout(() => $('nfn')?.focus(), 250);
+  },
+  nfTipo(d) { S._nft = d.t; ['NotaFiscal', 'Cupom'].forEach(t => $('nft-' + t).classList.toggle('on', t === d.t)); },
+  nfVoltar() { renderExp(); },
+  async nfOk() {
+    const v = $('nfn').value.replace(/\D/g, ''); if (!v) return toast('Informe o número da NF.', 'err');
+    if (await act('fn_pick_nf_manual', { p_lista_id: S._exp.id, p_nf: v, p_tipo: S._nft }, `NF ${v} associada`)) H.expedicao({ id: S._exp.id });
+  },
+  async nfRem() { if (await act('fn_pick_nf_manual', { p_lista_id: S._exp.id, p_nf: null }, 'NF manual removida')) H.expedicao({ id: S._exp.id }); },
   async reabrir(d) {
     if (!(await ask('Voltar para o pool?', `O DAV ${esc(d.dav)} sai de Cancelados e volta para o <b>pool de pedidos a puxar</b>. O histórico do cancelamento fica arquivado.`, 'Voltar para o pool'))) return;
     if (await act('fn_pick_reabrir_pool', { p_lista_id: d.id }, `DAV ${d.dav} voltou para o pool`)) loadAll(true);
@@ -933,6 +975,7 @@ function subSel(p) {
   $('subOkB').disabled = false;
   if (p.estoque != null && Number(p.estoque) <= 0) toast('Atenção: substituto sem estoque no sistema.', 'err');
 }
+const nomeUser = id => S.users.find(u => u.id === id)?.nome || (id === S.user?.id ? 'Você' : '—');
 const LOCAIS = ['1', '2', '3', '4', 'CD', 'Ecommerce'];
 const locNome = l => l ? (/^\d$/.test(l) ? 'Área ' + l : l) : '';
 const TIPOS_VOL = ['Caixa', 'Fardo', 'Saco', 'Pacote', 'Galão', 'Outro'];
@@ -943,7 +986,7 @@ function renderExp() {
   const pesoTot = S._vols.reduce((s, v) => s + (Number(String(v.peso_kg).replace(',', '.')) || 0), 0);
   const conc = e.status === 'concluido';
   openSheet(`<h3>DAV ${esc(e.nrodav)} · L${esc(e.loja)}</h3><div class="sub">${esc(e.cliente || '')}</div>
-    <div class="banner ${e.nf ? '' : 'red'}" style="margin:0 0 10px">${ic('i-fin')}<div style="flex:1">${e.nf ? `<b>NF ${esc(e.nf)}</b> · ${esc(e.nf_tipo || '')} · ${e.data_fat ? esc(e.data_fat.split('-').reverse().join('/')) : ''}` : '<b>Aguardando nota fiscal</b><br><span class="meta">A NF chega do ERP na próxima sincronização. A etiqueta libera quando ela existir.</span>'}</div>${e.nf ? '' : `<button class="btn out" data-a="expRef">${ic('i-ref')}</button>`}</div>
+    <div class="banner ${e.nf ? '' : 'red'}" style="margin:0 0 10px">${ic('i-fin')}<div style="flex:1">${e.nf ? `<b>${e.nf_tipo === 'Cupom' ? 'Cupom' : 'NF'} ${esc(e.nf)}</b> · ${e.nf_origem === 'manual' ? 'informada manualmente' : esc(e.nf_tipo || '') + (e.data_fat ? ' · ' + esc(e.data_fat.split('-').reverse().join('/')) : '')}` : '<b>Aguardando nota fiscal</b><br><span class="meta">O ERP sincroniza a cada 2 horas. Se já emitiu, informe a NF para liberar a etiqueta.</span>'}</div>${e.nf_origem === 'erp' ? '' : `<button class="btn ${e.nf ? 'out' : 'pri'}" data-a="nfManual">${e.nf ? 'Alterar' : 'Informar NF'}</button>`}${e.nf ? '' : `<button class="btn out" data-a="expRef" aria-label="Verificar novamente">${ic('i-ref')}</button>`}</div>
     <div class="lbl">Destinatário${e.dest?.fonte ? ` · ${{ romaneio: 'endereço de entrega (romaneio)', cadastro: 'cadastro do cliente', dav: 'endereço do DAV' }[e.dest.fonte]}` : ''}</div>
     <div class="meta" style="font-size:14px;color:var(--ink)">${esc(e.dest?.nome || e.cliente || '')}<br>${esc(endLinha(e.dest))}<br>${esc(cidLinha(e.dest))}</div>
     ${!e.dest?.cep ? '<div class="meta" style="color:var(--bad)">Sem CEP no cadastro: confira o endereço antes de enviar.</div>' : ''}

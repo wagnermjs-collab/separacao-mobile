@@ -55,6 +55,10 @@ fun localNome(l: String?): String = if (l.isNullOrBlank()) "" else if (l.length 
 
 val MOTIVO = mapOf(
     "local_invalido" to "Local de armazenamento inválido.",
+    "pedido_encerrado" to "Pedido já concluído ou cancelado.",
+    "destino_invalido" to "Usuário de destino inválido ou inativo.",
+    "mesmo_usuario" to "O pedido já está com essa pessoa.",
+    "nf_invalida" to "Número de NF inválido.",
     "somente_cancelados" to "Só pedidos cancelados podem voltar ao pool.",
     "dav_cancelado_erp" to "Este DAV está cancelado no ERP.",
     "lista_inexistente" to "Pedido não encontrado.",

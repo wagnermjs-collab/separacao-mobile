@@ -423,7 +423,12 @@ fun Despacho(vm: AppVM) {
     val funilF = vm.funil.filter(vm::match)
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Busca(vm) }
-        item { Titulo("Despacho de pedidos", "${funilF.size} no funil · ${vm.pool.size} no pool") }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Titulo("Despacho de pedidos", "${funilF.size} no funil · ${vm.pool.size} no pool") }
+                OutlinedButton(onClick = { vm.dialog = Dlg.Direcionar(null, null) }) { Icon(Icons.Filled.SwapHoriz, null, Modifier.size(18.dp)); Text(" Passar meus") }
+            }
+        }
         item { SecHeader("Pool de pedidos a puxar", poolF.size, aberto) { aberto = !aberto } }
         if (aberto) {
             if (poolF.isEmpty()) item { Vazio("Nenhum DAV no pool.") }
@@ -490,8 +495,10 @@ fun FunilCard(vm: AppVM, l: JSONObject) {
                 FilterChip(selected = e.s("id") == l.s("funil_etapa_id"), onClick = { vm.etapa(id, e.s("id") ?: "") }, label = { Text(e.s("nome") ?: "") })
             }
         }
+        Meta("Responsável: ${vm.nomeUser(l.s("despachado_por"))}", Ink, 12)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { vm.dialog = Dlg.Cancelar(id, l.s("nrodav") ?: "") }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Bad)) { Text("Cancelar") }
+            OutlinedButton(onClick = { vm.dialog = Dlg.Direcionar(id, l.s("nrodav")) }) { Icon(Icons.Filled.SwapHoriz, "Direcionar") }
             Button(onClick = { vm.enviar(id) }, enabled = pode, modifier = Modifier.weight(1f)) { Text("Enviar p/ separação", fontWeight = FontWeight.Bold) }
         }
         if (!pode) Meta(
@@ -1083,6 +1090,7 @@ fun Dialogs(vm: AppVM, d: Dlg) {
         }
         is Dlg.Fin -> FinDlg(vm, d)
         is Dlg.Zoom -> ZoomDlg(vm, d)
+        is Dlg.Direcionar -> DirecionarDlg(vm, d)
         Dlg.Config -> ConfigDlg(vm)
     }
 }
@@ -1243,7 +1251,21 @@ fun FinDlg(vm: AppVM, d: Dlg.Fin) {
                 }
             }
             Meta("VOLUMES E ETIQUETA", size = 11)
-            Meta(d.exp?.s("nf")?.let { "NF $it · ${d.exp?.s("nf_tipo") ?: ""}" } ?: "Aguardando nota fiscal no ERP.", if (d.exp?.s("nf") != null) Ink else Bad)
+            Meta(d.exp?.s("nf")?.let { "NF $it · ${if (d.exp?.s("nf_origem") == "manual") "informada manualmente" else d.exp?.s("nf_tipo") ?: ""}" } ?: "Aguardando nota fiscal (o ERP sincroniza a cada 2 horas).", if (d.exp?.s("nf") != null) Ink else Bad)
+            if (d.exp != null && d.exp.s("nf_origem") != "erp") {
+                var nfTxt by remember(d.exp) { mutableStateOf(if (d.exp.s("nf_origem") == "manual") d.exp.s("nf") ?: "" else "") }
+                var nfTipo by remember(d.exp) { mutableStateOf(if (d.exp.s("nf_tipo") == "Cupom") "Cupom" else "NotaFiscal") }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
+                    OutlinedTextField(nfTxt, { nfTxt = it }, label = { Text("Informar NF") }, singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    Button(onClick = { vm.nfManual(f, nfTxt, nfTipo) }, modifier = Modifier.padding(start = 8.dp)) { Text("Salvar") }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = nfTipo == "NotaFiscal", onClick = { nfTipo = "NotaFiscal" }, label = { Text("Nota fiscal") })
+                    FilterChip(selected = nfTipo == "Cupom", onClick = { nfTipo = "Cupom" }, label = { Text("Cupom") })
+                    if (d.exp.s("nf_origem") == "manual") TextButton(onClick = { vm.nfManual(f, null, nfTipo) }) { Text("Remover", color = Bad) }
+                }
+            }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                 IconButton(onClick = { if (n > 1) n-- }) { Icon(Icons.Filled.Remove, "Menos") }
                 Text("$n", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(40.dp), textAlign = TextAlign.Center)
@@ -1336,3 +1358,30 @@ fun ConfigDlg(vm: AppVM) {
     }
 }
 
+
+@Composable
+fun DirecionarDlg(vm: AppVM, d: Dlg.Direcionar) {
+    var busca by remember(d) { mutableStateOf("") }
+    var sel by remember(d) { mutableStateOf<JSONObject?>(null) }
+    FullDlg({ vm.dialog = null }) {
+        Text(if (d.listaId == null) "Passar meus pedidos" else "Direcionar DAV ${d.dav}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Meta(if (d.listaId == null) "Todos os pedidos em aberto sob sua responsabilidade (despacho, separação, conferência e pendências) passam para a pessoa escolhida."
+             else "O pedido e as pendências dele passam a ser de responsabilidade da pessoa escolhida.")
+        OutlinedTextField(busca, { busca = it }, label = { Text("Para quem?") }, singleLine = true, leadingIcon = { Icon(Icons.Filled.Search, null) },
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+        vm.users.filter { it.s("id") != vm.me && (busca.isBlank() || (it.s("nome") ?: "").lowercase().contains(busca.trim().lowercase())) }.forEach { u ->
+            Row(
+                Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(10.dp))
+                    .background(if (sel?.s("id") == u.s("id")) Red.copy(alpha = .08f) else Color.White)
+                    .clickable { sel = u }.padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(selected = sel?.s("id") == u.s("id"), onClick = { sel = u })
+                Text(u.s("nome") ?: "", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Meta(u.s("role") ?: "", size = 12)
+            }
+        }
+        if (vm.users.isEmpty()) Meta("Carregando usuários…")
+        Acoes(onVoltar = { vm.dialog = null }, ok = "Direcionar", okEnabled = sel != null) { sel?.let { vm.direcionar(d, it) } }
+    }
+}

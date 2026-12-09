@@ -35,6 +35,7 @@ sealed class Dlg {
     class DavItens(val titulo: String, val itens: List<JSONObject>?) : Dlg()
     class Fin(val f: JSONObject, val alt: List<JSONObject>?, val its: List<JSONObject>?, val exp: JSONObject?) : Dlg()
     class Zoom(val url: String, val title: String, val sub: String, val voltar: Dlg?) : Dlg()
+    class Direcionar(val listaId: String?, val dav: String?) : Dlg()
     data object Config : Dlg()
 }
 
@@ -67,6 +68,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     var fat by mutableStateOf<Map<String, String?>>(emptyMap())
     var vols by mutableStateOf<Map<String, Int>>(emptyMap())
     var cfg by mutableStateOf(JSONObject())
+    var users by mutableStateOf<List<JSONObject>>(emptyList())
 
     var modo by mutableStateOf(prefs.getString("modo", "unit") ?: "unit")
     var ord by mutableStateOf(prefs.getString("ord", "padrao") ?: "padrao")
@@ -161,6 +163,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             val fi = async { runCatching { Sb.rpc("fn_pick_fila_finalizados").arr().objs() }.getOrNull() }
             val ca = async { runCatching { Sb.rpc("fn_pick_fila_cancelados").arr().objs() }.getOrNull() }
             val cf = async { runCatching { JSONObject(Sb.rpc("fn_pick_config_get")) }.getOrNull() }
+            val us = async { if (users.isEmpty()) runCatching { Sb.rpc("fn_pick_usuarios_despacho").arr().objs() }.getOrNull() else null }
 
             fsep = fs.await()
             p.await()?.let { pool = it }
@@ -171,6 +174,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             pe.await()?.let { pend = it }
             ca.await()?.let { canc = it }
             cf.await()?.let { cfg = it }
+            us.await()?.let { users = it }
             fi.await()?.let { l ->
                 fin = l
                 val ids = l.mapNotNull { it.s("id") }
@@ -401,6 +405,27 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         if (local.isNullOrBlank()) { toast("Escolha o local de armazenamento.", true); return@go }
         val arr = JSONArray(); repeat(n) { arr.put(JSONObject().put("tipo", tipo)) }
         if (act("fn_pick_volumes_salvar", JSONObject().put("p_lista_id", id).put("p_volumes", arr).put("p_local", local), "$n volume(s) salvo(s) · ${localNome(local)}") != null) { loadAll(); abrirFin(f) }
+    }
+
+    fun nomeUser(id: String?): String = users.firstOrNull { it.s("id") == id }?.s("nome") ?: if (id == me) "Você" else "—"
+
+    fun direcionar(d: Dlg.Direcionar, para: JSONObject) = go {
+        val uid = para.s("id") ?: return@go
+        val nome = para.s("nome") ?: ""
+        val r = if (d.listaId == null) act("fn_pick_direcionar_todos", JSONObject().put("p_usuario", uid))
+        else act("fn_pick_direcionar", JSONObject().put("p_lista_id", d.listaId).put("p_usuario", uid), "DAV ${d.dav} direcionado para $nome")
+        if (r != null) {
+            if (d.listaId == null) toast("${r.optInt("qtd")} pedido(s) passados para $nome")
+            dialog = null; loadAll()
+        }
+    }
+
+    fun nfManual(f: JSONObject, nf: String?, tipo: String) = go {
+        val id = f.s("id") ?: return@go
+        val v = nf?.filter { it.isDigit() }
+        if (nf != null && v.isNullOrEmpty()) { toast("Informe o número da NF.", true); return@go }
+        if (act("fn_pick_nf_manual", JSONObject().put("p_lista_id", id).put("p_nf", v ?: JSONObject.NULL).put("p_tipo", tipo),
+                if (v == null) "NF manual removida" else "NF $v associada — etiqueta liberada") != null) { loadAll(); abrirFin(f) }
     }
 
     fun reabrir(id: String, dav: String) {
