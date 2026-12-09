@@ -25,7 +25,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke
 <body>
 
 <style>
-header{position:sticky;top:0;z-index:20;background:var(--nav);color:#fff;padding:10px max(3vw,14px);display:flex;align-items:center;gap:14px}
+header{position:sticky;top:0;z-index:20;background:var(--nav);color:#fff;padding:10px max(2vw,14px);display:flex;align-items:center;gap:14px}
 header .brand{display:flex;align-items:center;gap:12px;flex:1}
 header img{height:40px;width:auto;background:#ffd21a;border-radius:8px;padding:3px 6px}
 header h1{font:700 22px/1 var(--hd);margin:0}
@@ -36,19 +36,19 @@ header small{display:block;font:500 12px Barlow;color:#b9b9d0;margin-top:3px}
 </style>
 <header id="hdr" class="hide">
   <div class="brand"><img src="logo.png" alt="O Mundo das Embalagens"><div><h1>Etiquetas de separação</h1><small id="sub">Pedidos finalizados prontos para etiquetar</small></div></div>
-  <a class="hb" href="../" title="App de separação" style="text-decoration:none"><svg class="i"><use href="#i-box"/></svg><span>Separação</span></a>
   <button class="hb" data-a="refresh" id="rbtn" title="Atualizar"><svg class="i"><use href="#i-ref"/></svg><span>Atualizar</span></button>
   <button class="hb" data-a="config" title="Configurações"><svg class="i"><use href="#i-cfg"/></svg><span id="fmtLbl">Etiqueta</span></button>
   <button class="hb" data-a="sair" title="Sair"><svg class="i"><use href="#i-out"/></svg><span id="uname">—</span></button>
 </header>
 
 <style>
-main{max-width:1280px;margin:0 auto;padding:18px max(3vw,14px) 90px}
+main{max-width:1880px;margin:0 auto;padding:18px max(2vw,14px) 60px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;border-top:4px solid var(--c,var(--line));transition:box-shadow .15s}
 .kpi.on{box-shadow:0 0 0 2px var(--c) inset}
 .kpi b{display:block;font:700 34px/1 var(--hd);color:var(--c)}
 .kpi span{display:block;font:600 14px var(--hd);margin-top:6px}
+@media(min-width:1100px){.kpi{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center;padding:12px 18px}.kpi b{grid-row:span 2;font-size:40px}.kpi span{margin-top:0;font-size:15px}}
 .kpi small{display:block;color:var(--mut);font-size:12.5px}
 @media(max-width:820px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 10px}
@@ -75,6 +75,12 @@ select.sel{height:44px;border:1px solid var(--line);border-radius:10px;backgroun
 <style>
 .tw{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 table{width:100%;border-collapse:collapse}
+thead th{position:sticky;top:60px;z-index:5}
+@media(min-width:1240px){td{white-space:nowrap;padding:9px 12px}td.cli{white-space:normal;min-width:220px;max-width:340px}td.cli .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}tbody tr:hover td{background:#f7f7fb}}
+@media(min-width:1240px) and (max-width:1560px){.loc{display:none}td,th{padding-left:8px;padding-right:8px}td.cli{min-width:150px;max-width:210px}td.cli .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}td .btn{padding:0 10px}td.acao .btn svg{display:none}.dav{font-size:15px}}
+@media(min-width:1240px) and (max-width:1400px){td.cli{min-width:150px;max-width:170px}td.cli .nm{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}td.nf-c{white-space:normal}.vol{padding:4px 7px}.pill{font-size:10.5px;padding:5px 7px}}
+.tw{overflow:visible}
+@media(min-width:761px) and (max-width:1239px){.tw{overflow-x:auto}thead th{position:static}}
 th{font:700 12px var(--hd);text-transform:uppercase;letter-spacing:.04em;color:var(--mut);text-align:left;padding:10px 12px;background:var(--soft);white-space:nowrap}
 td{padding:11px 12px;border-top:1px solid var(--line);vertical-align:middle}
 tr.sel td{background:#d7192008}
@@ -87,13 +93,14 @@ td.n{text-align:right;white-space:nowrap}
 .chk{width:20px;height:20px;accent-color:var(--red)}
 .vol{white-space:nowrap;font:700 15px var(--hd);border:1px dashed var(--line);border-radius:8px;padding:4px 10px;background:var(--card)}
 .vol:hover{border-color:var(--blue);color:var(--blue)}
+.loc-in{display:none}@media(max-width:1560px){.loc-in{display:block}}
 .lk{color:var(--blue);font-weight:600;text-decoration:underline;padding:0}
 .empty{padding:40px;text-align:center;color:var(--mut)}
 @media(max-width:760px){thead{display:none}table,tbody,tr,td{display:block}tr{padding:10px 12px;border-top:1px solid var(--line)}td{border:0;padding:3px 0}td.n{text-align:left}td.c0{float:right}.acts{justify-content:flex-start;margin-top:6px}}
 </style>
   <div class="tw"><table><thead><tr>
     <th style="width:36px"><input type="checkbox" class="chk" id="chkAll" aria-label="Selecionar todos prontos"></th>
-    <th>Pedido</th><th>Cliente / destino</th><th>Nota fiscal</th><th>Volumes / local</th><th>Concluído</th><th>Etiqueta</th><th></th>
+    <th>Pedido</th><th>Cliente</th><th>Destino</th><th>Nota fiscal</th><th>Volumes</th><th class="loc">Local</th><th>Concluído</th><th>Etiqueta</th><th style="text-align:right">Ação</th>
   </tr></thead><tbody id="tb"></tbody></table></div>
   <div class="meta" id="rodape" style="margin-top:10px"></div>
 </main>
@@ -218,18 +225,20 @@ function render() {
     const s = st(r), pode = !!(r.nf && r.volumes), dest = [tc(r.cidade), r.uf].filter(Boolean).join(' - ');
     return `<tr class="${S.sel.has(r.id) ? 'sel' : ''}">
       <td class="c0"><input type="checkbox" class="chk" data-a="tog" data-id="${r.id}" ${S.sel.has(r.id) ? 'checked' : ''} ${pode ? '' : 'disabled'} aria-label="Selecionar DAV ${esc(r.nrodav)}"></td>
-      <td><div class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></div><div class="meta">${r.pedidoweb ? 'Site #' + esc(r.pedidoweb) + ' · ' : ''}${esc(r.canal_venda || '')} · ${brl(r.valortotal)}</div></td>
-      <td><div style="font-weight:600">${esc(r.nome_cliente || '')}</div><div class="meta">${esc(dest || 'Sem cidade no cadastro')}${r.cep ? ' · CEP ' + esc(r.cep) : ''}${r.tipo_entrega ? ' · ' + esc(r.tipo_entrega) : ''}</div></td>
-      <td>${r.nf ? `<div style="font-weight:700">${esc(r.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(r.nf)}</div>${r.nf_origem === 'manual'
+      <td><div class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></div><div class="meta">${r.pedidoweb ? 'Site #' + esc(r.pedidoweb) + ' · ' : ''}${esc(r.canal_venda || '')}</div></td>
+      <td class="cli"><div class="nm" style="font-weight:600" title="${esc(r.nome_cliente || '')}">${esc(r.nome_cliente || '')}</div><div class="meta">${brl(r.valortotal)}${r.vendedor ? ' · ' + esc(r.vendedor) : ''}</div></td>
+      <td class="dst"><div>${esc(dest || '—')}</div><div class="meta">${r.cep ? 'CEP ' + esc(r.cep) : 'Sem CEP'}${r.tipo_entrega ? ' · ' + esc(r.tipo_entrega) : ''}</div></td>
+      <td class="nf-c">${r.nf ? `<div style="font-weight:700">${esc(r.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(r.nf)}</div>${r.nf_origem === 'manual'
           ? `<div class="meta"><span class="pill p-warn" style="padding:3px 6px">manual</span> ${esc((r.nf_manual_por || '').split(' ')[0])} · <button class="lk" data-a="nf" data-id="${r.id}">alterar</button></div>`
           : `<div class="meta">${r.data_fat ? esc(r.data_fat.split('-').reverse().join('/')) : ''}${r.nf_manual && r.nf_manual !== r.nf_erp ? ` · <span style="color:var(--bad)">manual era ${esc(r.nf_manual)}</span>` : ''}</div>`}`
         : `<button class="btn out" style="min-height:34px" data-a="nf" data-id="${r.id}">Informar NF</button><div class="meta">ERP ainda não enviou</div>`}</td>
-      <td><button class="vol" data-a="volumes" data-id="${r.id}" title="Editar volumes">${r.volumes ? r.volumes + ' vol.' : '+ Volumes'}</button>${r.local_armazenagem ? `<div style="margin-top:4px"><span class="pill p-blue">${esc(locNome(r.local_armazenagem))}</span></div>` : ''}${r.peso_total ? `<div class="meta">${Number(r.peso_total).toLocaleString('pt-BR')} kg</div>` : ''}</td>
-      <td class="n"><div>${dt(r.concluido_em)}</div><div class="meta">${esc(r.conferente_nome || '')}</div></td>
+      <td><button class="vol" data-a="volumes" data-id="${r.id}" title="Editar volumes">${r.volumes ? r.volumes + ' vol.' : '+ Volumes'}</button>${r.local_armazenagem ? `<div class="loc-in" style="margin-top:4px"><span class="pill p-blue">${esc(locNome(r.local_armazenagem))}</span></div>` : ''}${r.peso_total ? `<div class="meta">${Number(r.peso_total).toLocaleString('pt-BR')} kg</div>` : ''}</td>
+      <td class="loc">${r.local_armazenagem ? `<span class="pill p-blue">${esc(locNome(r.local_armazenagem))}</span>` : '<button class="lk" data-a="volumes" data-id="' + r.id + '">definir</button>'}</td>
+      <td><div>${dt(r.concluido_em)}</div><div class="meta">${esc(r.conferente_nome || '')}</div></td>
       <td><span class="pill ${ST[s][1]}">${ST[s][0]}</span>${r.etiqueta_emitida_em ? `<div class="meta">${dt(r.etiqueta_emitida_em)}${r.etiqueta_por ? ' · ' + esc(r.etiqueta_por.split(' ')[0]) : ''}</div>` : ''}</td>
-      <td><div class="acts"><button class="btn ${s === 'pronto' ? 'pri' : 'out'}" data-a="imprimir" data-id="${r.id}" ${pode ? '' : 'disabled'}><svg class="i"><use href="#i-print"/></svg>${r.etiqueta_emitida_em ? 'Reimprimir' : 'Imprimir'}</button></div></td>
+      <td class="acao"><div class="acts"><button class="btn ${s === 'pronto' ? 'pri' : 'out'}" data-a="imprimir" data-id="${r.id}" ${pode ? '' : 'disabled'}><svg class="i"><use href="#i-print"/></svg>${r.etiqueta_emitida_em ? 'Reimprimir' : 'Imprimir'}</button></div></td>
     </tr>`;
-  }).join('') : `<tr><td colspan="8" class="empty">${S.loading ? 'Carregando…' : 'Nenhum pedido neste filtro.'}</td></tr>`;
+  }).join('') : `<tr><td colspan="10" class="empty">${S.loading ? 'Carregando…' : 'Nenhum pedido neste filtro.'}</td></tr>`;
   const prontosVis = l.filter(r => r.nf && r.volumes);
   $('chkAll').checked = prontosVis.length > 0 && prontosVis.every(r => S.sel.has(r.id));
   $('chkAll').disabled = !prontosVis.length;
