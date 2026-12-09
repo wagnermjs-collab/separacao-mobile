@@ -262,7 +262,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.9.0 · 2026-12-09';
+const VERSAO = 'v1.10.0 · 2026-12-09';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -285,7 +285,7 @@ const MOTIVO = {
   fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
   itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
   nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.',
-  sem_permissao: 'Você não tem permissão para cancelar este pedido.', somente_admin: 'Somente o administrador pode fazer isso.',
+  sem_permissao: 'Você não tem permissão para cancelar este pedido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
   chave_invalida: 'Configuração inválida.', nao_desassociavel: 'Este pedido não está em separação nem em conferência.',
   volumes_invalidos: 'Informe entre 1 e 200 volumes.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir a etiqueta.', classe_invalida: 'Classificação inválida.'
 };
@@ -632,7 +632,8 @@ function vCanc() {
   return `<div class="ttl">Cancelados</div><div class="sub">${l.length} pedido(s)</div>` + (l.length ? l.map(c => `<div class="card" style="border-left-color:var(--bad)">
     <div class="ctop"><div class="tx"><div class="dav">DAV ${esc(c.nrodav)} <em>· L${esc(c.loja)}</em></div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
     ${c.cancelado_obs ? `<div class="meta" style="margin-top:6px">“${esc(c.cancelado_obs)}”</div>` : ''}
-    <div class="meta" style="margin-top:6px">${esc(c.cancelado_por_nome || '—')} · ${dt(c.cancelado_em)}</div></div>`).join('') : '<div class="empty">Nenhum pedido cancelado.</div>');
+    <div class="meta" style="margin-top:6px">${esc(c.cancelado_por_nome || '—')} · ${dt(c.cancelado_em)}</div>
+    ${S.prof?.role === 'admin' ? `<div class="acts"><button class="btn out grow" data-a="reabrir" data-id="${c.id}" data-dav="${esc(c.nrodav)}">${ic('i-undo')}Voltar para o pool</button></div>` : ''}</div>`).join('') : '<div class="empty">Nenhum pedido cancelado.</div>');
 }
 
 /* ================= ACTIONS ================= */
@@ -843,6 +844,10 @@ const H = {
     if (!isAdmin()) return;
     const novo = S.cfg.conf_permite_mesmo_separador === false;
     if (await act('fn_pick_config_salvar', { p_chave: 'conf_permite_mesmo_separador', p_valor: novo }, novo ? 'Quem separou agora pode conferir' : 'Conferência exige outra pessoa')) { S.cfg.conf_permite_mesmo_separador = novo; H.config(); }
+  },
+  async reabrir(d) {
+    if (!(await ask('Voltar para o pool?', `O DAV ${esc(d.dav)} sai de Cancelados e volta para o <b>pool de pedidos a puxar</b>. O histórico do cancelamento fica arquivado.`, 'Voltar para o pool'))) return;
+    if (await act('fn_pick_reabrir_pool', { p_lista_id: d.id }, `DAV ${d.dav} voltou para o pool`)) loadAll(true);
   },
   async desassociar(d) {
     const sep = d.k === 'sep';
