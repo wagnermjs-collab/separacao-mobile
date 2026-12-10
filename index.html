@@ -300,7 +300,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.15.0 · 2026-12-10';
+const VERSAO = 'v1.15.1 · 2026-12-10';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -323,13 +323,14 @@ const MOTIVO = {
   fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
   itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
   nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.',
-  sem_permissao: 'Você não tem permissão para isso.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
+  sem_permissao: 'Você não tem permissão para isso.', vendedor_nao_separa: 'Vendedores não podem separar pedidos.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
   chave_invalida: 'Configuração inválida.', nao_desassociavel: 'Este pedido não está em separação nem em conferência.',
   volumes_invalidos: 'Informe entre 1 e 200 volumes.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir a etiqueta.', classe_invalida: 'Classificação inválida.'
 };
 const ROLE_TAB = { separador: 'separacao', conferente: 'conferencia', operacional: 'separacao' };
 const SEM_DESPACHO = ['separador', 'conferente', 'operacional'];
 const isAdmin = () => S.prof?.role === 'admin';
+const semSeparar = () => S.prof?.role === 'vendedor';
 const podeDespacho = () => !SEM_DESPACHO.includes(S.prof?.role);
 const tabsVis = () => TABS.filter(t => t.k !== 'despacho' || podeDespacho());
 
@@ -518,7 +519,8 @@ function filaCard(r, kind) {
         ${kind === 'conf' && r.separador_nome ? `<span>Sep.: ${esc(r.separador_nome)}</span>` : ''}
         ${quem ? `<span style="display:inline-flex;align-items:center;gap:3px">${ic('i-user')}${me ? 'Você' : esc(quem)}</span>` : ''}</div>
       <div class="bar"><b style="width:${tot ? Math.round(done / tot * 100) : 0}%"></b></div></div>
-    <div class="acts"><button class="btn pri grow" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-play')}${bloqueado ? 'Ver' : lbl}</button>
+    <div class="acts">${kind === 'sep' && semSeparar() ? `<button class="btn pri grow" disabled title="Vendedores não separam pedidos" style="opacity:.45;cursor:not-allowed">${ic('i-play')}${lbl}</button>`
+      : `<button class="btn pri grow" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-play')}${bloqueado ? 'Ver' : lbl}</button>`}
       ${isAdmin() && emCurso && quem ? `<button class="btn out" data-a="desassociar" data-id="${r.id}" data-dav="${esc(r.nrodav)}" data-k="${kind}" data-q="${esc(quem)}">${ic('i-undo')}Liberar</button>` : ''}
       ${podeDespacho() ? `<button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-canc')}Cancelar</button>` : ''}</div></div>`;
 }
@@ -568,6 +570,7 @@ function vSepDet() {
   const ativo = l.status === 'em_separacao' && mine;
   let h = detHead('sep');
   if (!['aguardando', 'em_separacao'].includes(l.status)) h += `<div class="banner">Este pedido já saiu da separação (${esc(l.status)}).</div>`;
+  else if (!ativo && semSeparar()) h += `<div class="banner">Somente leitura — vendedores não separam pedidos.</div>`;
   else if (!ativo) h += livre || mine ? `<div class="banner">${ic('i-sep')}<div style="flex:1">Assuma o pedido para começar a separar.</div><button class="btn pri" data-a="assumir">Assumir</button></div>`
     : `<div class="banner red"><div style="flex:1">Pedido em separação por outra pessoa. Somente leitura.</div>${isAdmin() ? `<button class="btn out" data-a="desassociar" data-id="${l.id}" data-dav="${esc(l.nrodav)}" data-k="sep">Liberar</button>` : ''}</div>`;
   let its = itemsSorted(S.items);

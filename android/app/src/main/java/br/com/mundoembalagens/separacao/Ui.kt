@@ -65,6 +65,7 @@ import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -426,7 +427,7 @@ fun Despacho(vm: AppVM) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { Titulo("Despacho de pedidos", "${funilF.size} no funil · ${vm.pool.size} no pool") }
-                OutlinedButton(onClick = { vm.dialog = Dlg.Direcionar(null, null) }) { Icon(Icons.Filled.SwapHoriz, null, Modifier.size(18.dp)); Text(" Passar meus") }
+                OutlinedButton(onClick = { vm.abrirPassar() }) { Icon(Icons.Filled.SwapHoriz, null, Modifier.size(18.dp)); Text(" Passar pedidos") }
             }
         }
         item { SecHeader("Pool de pedidos a puxar", poolF.size, aberto) { aberto = !aberto } }
@@ -552,7 +553,8 @@ fun FilaCard(vm: AppVM, r: JSONObject, kind: String) {
             color = Ok, trackColor = Soft
         )
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { vm.openDet(kind, id) }, modifier = Modifier.weight(1f)) {
+            val travado = kind == "sep" && vm.semSeparar
+            Button(onClick = { vm.openDet(kind, id) }, enabled = !travado, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Filled.PlayArrow, null, Modifier.size(18.dp))
                 Text(if (emCurso && quem != null && !meu) "Ver" else if (emCurso) "Continuar" else if (kind == "sep") "Separar" else "Conferir", fontWeight = FontWeight.Bold)
             }
@@ -697,6 +699,7 @@ fun Banner(vm: AppVM, kind: String, l: JSONObject) {
         when {
             st !in listOf("aguardando", "em_separacao") -> box(false, "Este pedido já saiu da separação ($st).", null) {}
             vm.ativoSep -> {}
+            vm.semSeparar -> box(false, "Somente leitura — vendedores não separam pedidos.", null) {}
             livre || meu -> box(false, "Assuma o pedido para começar a separar.", "Assumir") { vm.assumir() }
             else -> box(true, "Pedido em separação por outra pessoa. Somente leitura.", if (vm.isAdmin) "Liberar" else null) { vm.desassociar(l.s("id") ?: "") }
         }
@@ -942,37 +945,127 @@ fun CmpBox(vm: AppVM, o: Cmp, s: Cmp) {
 @Composable
 fun Pendencias(vm: AppVM) {
     val l = vm.pend.filter(vm::match)
+    // Alterações do ERP agrupadas por pedido; demais pendências individuais
+    val grupos = remember(l) {
+        val m = LinkedHashMap<String, MutableList<JSONObject>>()
+        l.forEach { p -> val k = if (p.s("origem") == "reconciliacao") "r:" + p.s("lista_id") else p.s("id") ?: ""; m.getOrPut(k) { mutableListOf() }.add(p) }
+        m.entries.map { it.key to it.value.toList() }
+    }
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Busca(vm) }
-        item { Titulo("Pendências", "Substituições propostas pelo separador aguardando decisão") }
-        if (l.isEmpty()) item { Vazio("Nenhuma pendência em aberto.") }
-        items(l, key = { it.s("id") ?: "" }) { p ->
-            val id = p.s("id") ?: ""
-            var m by remember(id) { mutableStateOf("") }
-            CardBar(Warn) {
-                Row {
-                    Column(Modifier.weight(1f)) {
-                        DavTitle(p.s("nrodav"), p.s("loja"))
-                        Meta("${p.s("nome_cliente") ?: ""} · por ${p.s("criada_por_nome") ?: "—"} em ${dt(p.s("criada_em"))}", size = 12)
+        item { Titulo("Pendências", "Substituições, faltas da separação e DAVs alterados no ERP — tudo passa por aqui antes da conferência") }
+        if (grupos.isEmpty()) item { Vazio("Nenhuma pendência em aberto.") }
+        items(grupos, key = { it.first }) { (_, g) ->
+            val p = g[0]
+            when {
+                p.s("origem") == "reconciliacao" -> PendErp(vm, g)
+                p.s("tipo") == "falta" -> PendFalta(vm, p)
+                else -> PendSub(vm, p)
+            }
+        }
+    }
+}
+
+@Composable
+fun PendTopo(p: JSONObject, rotulo: String, fg: Color) {
+    Pill(rotulo, fg, fg.copy(alpha = .13f))
+    Row(Modifier.padding(top = 6.dp)) {
+        Column(Modifier.weight(1f)) {
+            DavTitle(p.s("nrodav"), p.s("loja"))
+            Meta("${p.s("nome_cliente") ?: ""}${p.s("criada_por_nome")?.let { " · por $it" } ?: ""} em ${dt(p.s("criada_em"))}", size = 12)
+        }
+        PrazoText(p.s("prazo_limite"))
+    }
+}
+
+@Composable
+fun PendSub(vm: AppVM, p: JSONObject) {
+    val id = p.s("id") ?: ""
+    var m by remember(id) { mutableStateOf("") }
+    CardBar(Warn) {
+        PendTopo(p, "Substituição proposta", Warn)
+        CmpBox(
+            vm,
+            Cmp(p.s("original_desc"), p.s("original_cod"), p.s("original_img"), p.d("original_qtd"), p.s("original_unidade"), p.d("original_preco")),
+            Cmp(p.s("sub_desc"), p.s("sub_cod"), p.s("sub_img"), p.d("sub_qtd"), p.s("sub_unidade"), p.d("sub_preco"), p.d("sub_estoque"))
+        )
+        p.s("obs")?.let { Meta("Obs. do separador: $it", size = 13) }
+        OutlinedTextField(m, { m = it }, label = { Text("Mensagem (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = {
+                vm.dialog = Dlg.Confirm("Rejeitar substituição?", "O item original fica como em falta.", "Rejeitar", true) { vm.pendRes(id, false, m) }
+            }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Bad), modifier = Modifier.weight(1f)) { Text("Rejeitar") }
+            Button(onClick = { vm.pendRes(id, true, m) }, colors = ButtonDefaults.buttonColors(containerColor = Ok), modifier = Modifier.weight(1f)) {
+                Icon(Icons.Filled.Check, null, Modifier.size(18.dp)); Text("Aprovar", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+fun PendFalta(vm: AppVM, p: JSONObject) {
+    val id = p.s("id") ?: ""
+    var m by remember(id) { mutableStateOf("") }
+    val det = p.optJSONObject("detalhe") ?: JSONObject()
+    val ped = p.d("original_qtd") ?: det.d("qtd_pedida") ?: 0.0
+    val sep = p.d("qtd_separada") ?: det.d("qtd_separada") ?: 0.0
+    val preco = p.d("original_preco")
+    CardBar(Bad) {
+        PendTopo(p, "Divergência na separação", Bad)
+        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.Top) {
+            Foto(vm, p.s("original_img"), p.s("original_desc") ?: "", "Cód ${p.s("original_cod") ?: ""}")
+            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                Text(p.s("original_desc") ?: "", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Meta("Cód ${p.s("original_cod") ?: "—"}", size = 12)
+                Text("Pedido ${qf(ped)} ${p.s("original_unidade") ?: ""} · Separado ${qf(sep)} · ${if (sep > 0) "parcial" else "em falta"}", fontSize = 14.sp, color = Bad)
+                preco?.let { Meta("Impacto: −${brl((ped - sep).coerceAtLeast(0.0) * it)}", size = 12) }
+            }
+        }
+        OutlinedTextField(m, { m = it }, label = { Text("Mensagem (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = {
+                vm.dialog = Dlg.Confirm("Devolver para a separação?", "O item volta para o separador procurar de novo. O pedido sai da fila de conferência até ser separado.", "Devolver", false) { vm.faltaRes(id, "devolver", m) }
+            }, modifier = Modifier.weight(1f)) { Text("Devolver") }
+            Button(onClick = { vm.faltaRes(id, "aceitar", m) }, colors = ButtonDefaults.buttonColors(containerColor = Ok), modifier = Modifier.weight(1f)) {
+                Icon(Icons.Filled.Check, null, Modifier.size(18.dp)); Text(if (sep > 0) "Aceitar parcial" else "Aceitar falta", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+fun PendErp(vm: AppVM, g: List<JSONObject>) {
+    val p = g[0]
+    val lid = p.s("lista_id") ?: ""
+    val dav = p.s("nrodav") ?: ""
+    val canc = g.any { it.optJSONObject("detalhe")?.optBoolean("cancelado_erp") == true }
+    CardBar(Blue) {
+        PendTopo(p, "DAV alterado no ERP · ${statusNome(p.s("lista_status"))}", Blue)
+        if (canc) Meta("O DAV foi cancelado no ERP. Cancele o pedido aqui ou ignore se foi engano.", Bad, 14)
+        else {
+            Meta("O cliente pediu mudanças no DAV. Confira e envie a atualização para a separação" +
+                if (p.s("lista_status") in listOf("separado", "em_conferencia", "concluido")) " (o pedido volta para a separação)." else ".", size = 13)
+            g.forEach { x ->
+                val d = x.optJSONObject("detalhe") ?: JSONObject()
+                val (rot, c) = when (x.s("tipo")) { "erp_add" -> "+ incluído" to Ok; "erp_remove" -> "− removido" to Bad; else -> "quantidade" to Warn }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Pill(rot, c, c.copy(alpha = .13f))
+                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                        Text(d.s("descricao") ?: "", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Meta("Cód ${d.s("cod") ?: ""}", size = 11)
                     }
-                    PrazoText(p.s("prazo_limite"))
-                }
-                CmpBox(
-                    vm,
-                    Cmp(p.s("original_desc"), p.s("original_cod"), p.s("original_img"), p.d("original_qtd"), p.s("original_unidade"), p.d("original_preco")),
-                    Cmp(p.s("sub_desc"), p.s("sub_cod"), p.s("sub_img"), p.d("sub_qtd"), p.s("sub_unidade"), p.d("sub_preco"), p.d("sub_estoque"))
-                )
-                p.s("obs")?.let { Meta("Obs. do separador: $it", size = 13) }
-                OutlinedTextField(m, { m = it }, label = { Text("Mensagem (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-                Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
-                        vm.dialog = Dlg.Confirm("Rejeitar substituição?", "O item original fica como em falta.", "Rejeitar", true) { vm.pendRes(id, false, m) }
-                    }, colors = ButtonDefaults.outlinedButtonColors(contentColor = Bad), modifier = Modifier.weight(1f)) { Text("Rejeitar") }
-                    Button(onClick = { vm.pendRes(id, true, m) }, colors = ButtonDefaults.buttonColors(containerColor = Ok), modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.Check, null, Modifier.size(18.dp)); Text("Aprovar", fontWeight = FontWeight.Bold)
-                    }
+                    Text(when (x.s("tipo")) { "erp_qtd" -> "${qf(d.d("de"))} → ${qf(d.d("para"))}"; else -> "${qf(d.d("qtd"))} ${d.s("unidade") ?: ""}" }, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
+        }
+        Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = {
+                vm.dialog = Dlg.Confirm("Ignorar a alteração?", "O pedido continua como está. Uma nova mudança no DAV $dav gera outra pendência.", "Ignorar", true) { vm.erpIgnorar(lid) }
+            }) { Text("Ignorar") }
+            if (canc) Button(onClick = { vm.dialog = Dlg.Cancelar(lid, dav) }, colors = ButtonDefaults.buttonColors(containerColor = Bad), modifier = Modifier.weight(1f)) { Text("Cancelar pedido") }
+            else Button(onClick = {
+                vm.dialog = Dlg.Confirm("Enviar atualização para separação?", "As mudanças do DAV $dav serão aplicadas. Itens novos ou com quantidade alterada voltam para o separador.", "Enviar", false) { vm.erpAplicar(lid) }
+            }, modifier = Modifier.weight(1f)) { Text("Enviar para separação", fontWeight = FontWeight.Bold) }
         }
     }
 }
@@ -1365,8 +1458,31 @@ fun DirecionarDlg(vm: AppVM, d: Dlg.Direcionar) {
     var sel by remember(d) { mutableStateOf<JSONObject?>(null) }
     FullDlg({ vm.dialog = null }) {
         Text(if (d.listaId == null) "Passar meus pedidos" else "Direcionar DAV ${d.dav}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Meta(if (d.listaId == null) "Todos os pedidos em aberto sob sua responsabilidade (despacho, separação, conferência e pendências) passam para a pessoa escolhida."
+        var marc by remember(d) { mutableStateOf(d.ped.mapNotNull { it.s("id") }.toSet()) }
+        Meta(if (d.listaId == null) "Marque os pedidos que vão passar para outra pessoa (despacho, separação, conferência e pendências)."
              else "O pedido e as pendências dele passam a ser de responsabilidade da pessoa escolhida.")
+        if (d.listaId == null) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("${marc.size} de ${d.ped.size} selecionado(s)", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                TextButton(onClick = { marc = if (marc.size == d.ped.size) emptySet() else d.ped.mapNotNull { it.s("id") }.toSet() }) { Text("Marcar / desmarcar todos") }
+            }
+            d.ped.forEach { p ->
+                val pid = p.s("id") ?: ""
+                val on = pid in marc
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(10.dp))
+                        .background(if (on) Red.copy(alpha = .08f) else Soft)
+                        .clickable { marc = if (on) marc - pid else marc + pid }.padding(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = on, onCheckedChange = { marc = if (on) marc - pid else marc + pid })
+                    Column(Modifier.weight(1f)) {
+                        Text("DAV ${p.s("nrodav")} · L${p.s("loja")} · ${statusNome(p.s("status"))}", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Meta("${p.s("nome_cliente") ?: ""} · ${brl(p.d("valortotal"))}" + if (p.optInt("pendencias") > 0) " · ${p.optInt("pendencias")} pendência(s)" else "", size = 12)
+                    }
+                }
+            }
+        }
         OutlinedTextField(busca, { busca = it }, label = { Text("Para quem?") }, singleLine = true, leadingIcon = { Icon(Icons.Filled.Search, null) },
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
         vm.users.filter { it.s("id") != vm.me && (busca.isBlank() || (it.s("nome") ?: "").lowercase().contains(busca.trim().lowercase())) }.forEach { u ->
@@ -1382,6 +1498,6 @@ fun DirecionarDlg(vm: AppVM, d: Dlg.Direcionar) {
             }
         }
         if (vm.users.isEmpty()) Meta("Carregando usuários…")
-        Acoes(onVoltar = { vm.dialog = null }, ok = "Direcionar", okEnabled = sel != null) { sel?.let { vm.direcionar(d, it) } }
+        Acoes(onVoltar = { vm.dialog = null }, ok = "Direcionar", okEnabled = sel != null && (d.listaId != null || marc.isNotEmpty())) { sel?.let { vm.direcionar(d, it, marc) } }
     }
 }

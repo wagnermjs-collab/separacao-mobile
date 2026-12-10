@@ -84,5 +84,14 @@ val MOTIVO = mapOf(
     "somente_admin" to "Somente o administrador pode fazer isso.",
     "nao_desassociavel" to "Este pedido não está em separação nem em conferência.",
     "volumes_invalidos" to "Informe entre 1 e 200 volumes.",
-    "classe_invalida" to "Classificação inválida."
+    "classe_invalida" to "Classificação inválida.",
+    "vendedor_nao_separa" to "Vendedores não podem separar pedidos.",
+    "acao_invalida" to "Ação inválida.",
+    "sem_alteracao" to "Não há alterações pendentes neste pedido.",
+    "nenhum_pedido" to "Marque ao menos um pedido."
 )
+
+fun statusNome(s: String?): String = when (s) {
+    "em_despacho" -> "no despacho"; "aguardando" -> "aguardando separação"; "em_separacao" -> "em separação"
+    "separado" -> "separado"; "em_conferencia" -> "em conferência"; "concluido" -> "finalizado"; else -> s ?: ""
+}

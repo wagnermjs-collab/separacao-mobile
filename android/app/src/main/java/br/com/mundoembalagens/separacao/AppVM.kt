@@ -35,7 +35,7 @@ sealed class Dlg {
     class DavItens(val titulo: String, val itens: List<JSONObject>?) : Dlg()
     class Fin(val f: JSONObject, val alt: List<JSONObject>?, val its: List<JSONObject>?, val exp: JSONObject?) : Dlg()
     class Zoom(val url: String, val title: String, val sub: String, val voltar: Dlg?) : Dlg()
-    class Direcionar(val listaId: String?, val dav: String?) : Dlg()
+    class Direcionar(val listaId: String?, val dav: String?, val ped: List<JSONObject> = emptyList()) : Dlg()
     data object Config : Dlg()
 }
 
@@ -48,6 +48,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     val role: String get() = prof?.s("role") ?: ""
     val isAdmin: Boolean get() = role == "admin"
     val podeDespacho: Boolean get() = role !in listOf("separador", "conferente", "operacional")
+    val semSeparar: Boolean get() = role == "vendedor"
     val me: String get() = Sb.userId ?: ""
 
     var tab by mutableStateOf("separacao")
@@ -143,9 +144,14 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     // ---------------- Dados ----------------
     fun refresh() = go { loadAll() }
 
+    private var ultRecon = 0L
     suspend fun loadAll() = coroutineScope {
         loading = true
         try {
+            if (System.currentTimeMillis() - ultRecon > 5 * 60_000) {
+                ultRecon = System.currentTimeMillis()
+                runCatching { Sb.rpc("fn_pick_reconciliar_erp") }
+            }
             val p = async { runCatching { Sb.rpc("fn_pick_pool").arr().objs() }.getOrNull() }
             val fu = async {
                 runCatching {
@@ -321,10 +327,18 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     }
 
     fun concluirSep() {
-        dialog = Dlg.Confirm("Concluir separação?", "O pedido vai para a fila de conferência.", "Concluir", false) {
+        val div = items.count { it.s("status_sep") in listOf("em_falta", "parcial") && !it.b("aguardando_sub") }
+        dialog = Dlg.Confirm("Concluir separação?",
+            if (div > 0) "Há $div item(ns) em falta ou parcial. O pedido vai para Pendências, onde vendas valida antes da conferência." else "O pedido vai para a fila de conferência.",
+            "Concluir", false) {
             go {
                 val id = det?.second ?: return@go
-                if (act("fn_pick_concluir_separacao", JSONObject().put("p_lista_id", id), "Separação concluída") != null) { buzz(80); det = null; loadAll() }
+                val r = act("fn_pick_concluir_separacao", JSONObject().put("p_lista_id", id))
+                if (r != null) {
+                    val n = r.optInt("divergencias")
+                    toast(if (n > 0) "Separação concluída · $n divergência(s) enviada(s) para Pendências" else "Separação concluída")
+                    buzz(80); det = null; loadAll()
+                }
             }
         }
     }
@@ -388,6 +402,25 @@ class AppVM(app: Application) : AndroidViewModel(app) {
                 if (aprovar) "Substituição aprovada" else "Substituição rejeitada") != null) loadAll()
     }
 
+    fun faltaRes(id: String, acao: String, msg: String) = go {
+        if (act("fn_pick_resolver_falta", JSONObject().put("p_pendencia_id", id).put("p_acao", acao).put("p_msg", msg.ifBlank { JSONObject.NULL }),
+                if (acao == "devolver") "Item devolvido para a separação" else "Falta aceita") != null) loadAll()
+    }
+
+    fun erpAplicar(listaId: String) = go {
+        val r = act("fn_pick_aplicar_erp", JSONObject().put("p_lista_id", listaId))
+        if (r != null) { toast("${r.optInt("alteracoes")} alteração(ões) enviadas para a separação"); loadAll() }
+    }
+
+    fun erpIgnorar(listaId: String) = go {
+        if (act("fn_pick_ignorar_erp", JSONObject().put("p_lista_id", listaId), "Alteração ignorada") != null) loadAll()
+    }
+
+    fun abrirPassar() = go {
+        val l = Sb.rpc("fn_pick_meus_pedidos").arr().objs()
+        if (l.isEmpty()) toast("Você não tem pedidos em aberto para passar.") else dialog = Dlg.Direcionar(null, null, l)
+    }
+
     fun abrirFin(f: JSONObject) = go {
         val id = f.s("id") ?: return@go
         dialog = Dlg.Fin(f, null, null, null)
@@ -409,10 +442,11 @@ class AppVM(app: Application) : AndroidViewModel(app) {
 
     fun nomeUser(id: String?): String = users.firstOrNull { it.s("id") == id }?.s("nome") ?: if (id == me) "Você" else "—"
 
-    fun direcionar(d: Dlg.Direcionar, para: JSONObject) = go {
+    fun direcionar(d: Dlg.Direcionar, para: JSONObject, ids: Set<String> = emptySet()) = go {
         val uid = para.s("id") ?: return@go
         val nome = para.s("nome") ?: ""
-        val r = if (d.listaId == null) act("fn_pick_direcionar_todos", JSONObject().put("p_usuario", uid))
+        if (d.listaId == null && ids.isEmpty()) { toast("Marque ao menos um pedido.", true); return@go }
+        val r = if (d.listaId == null) act("fn_pick_direcionar_lote", JSONObject().put("p_ids", JSONArray(ids.toList())).put("p_usuario", uid))
         else act("fn_pick_direcionar", JSONObject().put("p_lista_id", d.listaId).put("p_usuario", uid), "DAV ${d.dav} direcionado para $nome")
         if (r != null) {
             if (d.listaId == null) toast("${r.optInt("qtd")} pedido(s) passados para $nome")
