@@ -243,6 +243,8 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
@@ -300,7 +302,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.16.0 · 2026-12-10';
+const VERSAO = 'v1.17.0 · 2026-12-10';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -323,7 +325,7 @@ const MOTIVO = {
   fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
   itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
   nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.', faturado_somente_admin: 'Pedido já faturado: só o administrador pode cancelar.', em_carga: 'O pedido já está em uma carga carregada ou em rota. Retire-o da carga antes de cancelar.',
-  sem_permissao: 'Você não tem permissão para isso.', vendedor_nao_separa: 'Vendedores não podem separar pedidos.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
+  sem_permissao: 'Você não tem permissão para isso.', rascunho_sem_dav: 'Rascunho sem DAV: vincule o DAV do ERP antes de faturar, informar NF ou emitir etiqueta.', sem_cliente: 'Informe o cliente.', sem_itens: 'Inclua ao menos um item.', itens_invalidos: 'Há item sem código ou com quantidade inválida.', loja_invalida: 'Escolha a loja.', rascunho_existente: 'Já existe um rascunho com esse número nesta loja.', ja_vinculado: 'Este rascunho já está vinculado a um DAV.', dav_invalido: 'Número de DAV inválido.', dav_ja_usado: 'Esse DAV já está em outro pedido da separação.', dav_nao_encontrado: 'DAV não encontrado no ERP desta loja (o ERP atualiza a cada 2 horas).', vendedor_nao_separa: 'Vendedores não podem separar pedidos.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
   chave_invalida: 'Configuração inválida.', nao_desassociavel: 'Este pedido não está em separação nem em conferência.',
   volumes_invalidos: 'Informe entre 1 e 200 volumes.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir a etiqueta.', classe_invalida: 'Classificação inválida.'
 };
@@ -336,6 +338,7 @@ const tabsVis = () => TABS.filter(t => t.k !== 'despacho' || podeDespacho());
 
 /* ================= STATE ================= */
 const S = {
+  rascLoja: (() => { try { return localStorage.getItem('sep-rasc-loja') || '90'; } catch (e) { return '90'; } })(),
   user: null, prof: null, tab: 'despacho', det: null,
   pool: [], funil: [], etapas: [], classes: [], fsep: [], fconf: [], pend: [], fin: [], canc: [], fat: {},
   lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, loc: {}, users: [], etqFmt: 'termica', etqW: 60, etqH: 80, etqDx: 2, etqDy: 0,
@@ -462,10 +465,11 @@ function vDespacho() {
   const pool = poolFiltered(), shown = pool.slice(0, S.poolLim);
   const funil = S.funil.filter(match);
   let h = `<div class="ttl">Despacho de pedidos</div><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="sub" style="margin:0">${funil.length} no funil · ${S.pool.length} no pool${S.cfg.pool_data_inicio ? ' · DAVs desde ' + esc(String(S.cfg.pool_data_inicio).split('-').reverse().join('/')) : ''}</div></div>
+    <button class="btn pri" data-a="rascNovo">${ic('i-plus')}Novo rascunho</button>
     <button class="btn out" data-a="direcionar" data-todos="1">${ic('i-swap')}Passar pedidos</button></div><div style="height:12px"></div>`;
   h += `<div class="sec ${S.poolOpen ? '' : 'closed'}"><button class="sech" data-a="togglePool">${ic('i-box')}Pool de pedidos a puxar <span class="cnt">${pool.length}</span>${ic('i-down', 'ch')}</button><div class="secb">`;
   h += shown.length ? shown.map(r => `<div class="row"><div class="tx" data-a="davItens" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">
-      <div class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></div>
+      <div class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em></div>
       <div class="meta">${esc(r.nome_cliente)} · ${dEm(r.dataemissao, r.horaemissao)} · ${r.itens} ${r.itens == 1 ? 'item' : 'itens'} · ${brl(r.valortotal)}</div>
       <div style="margin-top:5px"><span class="pill">${esc(r.vendedor || '—')}</span></div></div>
       <button class="btn pri" data-a="puxar" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">${ic('i-plus')}Puxar</button></div>`).join('')
@@ -485,13 +489,14 @@ function cardFunil(l) {
   const c = classe(l.classificacao_id), et = S.etapas.find(e => e.id === l.funil_etapa_id);
   const pode = et?.dispara_separacao && c;
   return `<div class="card" style="border-left-color:${esc(c?.cor || 'var(--line)')}">
-    <div class="ctop"><div class="tx" data-a="davItens" data-l="${esc(l.loja)}" data-d="${esc(l.nrodav)}"><div class="dav">DAV ${esc(l.nrodav)} <em>· L${esc(l.loja)}</em></div>
-    <div class="meta">${esc(l.nome_cliente)} · ${brl(l.valortotal)} · ${esc(l.canal_venda || '')}</div></div>${prazo(l.prazo_limite)}</div>
+    <div class="ctop"><div class="tx" data-a="davItens" data-l="${esc(l.loja)}" data-d="${esc(l.nrodav)}"><div class="dav">${davTxt(l.nrodav)} <em>· L${esc(l.loja)}</em></div>
+    <div class="meta">${esc(l.nome_cliente)} · ${brl(l.valortotal)} · ${esc(l.canal_venda || '')}</div>${isRasc(l.nrodav) ? '<div style="margin-top:4px">' + tagRasc(l.nrodav) + '</div>' : ''}</div>${prazo(l.prazo_limite)}</div>
     <div class="lbl">Classificação</div>
     <div class="chips">${S.classes.map(k => `<button class="chip ${k.id === l.classificacao_id ? 'on' : ''}" style="color:${esc(k.cor)}" data-a="classe" data-id="${l.id}" data-c="${k.id}"><span class="dot" style="background:${esc(k.cor)}"></span><span style="color:var(--ink)">${esc(k.nome)}</span></button>`).join('')}</div>
     <div class="lbl">Etapa</div>
     <div class="chips">${S.etapas.map(e => `<button class="chip ${e.id === l.funil_etapa_id ? 'on' : ''}" style="color:var(--red)" data-a="etapa" data-id="${l.id}" data-e="${e.id}"><span style="color:var(--ink)">${esc(e.nome)}</span></button>`).join('')}</div>
     <div class="meta" style="margin-top:8px">Responsável: <b>${esc(nomeUser(l.despachado_por))}</b></div>
+    ${isRasc(l.nrodav) ? `<div class="acts"><button class="btn out grow" data-a="rascEditar" data-id="${l.id}">${ic('i-edit')}Editar itens</button>${btnVinc(l.id, l.nrodav).replace('class="btn out"', 'class="btn out grow"')}</div>` : ''}
     <div class="acts"><button class="btn bad" data-a="cancelar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">Cancelar</button>
     <button class="btn out" data-a="direcionar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">${ic('i-swap')}Direcionar</button>
     <button class="btn pri grow" data-a="enviar" data-id="${l.id}" ${pode ? '' : 'disabled'}>${ic('i-send')}Enviar p/ separação</button></div>
@@ -511,9 +516,9 @@ function filaCard(r, kind) {
   const bloqueado = emCurso && quem && !me;
   return `<div class="card" style="border-left-color:${esc(r.classe_cor || 'var(--line)')}">
     <div class="tx" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}" style="cursor:pointer">
-      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></span>
+      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em></span>
         ${r.classe_nome ? `<span class="pill" style="text-transform:none;color:${esc(r.classe_cor)};background:color-mix(in srgb,${esc(r.classe_cor)} 16%,transparent)">${esc(r.classe_nome)}</span>` : ''}${st}
-        ${Number(r.retorno_itens) ? `<span class="pill bad" style="text-transform:none">${r.retorno_itens} retorno</span>` : ''}</div>
+        ${Number(r.retorno_itens) ? `<span class="pill bad" style="text-transform:none">${r.retorno_itens} retorno</span>` : ''}${tagRasc(r.nrodav)}</div>
       <div class="meta" style="margin-top:4px">${esc(r.nome_cliente)} · ${esc(r.canal_venda || '')} · ${brl(r.valortotal)}</div>
       <div class="meta" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center">${prazoDt(r.prazo_limite)}<span>${done}/${tot} itens</span>
         ${kind === 'conf' && r.separador_nome ? `<span>Sep.: ${esc(r.separador_nome)}</span>` : ''}
@@ -522,6 +527,7 @@ function filaCard(r, kind) {
     <div class="acts">${kind === 'sep' && semSeparar() ? `<button class="btn pri grow" disabled title="Vendedores não separam pedidos" style="opacity:.45;cursor:not-allowed">${ic('i-play')}${lbl}</button>`
       : `<button class="btn pri grow" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-play')}${bloqueado ? 'Ver' : lbl}</button>`}
       ${isAdmin() && emCurso && quem ? `<button class="btn out" data-a="desassociar" data-id="${r.id}" data-dav="${esc(r.nrodav)}" data-k="${kind}" data-q="${esc(quem)}">${ic('i-undo')}Liberar</button>` : ''}
+      ${btnVinc(r.id, r.nrodav)}
       ${podeDespacho() ? `<button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-canc')}Cancelar</button>` : ''}</div></div>`;
 }
 function vSep() {
@@ -553,7 +559,7 @@ function detHead(kind) {
   const l = S.lista || {}, tot = S.items.length;
   const done = kind === 'sep' ? S.items.filter(i => i.status_sep !== 'pendente').length : S.items.filter(i => i.status_conf === 'conferido' || i.status_sep === 'em_falta').length;
   return `<div class="dhd"><button class="back" data-a="back">${ic('i-left')}Voltar</button>
-    <div class="ctop" style="margin-top:2px"><div class="tx"><div class="dav">DAV ${esc(l.nrodav || '')} <em>· L${esc(l.loja || '')}</em></div><div class="meta">${esc(l.nome_cliente || '')} · ${brl(l.valortotal)}</div></div>${prazo(l.prazo_limite)}</div>
+    <div class="ctop" style="margin-top:2px"><div class="tx"><div class="dav">${davTxt(l.nrodav || '')} <em>· L${esc(l.loja || '')}</em></div><div class="meta">${esc(l.nome_cliente || '')} · ${brl(l.valortotal)}</div></div>${prazo(l.prazo_limite)}</div>
     <div class="bar"><b style="width:${tot ? Math.round(done / tot * 100) : 0}%"></b></div>
     <div class="scan"><div class="srch">${ic('i-search')}<input id="scanIn" inputmode="numeric" placeholder="Bipe ou digite o EAN / código" autocomplete="off" enterkeyhint="go"></div>
       <button class="btn pri" data-a="scanCam" aria-label="Ler com a câmera" style="width:48px;padding:0">${ic('i-cam')}</button></div>
@@ -647,7 +653,7 @@ function vPend() {
   l.forEach(p => { const k = p.origem === 'reconciliacao' ? 'r:' + p.lista_id : p.id; if (!grupos[k]) { grupos[k] = []; ordem.push(k); } grupos[k].push(p); });
   const cards = ordem.map(k => {
     const g = grupos[k], p = g[0];
-    const topo = `<div class="ctop"><div class="tx"><div class="dav">DAV ${esc(p.nrodav)} <em>· L${esc(p.loja)}</em></div><div class="meta">${esc(p.nome_cliente)}${p.criada_por_nome ? ' · por ' + esc(p.criada_por_nome) : ''} em ${dt(p.criada_em)}</div></div>${prazo(p.prazo_limite)}</div>`;
+    const topo = `<div class="ctop"><div class="tx"><div class="dav">${davTxt(p.nrodav)} <em>· L${esc(p.loja)}</em></div><div class="meta">${esc(p.nome_cliente)}${p.criada_por_nome ? ' · por ' + esc(p.criada_por_nome) : ''} em ${dt(p.criada_em)}</div></div>${prazo(p.prazo_limite)}</div>`;
     if (p.origem === 'reconciliacao') {
       const canc = g.some(x => x.detalhe?.cancelado_erp);
       const linhas = g.filter(x => !x.detalhe?.cancelado_erp).map(x => {
@@ -684,6 +690,10 @@ function vPend() {
   return `<div class="ttl">Pendências</div><div class="sub">Substituições, faltas da separação e DAVs alterados no ERP — tudo passa por aqui antes da conferência</div>` + (cards.length ? '<div class="grid">' + cards.join('') + '</div>' : '<div class="empty">Nenhuma pendência em aberto.</div>');
 }
 const btnTransf = (id, dav) => podeDespacho() ? `<button class="btn out" style="margin-left:auto;padding:4px 10px;min-height:0;height:auto;font-size:12px" data-a="direcionar" data-id="${id}" data-dav="${esc(dav)}">${ic('i-swap')}Transferir</button>` : '';
+const isRasc = v => /^R/.test(String(v ?? ''));
+const davTxt = v => { v = String(v ?? ''); return isRasc(v) ? 'Rascunho #' + esc(v.slice(1)) : 'DAV ' + esc(v); };
+const tagRasc = v => isRasc(v) ? '<span class="pill" style="text-transform:none;background:#7c3aed1f;color:#7c3aed">rascunho · sem DAV</span>' : '';
+const btnVinc = (id, v) => isRasc(v) && podeDespacho() ? `<button class="btn out" style="color:#7c3aed;border-color:#7c3aed55" data-a="vincular" data-id="${id}" data-dav="${esc(v)}">${ic('i-link')}Vincular DAV</button>` : '';
 const statusNome = s => ({ em_despacho: 'no despacho', aguardando: 'aguardando separação', em_separacao: 'em separação', separado: 'separado', em_conferencia: 'em conferência', concluido: 'finalizado' }[s] || s || '');
 function cmpBox(o, s) {
   const to = Number(o.qtd || 0) * Number(o.preco || 0), ts = s.preco != null ? Number(s.qtd || 0) * Number(s.preco) : null;
@@ -703,9 +713,9 @@ function vFin() {
     const alt = Number(f.n_alteracoes), area = S.loc[f.id];
     return `<div class="card fin" style="border-left-color:${fat ? 'var(--ok)' : alt ? 'var(--warn)' : 'var(--blue)'}">
     <div class="tx" data-a="openFin" data-id="${f.id}" style="cursor:pointer">
-      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">DAV ${esc(f.nrodav)} <em>· L${esc(f.loja)}</em></span>
+      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(f.nrodav)} <em>· L${esc(f.loja)}</em></span>
         ${alt ? `<span class="pill warn" style="text-transform:none">${alt} alteração(ões) · ${Number(f.valor_delta) > 0 ? '+' : ''}${brl(f.valor_delta)}</span>` : '<span class="pill ok" style="text-transform:none">sem alterações</span>'}
-        ${fat ? '<span class="pill ok" style="text-transform:none">faturado</span>' : ''}</div>
+        ${fat ? '<span class="pill ok" style="text-transform:none">faturado</span>' : ''}${isRasc(f.nrodav) ? '<span class="pill" style="text-transform:none;background:#7c3aed1f;color:#7c3aed">aguardando DAV</span>' : ''}</div>
       <div class="meta" style="margin-top:3px">${esc(f.nome_cliente)} · ${esc(f.canal_venda || '')} · ${brl(f.valortotal)}</div>
       <div class="meta fmeta" style="margin-top:3px"><span>${ic('i-clock')}concluído ${dt(f.concluido_em)}</span><span>${ic('i-user')}conf. ${esc(f.conferente_nome || '—')}</span>${S.resp?.[f.id] ? `<span>Responsável: ${esc(nomeUser(S.resp[f.id]))}</span>` : ''}
         <span class="${area ? 'area' : 'area vazia'}">${ic('i-pin')}${area ? 'Área de separação: <b>' + esc(locNome(area)) + '</b>' : 'Área não definida'}</span>
@@ -713,7 +723,8 @@ function vFin() {
     </div>
     <div class="acts"><button class="btn out" data-a="openFin" data-id="${f.id}">Detalhes</button>
       <button class="btn out" data-a="expedicao" data-id="${f.id}">${ic('i-box')}Volumes e etiqueta</button>
-      ${fat ? '' : `<button class="btn ok" data-a="faturarConf" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-check')}Faturado</button>`}
+      ${btnVinc(f.id, f.nrodav)}
+      ${fat || isRasc(f.nrodav) ? '' : `<button class="btn ok" data-a="faturarConf" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-check')}Faturado</button>`}
       ${podeDespacho() && !fat ? `<button class="btn out" data-a="direcionar" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-swap')}Transferir</button>` : ''}
       ${podeDespacho() && (!fat || isAdmin()) ? `<button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-canc')}Cancelar</button>` : ''}</div></div>`;
   }).join('') : '<div class="empty">Nenhum pedido finalizado.</div>');
@@ -721,7 +732,7 @@ function vFin() {
 function vCanc() {
   const l = S.canc.filter(match);
   return `<div class="ttl">Cancelados</div><div class="sub">${l.length} pedido(s)</div>` + (l.length ? l.map(c => `<div class="card" style="border-left-color:var(--bad)">
-    <div class="ctop"><div class="tx"><div class="dav">DAV ${esc(c.nrodav)} <em>· L${esc(c.loja)}</em></div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
+    <div class="ctop"><div class="tx"><div class="dav">${davTxt(c.nrodav)} <em>· L${esc(c.loja)}</em></div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
     ${c.cancelado_obs ? `<div class="meta" style="margin-top:6px">“${esc(c.cancelado_obs)}”</div>` : ''}
     <div class="meta" style="margin-top:6px">${esc(c.cancelado_por_nome || '—')} · ${dt(c.cancelado_em)}</div>
     ${S.prof?.role === 'admin' ? `<div class="acts"><button class="btn out grow" data-a="reabrir" data-id="${c.id}" data-dav="${esc(c.nrodav)}">${ic('i-undo')}Voltar para o pool</button></div>` : ''}</div>`).join('') : '<div class="empty">Nenhum pedido cancelado.</div>');
@@ -736,11 +747,12 @@ const H = {
   togglePool: () => { S.poolOpen = !S.poolOpen; render(); },
   poolMore: () => { S.poolLim += 60; render(); },
   async davItens(d) {
-    openSheet(`<h3>DAV ${esc(d.d)} · L${esc(d.l)}</h3><div class="empty">Carregando itens…</div>`);
+    if (isRasc(d.d)) { const l = S.funil.find(x => x.nrodav === d.d && x.loja === d.l); if (l) return H.rascEditar({ id: l.id }); }
+    openSheet(`<h3>${davTxt(d.d)} · L${esc(d.l)}</h3><div class="empty">Carregando itens…</div>`);
     try {
       const it = await rpc('fn_pick_dav_itens', { p_loja: d.l, p_nrodav: d.d });
       const tot = (it || []).reduce((s, r) => s + Number(r.subtotal || 0), 0);
-      openSheet(`<h3>DAV ${esc(d.d)} · L${esc(d.l)}</h3><div class="sub">${it.length} item(ns) · ${brl(tot)}</div>
+      openSheet(`<h3>${davTxt(d.d)} · L${esc(d.l)}</h3><div class="sub">${it.length} item(ns) · ${brl(tot)}</div>
         <table class="t"><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Subtotal</th></tr>${it.map(r => `<tr><td>${esc(r.descricao)}<div class="meta">Cód ${esc(strip(r.cod_produto))}</div></td><td class="n">${qf(r.quantidade)} ${esc(r.unidade || '')}</td><td class="n">${brl(r.subtotal)}</td></tr>`).join('')}</table>
         <div class="acts"><button class="btn out grow" data-a="close">Fechar</button></div>`);
     } catch (e) { closeSheet(); toast(e.message, 'err'); }
@@ -755,7 +767,7 @@ const H = {
   async enviar(d, b) { b.disabled = true; if (await act('fn_pick_enviar_separacao', { p_lista_id: d.id }, 'Enviado para a separação')) loadAll(true); else b.disabled = false; },
   cancelar(d) {
     S._canc = { id: d.id, m: '' };
-    openSheet(`<h3>Cancelar DAV ${esc(d.dav)}</h3><div class="meta">O pedido sai do fluxo e vai para Cancelados.</div>
+    openSheet(`<h3>Cancelar ${davTxt(d.dav)}</h3><div class="meta">O pedido sai do fluxo e vai para Cancelados.</div>
       ${['Falta de Produto', 'Desistência do Cliente', 'Outros'].map(m => `<button class="opt" data-a="cmot" data-m="${m}" style="width:100%">${esc(m)}</button>`).join('')}
       <label class="fld"><span>Observação</span><textarea id="cobs" rows="2"></textarea></label>
       <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn bad grow" data-a="cancOk">Cancelar pedido</button></div>`);
@@ -846,11 +858,11 @@ const H = {
   },
   async openFin(d) {
     const f = S.fin.find(x => x.id === d.id); const fat = S.fat[d.id];
-    openSheet(`<h3>DAV ${esc(f.nrodav)} · L${esc(f.loja)}</h3><div class="empty">Carregando…</div>`);
+    openSheet(`<h3>${davTxt(f.nrodav)} · L${esc(f.loja)}</h3><div class="empty">Carregando…</div>`);
     try {
       const [alt, its] = await Promise.all([rpc('fn_pick_alteracoes', { p_lista_id: d.id }), rpc('fn_pick_itens_lista', { p_lista_id: d.id })]);
       const area = S.loc[d.id];
-      openSheet(`<h3>DAV ${esc(f.nrodav)} · L${esc(f.loja)}</h3><div class="sub">${esc(f.nome_cliente)} · ${brl(f.valortotal)} · ${fat ? 'faturado ' + dt(fat) : 'a faturar'}</div>
+      openSheet(`<h3>${davTxt(f.nrodav)} · L${esc(f.loja)}</h3><div class="sub">${esc(f.nome_cliente)} · ${brl(f.valortotal)} · ${fat ? 'faturado ' + dt(fat) : 'a faturar'}</div>
         <div class="banner" style="margin:0 0 10px">${ic('i-pin')}<div style="flex:1">${area ? `Área de separação: <b>${esc(locNome(area))}</b>` : 'Área de separação ainda não definida'} · ${S.vols[d.id] ? S.vols[d.id] + ' volume(s)' : 'sem volumes'}</div><button class="btn out" data-a="expedicao" data-id="${d.id}">${area ? 'Alterar' : 'Definir'}</button></div>
         <div class="meta" style="margin-bottom:8px">Concluído ${dt(f.concluido_em)} · Separado por ${esc(f.separador_nome || '—')} · Conferido por ${esc(f.conferente_nome || '—')}</div>
         ${alt?.length ? `<div class="lbl">Alterações para o faturamento</div><table class="t">${alt.map(a => `<tr><td><span class="pill ${a.tipo === 'substituicao' ? 'blue' : 'warn'}">${esc(a.tipo)}</span><div>${esc(a.original_desc)} (${qf(a.original_qtd)})</div>${a.sub_desc ? `<div class="meta">→ ${esc(a.sub_desc)} (${qf(a.sub_qtd)})</div>` : `<div class="meta">separado ${qf(a.qtd_separada)}</div>`}</td><td class="n">${Number(a.delta_valor) > 0 ? '+' : ''}${brl(a.delta_valor)}</td></tr>`).join('')}</table>` : '<div class="meta">Sem alterações: pedido atendido como vendido.</div>'}
@@ -860,7 +872,7 @@ const H = {
     } catch (e) { closeSheet(); toast(e.message, 'err'); }
   },
   async faturarConf(d) {
-    if (await ask('Marcar como faturado?', `O DAV ${esc(d.dav)} será marcado como faturado.`, 'Marcar faturado')) H.faturar(d);
+    if (await ask('Marcar como faturado?', `O ${davTxt(d.dav)} será marcado como faturado.`, 'Marcar faturado')) H.faturar(d);
   },
   async faturar(d) { if (await act('fn_pick_marcar_faturado', { p_lista_id: d.id }, 'Marcado como faturado')) { closeSheet(); loadAll(true); } },
   profile() {
@@ -966,7 +978,7 @@ const H = {
     };
     const drawPed = () => {
       if (!$('dirp')) return;
-      $('dirp').innerHTML = S._dir.ped.map(p => `<label class="opt ${S._dir.marc.has(p.id) ? 'on' : ''}" style="cursor:pointer;margin-top:6px"><input type="checkbox" class="chk" data-a="dirMarca" data-id="${p.id}" ${S._dir.marc.has(p.id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--red)"><span style="flex:1"><b>DAV ${esc(p.nrodav)}</b> <span class="meta">· L${esc(p.loja)} · ${esc(statusNome(p.status))}${Number(p.pendencias) ? ' · ' + p.pendencias + ' pendência(s)' : ''}</span><br><span class="meta">${esc(p.nome_cliente || '')} · ${brl(p.valortotal)}</span></span></label>`).join('');
+      $('dirp').innerHTML = S._dir.ped.map(p => `<label class="opt ${S._dir.marc.has(p.id) ? 'on' : ''}" style="cursor:pointer;margin-top:6px"><input type="checkbox" class="chk" data-a="dirMarca" data-id="${p.id}" ${S._dir.marc.has(p.id) ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--red)"><span style="flex:1"><b>${davTxt(p.nrodav)}</b> <span class="meta">· L${esc(p.loja)} · ${esc(statusNome(p.status))}${Number(p.pendencias) ? ' · ' + p.pendencias + ' pendência(s)' : ''}</span><br><span class="meta">${esc(p.nome_cliente || '')} · ${brl(p.valortotal)}</span></span></label>`).join('');
       $('dirc').textContent = `${S._dir.marc.size} de ${S._dir.ped.length} pedido(s) selecionado(s)`;
     };
     S._dirDraw = () => { draw(); drawPed(); };
@@ -990,7 +1002,7 @@ const H = {
   },
   nfManual() {
     const e = S._exp;
-    openSheet(`<h3>Informar nota fiscal · DAV ${esc(e.nrodav)}</h3>
+    openSheet(`<h3>Informar nota fiscal · ${davTxt(e.nrodav)}</h3>
       <div class="meta">Use enquanto o ERP não sincroniza (a cada 2 horas). Quando a NF chegar do ERP, ela passa a valer no lugar desta.</div>
       <label class="fld"><span>Número</span><input id="nfn" inputmode="numeric" value="${esc(e.nf_manual || '')}" placeholder="Ex.: 8412"></label>
       <div class="chips"><button class="chip on" style="color:var(--red)" data-a="nfTipo" data-t="NotaFiscal" id="nft-NotaFiscal"><span style="color:var(--ink)">Nota fiscal</span></button><button class="chip" style="color:var(--red)" data-a="nfTipo" data-t="Cupom" id="nft-Cupom"><span style="color:var(--ink)">Cupom</span></button></div>
@@ -1004,27 +1016,71 @@ const H = {
     if (await act('fn_pick_nf_manual', { p_lista_id: S._exp.id, p_nf: v, p_tipo: S._nft }, `NF ${v} associada`)) H.expedicao({ id: S._exp.id });
   },
   async nfRem() { if (await act('fn_pick_nf_manual', { p_lista_id: S._exp.id, p_nf: null }, 'NF manual removida')) H.expedicao({ id: S._exp.id }); },
+  rascNovo() { rascAbrir({ id: null, loja: S.rascLoja || '90', num: '', dados: {}, itens: [] }); },
+  async rascEditar(d) {
+    try { const r = await rpc('fn_pick_rascunho_get', { p_lista_id: d.id }); if (!r) return toast('Rascunho não encontrado.', 'err');
+      if (r.status !== 'em_despacho') return toast('Os itens só podem ser editados enquanto o rascunho está no Despacho.', 'err');
+      rascAbrir({ id: r.id, loja: r.loja, num: r.num, dados: r.dados || {}, itens: (r.itens || []).map(x => ({ ...x, qtd: Number(x.qtd), valor: x.valor != null ? Number(x.valor) : null })) });
+    } catch (e) { toast(e.message, 'err'); }
+  },
+  rascPick(d) { const p = S._rasc.res[d.k]; if (p) rascAdd(p); },
+  rascRem(d) { S._rasc.itens.splice(Number(d.k), 1); rascDraw(); },
+  rascLoja(d) { if (S._rasc.id) return; S._rasc.loja = d.l; S.rascLoja = d.l; try { localStorage.setItem('sep-rasc-loja', d.l); } catch (e) {} rascDraw(); },
+  rascScan() { openScanner(code => { closeScanner(); rascBuscar(strip(code), true); }); },
+  async rascSalvar(d, b) {
+    const R = S._rasc; rascLer();
+    if (!R.dados.cliente) return toast('Informe o cliente.', 'err');
+    if (!R.itens.length) return toast('Inclua ao menos um item.', 'err');
+    if (R.itens.some(x => !(Number(x.qtd) > 0))) return toast('Há item com quantidade inválida.', 'err');
+    b.disabled = true;
+    const r = await act('fn_pick_rascunho_salvar', { p_lista_id: R.id, p_loja: R.loja, p_num: R.num, p_dados: R.dados,
+      p_itens: R.itens.map(x => ({ cod: x.cod, ean: x.ean, descricao: x.descricao, unidade: x.unidade, qtd: Number(x.qtd), valor: x.valor })) },
+      R.id ? 'Rascunho atualizado' : 'Rascunho criado no Despacho');
+    b.disabled = false;
+    if (r) { closeSheet(); loadAll(true); }
+  },
+  async vincular(d) {
+    S._vinc = { id: d.id, dav: d.dav };
+    openSheet(`<h3>Vincular DAV · ${davTxt(d.dav)}</h3><div class="meta">Quando o rascunho vira DAV no ERP, informe o número. Se houver diferença de itens ou quantidades, ela vai para <b>Pendências</b>.</div>
+      <label class="fld"><span>Número do DAV</span><input id="vdav" inputmode="numeric" placeholder="Ex.: 34861"></label>
+      <div class="lbl">Sugestões do ERP (mesma loja, últimos 15 dias)</div><div id="vsug"><div class="empty">Procurando DAVs parecidos…</div></div>
+      <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn pri grow" data-a="vincOk">${ic('i-link')}Vincular</button></div>`);
+    try {
+      const s = await rpc('fn_pick_rascunho_sugerir_dav', { p_lista_id: d.id }) || [];
+      if ($('vsug')) $('vsug').innerHTML = s.length ? s.map(x => `<div class="res" data-a="vincSel" data-d="${esc(x.nrodav)}"><div style="flex:1"><div class="itn">DAV ${esc(x.nrodav)} <span class="meta">· ${esc(String(x.dataemissao || '').split('-').reverse().join('/'))}</span></div>
+        <div class="meta">${esc(x.nome_cliente || '')} · ${brl(x.valortotal)}</div></div><span class="pill ${x.itens_iguais === x.itens ? 'ok' : 'warn'}" style="text-transform:none">${x.itens_iguais}/${x.itens} itens iguais</span></div>`).join('')
+        : '<div class="empty">Nenhum DAV parecido encontrado. O ERP atualiza a cada 2 horas — digite o número se já souber.</div>';
+    } catch (e) { if ($('vsug')) $('vsug').innerHTML = ''; }
+  },
+  vincSel(d) { $('vdav').value = d.d; document.querySelectorAll('#vsug .res').forEach(x => x.style.background = x.dataset.d === d.d ? 'color-mix(in srgb,var(--red) 8%,transparent)' : ''); },
+  async vincOk(d, b) {
+    const n = ($('vdav').value || '').replace(/\D/g, ''); if (!n) return toast('Informe o número do DAV.', 'err');
+    b.disabled = true;
+    const r = await act('fn_pick_rascunho_vincular', { p_lista_id: S._vinc.id, p_nrodav: n });
+    b.disabled = false;
+    if (r) { closeSheet(); toast(r.diferencas ? `Vinculado ao DAV ${r.nrodav} · ${r.diferencas} diferença(s) enviada(s) para Pendências` : `Vinculado ao DAV ${r.nrodav} · itens iguais ao rascunho`, r.diferencas ? '' : 'ok'); loadAll(true); }
+  },
   async faltaRes(d) {
     const msg = ($('pm-' + d.id)?.value || '').trim() || null, dev = d.acao === 'devolver';
     if (dev && !(await ask('Devolver para a separação?', 'O item volta para o separador procurar de novo. O pedido sai da fila de conferência até ser separado.', 'Devolver'))) return;
     if (await act('fn_pick_resolver_falta', { p_pendencia_id: d.id, p_acao: d.acao, p_msg: msg }, dev ? 'Item devolvido para a separação' : 'Falta aceita')) loadAll(true);
   },
   async erpAplicar(d) {
-    if (!(await ask('Enviar atualização para separação?', `As mudanças do DAV ${esc(d.dav)} serão aplicadas ao pedido. Itens novos ou com quantidade alterada voltam para o separador.`, 'Enviar para separação'))) return;
+    if (!(await ask('Enviar atualização para separação?', `As mudanças do ${davTxt(d.dav)} serão aplicadas ao pedido. Itens novos ou com quantidade alterada voltam para o separador.`, 'Enviar para separação'))) return;
     const r = await act('fn_pick_aplicar_erp', { p_lista_id: d.id });
     if (r) { toast(`${r.alteracoes} alteração(ões) enviadas para a separação`, 'ok'); loadAll(true); }
   },
   async erpIgnorar(d) {
-    if (!(await ask('Ignorar a alteração?', `O pedido continua como está. Uma nova mudança no DAV ${esc(d.dav)} gera outra pendência.`, 'Ignorar', true))) return;
+    if (!(await ask('Ignorar a alteração?', `O pedido continua como está. Uma nova mudança no ${davTxt(d.dav)} gera outra pendência.`, 'Ignorar', true))) return;
     if (await act('fn_pick_ignorar_erp', { p_lista_id: d.id }, 'Alteração ignorada')) loadAll(true);
   },
   async reabrir(d) {
-    if (!(await ask('Voltar para o pool?', `O DAV ${esc(d.dav)} sai de Cancelados e volta para o <b>pool de pedidos a puxar</b>. O histórico do cancelamento fica arquivado.`, 'Voltar para o pool'))) return;
+    if (!(await ask('Voltar para o pool?', `O ${davTxt(d.dav)} sai de Cancelados e volta para o <b>pool de pedidos a puxar</b>. O histórico do cancelamento fica arquivado.`, 'Voltar para o pool'))) return;
     if (await act('fn_pick_reabrir_pool', { p_lista_id: d.id }, `DAV ${d.dav} voltou para o pool`)) loadAll(true);
   },
   async desassociar(d) {
     const sep = d.k === 'sep';
-    if (!(await ask(sep ? 'Liberar separação?' : 'Liberar conferência?', `O DAV ${esc(d.dav)} sai de <b>${esc(d.q || 'quem assumiu')}</b> e volta para a fila ${sep ? 'de separação' : 'de conferência'}. O que já foi ${sep ? 'separado' : 'conferido'} é mantido.`, 'Liberar', true))) return;
+    if (!(await ask(sep ? 'Liberar separação?' : 'Liberar conferência?', `O ${davTxt(d.dav)} sai de <b>${esc(d.q || 'quem assumiu')}</b> e volta para a fila ${sep ? 'de separação' : 'de conferência'}. O que já foi ${sep ? 'separado' : 'conferido'} é mantido.`, 'Liberar', true))) return;
     if (await act('fn_pick_desassociar', { p_lista_id: d.id }, 'Pedido liberado')) { if (S.det) loadDet(); loadAll(true); }
   },
   volumes(d) { H.expedicao(d); },
@@ -1070,6 +1126,67 @@ const H = {
   scanClose: () => closeScanner()
 };
 const conferir = (id, q) => H._confQ(id, q);
+const LOJAS = [['90', 'Loja 90'], ['1', 'Loja 1'], ['2', 'Loja 2'], ['3', 'Loja 3'], ['4', 'Loja 4']];
+function rascAbrir(R) {
+  S._rasc = { ...R, res: [] };
+  const D = R.dados || {};
+  openSheet(`<h3>${R.id ? 'Editar ' + davTxt('R' + (R.num || '')) : 'Novo rascunho'}</h3>
+    <div class="meta">Separação antecipada: o pedido entra no Despacho e segue o funil normal. Faturamento e etiqueta só depois de vincular o DAV.</div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px">
+      <label class="fld"><span>Nº do rascunho</span><input id="rnum" value="${esc(R.num || '')}" placeholder="Ex.: 482 (opcional)" ${R.id ? 'disabled' : ''}></label>
+      <label class="fld"><span>Cliente *</span><input id="rcli" value="${esc(D.cliente || '')}" placeholder="Nome ou razão social"></label>
+      <label class="fld"><span>Telefone</span><input id="rtel" value="${esc(D.telefone || '')}" inputmode="tel"></label>
+      <label class="fld"><span>Endereço de entrega</span><input id="rend" value="${esc(D.endereco || '')}"></label>
+      <label class="fld"><span>Forma de envio</span><input id="renv" value="${esc(D.envio || '')}" placeholder="Ex.: frota, retirada"></label>
+      <label class="fld"><span>Observação</span><input id="robs" value="${esc(D.obs || '')}"></label></div>
+    <div class="lbl">Loja</div><div class="chips" id="rlojas"></div>
+    <div class="lbl">Itens</div>
+    <div class="scan" style="margin-top:4px"><div class="srch">${ic('i-search')}<input id="rq" autocomplete="off" enterkeyhint="search" placeholder="Bipe o EAN ou busque por código / descrição"></div>
+      <button class="btn pri" data-a="rascScan" aria-label="Ler com a câmera" style="width:48px;padding:0">${ic('i-cam')}</button></div>
+    <div id="rres"></div><div id="rits"></div>
+    <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn pri grow" data-a="rascSalvar">${ic('i-check')}${R.id ? 'Salvar alterações' : 'Criar rascunho'}</button></div>`);
+  const run = debounce(t => rascBuscar(t), 350);
+  $('rq').addEventListener('input', e => run(e.target.value.trim()));
+  $('rq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); rascBuscar(e.target.value.trim(), true); } });
+  rascDraw(); if (!R.id) $('rcli').focus();
+}
+function rascLer() {
+  const R = S._rasc; if (!$('rcli')) return;
+  R.num = $('rnum').value.trim();
+  R.dados = { cliente: $('rcli').value.trim(), telefone: $('rtel').value.trim(), endereco: $('rend').value.trim(), envio: $('renv').value.trim(), obs: $('robs').value.trim() };
+  document.querySelectorAll('#rits input[data-k]').forEach(i => { const x = R.itens[i.dataset.k]; if (x) x.qtd = Number(String(i.value).replace(',', '.')) || 0; });
+}
+function rascDraw() {
+  const R = S._rasc; if (!$('rits')) return;
+  rascLer();
+  $('rlojas').innerHTML = LOJAS.map(([v, t]) => `<button class="chip ${R.loja === v ? 'on' : ''}" style="color:var(--red)" data-a="rascLoja" data-l="${v}" ${R.id && R.loja !== v ? 'disabled' : ''}><span style="color:var(--ink)">${t}</span></button>`).join('');
+  const tot = R.itens.reduce((s, x) => s + Number(x.qtd || 0) * Number(x.valor || 0), 0);
+  $('rits').innerHTML = R.itens.length ? `<table class="t" style="margin-top:8px"><tr><th>Produto</th><th class="n">Qtd</th><th class="n">Preço</th><th></th></tr>${R.itens.map((x, k) => `<tr><td>${esc(x.descricao || '')}<div class="meta">Cód ${esc(x.cod)}${x.ean ? ' · EAN ' + esc(strip(x.ean)) : ''}</div></td>
+      <td class="n"><input data-k="${k}" style="width:76px;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--card);color:var(--ink)" inputmode="decimal" value="${qf(x.qtd)}"> ${esc(x.unidade || '')}</td>
+      <td class="n">${x.valor != null ? brl(x.valor) : '—'}</td><td class="n"><button class="btn out" style="padding:4px 8px;min-height:0;height:auto" data-a="rascRem" data-k="${k}" aria-label="Remover">✕</button></td></tr>`).join('')}</table>
+      <div style="text-align:right;margin-top:6px"><b>${R.itens.length} item(ns) · ${brl(tot)}</b></div>` : '<div class="empty">Nenhum item. Bipe ou busque acima.</div>';
+  $('rits').querySelectorAll('input[data-k]').forEach(i => i.addEventListener('change', () => rascDraw()));
+}
+function rascAdd(p) {
+  const R = S._rasc; rascLer();
+  const ex = R.itens.find(x => x.cod === p.cod_produto);
+  if (ex) ex.qtd = Number(ex.qtd || 0) + 1;
+  else R.itens.push({ cod: p.cod_produto, ean: p.ean, descricao: p.descricao, unidade: p.unidade, qtd: 1, valor: p.preco != null ? Number(p.preco) : null });
+  buzz(20); $('rres').innerHTML = ''; $('rq').value = ''; rascDraw(); $('rq').focus();
+  if (p.preco == null) toast('Produto sem preço na loja escolhida.', 'err');
+}
+async function rascBuscar(t, enter) {
+  if (!$('rres')) return;
+  if (!t || t.length < 2) { $('rres').innerHTML = ''; return; }
+  $('rres').innerHTML = '<div class="empty">Buscando…</div>';
+  try {
+    const r = await rpc('fn_pick_buscar_produto_mob', { p_termo: t, p_loja: S._rasc.loja }) || [];
+    S._rasc.res = r;
+    const ex = r.filter(p => p.exato);
+    if (ex.length === 1 && (enter || /^\d{8,14}$/.test(strip(t)))) return rascAdd(ex[0]);
+    $('rres').innerHTML = r.length ? r.map((p, k) => `<div class="res" data-a="rascPick" data-k="${k}">${img(p)}<div style="flex:1"><div class="itn">${esc(p.descricao)}</div><div class="meta">Cód ${esc(p.cod_produto)} · ${esc(p.unidade || '')} · ${p.preco != null ? brl(p.preco) : 'sem preço'} · estoque ${qf(p.estoque)}</div></div></div>`).join('') : `<div class="empty">Nada encontrado para “${esc(t)}”.</div>`;
+  } catch (e) { toast(e.message, 'err'); }
+}
 async function subBuscar(t, enter) {
   if (!t || t.length < 2) { $('sres').innerHTML = ''; return; }
   $('sres').innerHTML = '<div class="empty">Buscando…</div>';
@@ -1110,7 +1227,7 @@ function renderExp() {
   const e = S._exp, n = S._vols.length, salvo = e.volumes?.length === n && e.volumes.every((v, k) => (v.tipo || '') === S._vols[k].tipo && String(v.peso_kg ?? '') === String(S._vols[k].peso_kg ?? '')) && (e.local || '') === S._local;
   const pesoTot = S._vols.reduce((s, v) => s + (Number(String(v.peso_kg).replace(',', '.')) || 0), 0);
   const conc = e.status === 'concluido';
-  openSheet(`<h3>DAV ${esc(e.nrodav)} · L${esc(e.loja)}</h3><div class="sub">${esc(e.cliente || '')}</div>
+  openSheet(`<h3>${davTxt(e.nrodav)} · L${esc(e.loja)}</h3><div class="sub">${esc(e.cliente || '')}</div>
     <div class="banner ${e.nf ? '' : 'red'}" style="margin:0 0 10px">${ic('i-fin')}<div style="flex:1">${e.nf ? `<b>${e.nf_tipo === 'Cupom' ? 'Cupom' : 'NF'} ${esc(e.nf)}</b> · ${e.nf_origem === 'manual' ? 'informada manualmente' : esc(e.nf_tipo || '') + (e.data_fat ? ' · ' + esc(e.data_fat.split('-').reverse().join('/')) : '')}` : '<b>Aguardando nota fiscal</b><br><span class="meta">O ERP sincroniza a cada 2 horas. Se já emitiu, informe a NF para liberar a etiqueta.</span>'}</div>${e.nf_origem === 'erp' ? '' : `<button class="btn ${e.nf ? 'out' : 'pri'}" data-a="nfManual">${e.nf ? 'Alterar' : 'Informar NF'}</button>`}${e.nf ? '' : `<button class="btn out" data-a="expRef" aria-label="Verificar novamente">${ic('i-ref')}</button>`}</div>
     <div class="lbl">Destinatário${e.dest?.fonte ? ` · ${{ romaneio: 'endereço de entrega (romaneio)', cadastro: 'cadastro do cliente', dav: 'endereço do DAV' }[e.dest.fonte]}` : ''}</div>
     <div class="meta" style="font-size:14px;color:var(--ink)">${esc(e.dest?.nome || e.cliente || '')}<br>${esc(endLinha(e.dest))}<br>${esc(cidLinha(e.dest))}</div>
@@ -1164,7 +1281,7 @@ function etqA4(e) {
     <div class="tab"><div><b>${esc(tab[0])}</b><span>${esc(tab[1])}</span></div></div>
     <div class="bx"><h4>DESTINATÁRIO</h4><div class="cid">${esc(tc(d.cidade || ''))}</div><div class="nm">${esc(d.nome || e.cliente || '')}</div>
       <div class="ad">${esc(endLinha(d))}<br>${esc(cidLinha(d))}</div>
-      <div class="ex"><span>Volume ${v.seq}/${n}${v.tipo ? ' · ' + esc(v.tipo) : ''}${v.peso_kg ? ' · ' + esc(Number(v.peso_kg).toLocaleString('pt-BR')) + ' kg' : ''}</span><span>${esc(e.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(e.nf)}</span>${e.pedidoweb ? `<span>DAV ${esc(e.nrodav)}</span>` : ''}</div></div>
+      <div class="ex"><span>Volume ${v.seq}/${n}${v.tipo ? ' · ' + esc(v.tipo) : ''}${v.peso_kg ? ' · ' + esc(Number(v.peso_kg).toLocaleString('pt-BR')) + ' kg' : ''}</span><span>${esc(e.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(e.nf)}</span>${e.pedidoweb ? `<span>${davTxt(e.nrodav)}</span>` : ''}</div></div>
     <div class="bx"><h4>REMETENTE</h4><div class="cid">${esc(r.cidade_titulo || tc(r.cidade || ''))}</div><div class="nm" style="text-transform:none">${esc(r.nome || '')}</div>
       <div class="ad">${esc([r.endereco, r.bairro].filter(Boolean).join(', '))}<br>${esc([tc(r.cidade), r.uf].filter(Boolean).join(' - '))}${r.cep ? ', CEP: ' + esc(r.cep) : ''}</div></div>
     <div class="tes">${TESOURA}</div></div>`).join('');
@@ -1183,7 +1300,7 @@ function etqTermicaHTML(e, W, H, dx, dy) {
     return `<div class="tl" style="width:${W}mm;height:${H}mm;padding:${pt0.toFixed(2)}mm ${pr.toFixed(2)}mm ${pb.toFixed(2)}mm ${pl.toFixed(2)}mm;gap:${mm(compacto ? 1 : 1.6)}">
     <div style="display:flex;align-items:center;gap:${mm(2)}">
       <div style="flex:1;min-width:0;line-height:1.1">
-        <div style="font-size:${pt(9)};font-weight:700">DAV ${esc(e.nrodav)} · LOJA ${esc(e.loja)}</div>
+        <div style="font-size:${pt(9)};font-weight:700">${davTxt(e.nrodav)} · LOJA ${esc(e.loja)}</div>
         <div style="font-family:'Barlow Semi Condensed',Arial;font-weight:700;font-size:${pt(compacto ? 13 : 16)};margin-top:${mm(0.6)}">${doc} ${esc(e.nf)}</div>
         ${extra ? `<div style="font-size:${pt(7.5)};font-weight:600;margin-top:${mm(0.5)}">${esc(extra)}</div>` : ''}
       </div>

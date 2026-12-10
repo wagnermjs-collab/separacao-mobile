@@ -91,8 +91,11 @@ val MOTIVO = mapOf(
     "nenhum_pedido" to "Marque ao menos um pedido.",
     "faturado_somente_admin" to "Pedido já faturado: só o administrador pode cancelar.",
     "em_carga" to "O pedido já está em uma carga carregada ou em rota. Retire-o da carga antes de cancelar.",
-    "motivo_invalido" to "Motivo inválido."
+    "motivo_invalido" to "Motivo inválido.",
+    "rascunho_sem_dav" to "Rascunho sem DAV: vincule o DAV do ERP antes de faturar, informar NF ou emitir etiqueta."
 )
+
+fun davTxt(v: String?): String = v?.let { if (it.startsWith("R")) "Rascunho #${it.drop(1)}" else "DAV $it" } ?: "DAV"
 
 fun statusNome(s: String?): String = when (s) {
     "em_despacho" -> "no despacho"; "aguardando" -> "aguardando separação"; "em_separacao" -> "em separação"

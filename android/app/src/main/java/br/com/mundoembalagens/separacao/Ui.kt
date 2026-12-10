@@ -258,7 +258,7 @@ fun Main(vm: AppVM, snack: SnackbarHostState) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (vm.det != null) "DAV ${vm.lista?.s("nrodav") ?: ""}" else "Separação", fontWeight = FontWeight.Bold) },
+                title = { Text(if (vm.det != null) davTxt(vm.lista?.s("nrodav")) else "Separação", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     if (vm.det != null) IconButton(onClick = { vm.closeDet() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar", tint = Color.White) }
                 },
@@ -357,7 +357,7 @@ fun Pill(t: String, fg: Color = Ink, bg: Color = Soft) {
 @Composable
 fun DavTitle(dav: String?, loja: String?) {
     Text(buildAnnotatedString {
-        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Ink)) { append("DAV ${dav ?: ""}") }
+        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Ink)) { append(davTxt(dav)) }
         withStyle(SpanStyle(color = Mut)) { append(" · L${loja ?: ""}") }
     }, fontSize = 17.sp)
 }
@@ -1489,7 +1489,7 @@ fun DirecionarDlg(vm: AppVM, d: Dlg.Direcionar) {
                 ) {
                     Checkbox(checked = on, onCheckedChange = { marc = if (on) marc - pid else marc + pid })
                     Column(Modifier.weight(1f)) {
-                        Text("DAV ${p.s("nrodav")} · L${p.s("loja")} · ${statusNome(p.s("status"))}", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text("${davTxt(p.s("nrodav"))} · L${p.s("loja")} · ${statusNome(p.s("status"))}", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Meta("${p.s("nome_cliente") ?: ""} · ${brl(p.d("valortotal"))}" + if (p.optInt("pendencias") > 0) " · ${p.optInt("pendencias")} pendência(s)" else "", size = 12)
                     }
                 }
