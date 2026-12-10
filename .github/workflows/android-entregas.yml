@@ -1,0 +1,74 @@
+name: Android APK (Entregas)
+
+on:
+  push:
+    branches: [main]
+    paths: ['android-entregas/**', '.github/workflows/android-entregas.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-entregas-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # Mantém a mesma chave de assinatura entre builds (atualiza o app sem desinstalar)
+      - name: Chave de assinatura (cache)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: separacao-debug-keystore-v1
+
+      - name: Chave fixa (secrets do repositório)
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/separacao.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/separacao.jks" >> "$GITHUB_ENV"
+            echo "Assinando com a chave fixa."
+          else
+            echo "::warning::Secrets ANDROID_KEYSTORE_B64 / ANDROID_KEY_PASSWORD ausentes: usando chave de teste."
+          fi
+
+      - name: Compilar APK
+        working-directory: android-entregas
+        env:
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Copiar APK
+        run: |
+          cp android-entregas/app/build/outputs/apk/release/app-release.apk Entregas.apk
+          rm -f "$RUNNER_TEMP/separacao.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Entregas.apk
+          path: Entregas.apk
+
+      - name: Publicar na release "entregas-apk-latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete entregas-apk-latest -y --cleanup-tag || true
+          gh release create entregas-apk-latest Entregas.apk \
+            --title "App Entregas (motorista) · build ${{ github.run_number }}" \
+            --notes "APK gerado automaticamente a partir da pasta android-entregas/. Baixe Entregas.apk no celular e instale." \
+            --latest=false

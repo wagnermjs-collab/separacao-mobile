@@ -20,3 +20,11 @@ Publicado em https://wagnermjs-collab.github.io/separacao-mobile/expedicao/
 
 A etiqueta térmica traz o código de barras CODE128 `LOJA-DAV-VOLUME` (ex.: `90-34766-1`),
 lido no carregamento da Expedição.
+
+## App Entregas (motorista)
+
+App Android nativo do motorista, em `android-entregas/`: cargas do motorista, iniciar rota,
+rastreio só durante a rota e o expediente (notificação fixa), baixa com foto do canhoto e/ou
+assinatura, e encerramento da rota. O mapa da frota fica na aba **Rastreio** da Expedição.
+
+APK: https://github.com/wagnermjs-collab/separacao-mobile/releases/download/entregas-apk-latest/Entregas.apk
