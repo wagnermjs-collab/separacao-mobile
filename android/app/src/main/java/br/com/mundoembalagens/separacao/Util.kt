@@ -88,7 +88,10 @@ val MOTIVO = mapOf(
     "vendedor_nao_separa" to "Vendedores não podem separar pedidos.",
     "acao_invalida" to "Ação inválida.",
     "sem_alteracao" to "Não há alterações pendentes neste pedido.",
-    "nenhum_pedido" to "Marque ao menos um pedido."
+    "nenhum_pedido" to "Marque ao menos um pedido.",
+    "faturado_somente_admin" to "Pedido já faturado: só o administrador pode cancelar.",
+    "em_carga" to "O pedido já está em uma carga carregada ou em rota. Retire-o da carga antes de cancelar.",
+    "motivo_invalido" to "Motivo inválido."
 )
 
 fun statusNome(s: String?): String = when (s) {

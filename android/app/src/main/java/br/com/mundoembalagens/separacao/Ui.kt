@@ -967,8 +967,13 @@ fun Pendencias(vm: AppVM) {
 }
 
 @Composable
-fun PendTopo(p: JSONObject, rotulo: String, fg: Color) {
-    Pill(rotulo, fg, fg.copy(alpha = .13f))
+fun PendTopo(p: JSONObject, rotulo: String, fg: Color, vm: AppVM? = null) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) { Pill(rotulo, fg, fg.copy(alpha = .13f)) }
+        if (vm != null && vm.podeDespacho) TextButton(onClick = { vm.dialog = Dlg.Direcionar(p.s("lista_id"), p.s("nrodav")) }) {
+            Icon(Icons.Filled.SwapHoriz, null, Modifier.size(16.dp)); Text(" Transferir", fontSize = 13.sp)
+        }
+    }
     Row(Modifier.padding(top = 6.dp)) {
         Column(Modifier.weight(1f)) {
             DavTitle(p.s("nrodav"), p.s("loja"))
@@ -983,7 +988,7 @@ fun PendSub(vm: AppVM, p: JSONObject) {
     val id = p.s("id") ?: ""
     var m by remember(id) { mutableStateOf("") }
     CardBar(Warn) {
-        PendTopo(p, "Substituição proposta", Warn)
+        PendTopo(p, "Substituição proposta", Warn, vm)
         CmpBox(
             vm,
             Cmp(p.s("original_desc"), p.s("original_cod"), p.s("original_img"), p.d("original_qtd"), p.s("original_unidade"), p.d("original_preco")),
@@ -1011,7 +1016,7 @@ fun PendFalta(vm: AppVM, p: JSONObject) {
     val sep = p.d("qtd_separada") ?: det.d("qtd_separada") ?: 0.0
     val preco = p.d("original_preco")
     CardBar(Bad) {
-        PendTopo(p, "Divergência na separação", Bad)
+        PendTopo(p, "Divergência na separação", Bad, vm)
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.Top) {
             Foto(vm, p.s("original_img"), p.s("original_desc") ?: "", "Cód ${p.s("original_cod") ?: ""}")
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
@@ -1040,7 +1045,7 @@ fun PendErp(vm: AppVM, g: List<JSONObject>) {
     val dav = p.s("nrodav") ?: ""
     val canc = g.any { it.optJSONObject("detalhe")?.optBoolean("cancelado_erp") == true }
     CardBar(Blue) {
-        PendTopo(p, "DAV alterado no ERP · ${statusNome(p.s("lista_status"))}", Blue)
+        PendTopo(p, "DAV alterado no ERP · ${statusNome(p.s("lista_status"))}", Blue, vm)
         if (canc) Meta("O DAV foi cancelado no ERP. Cancele o pedido aqui ou ignore se foi engano.", Bad, 14)
         else {
             Meta("O cliente pediu mudanças no DAV. Confira e envie a atualização para a separação" +
@@ -1094,6 +1099,13 @@ fun Finalizados(vm: AppVM) {
                     val n = vm.vols[id] ?: 0
                     if (n > 0) Pill("$n volume(s)") else Pill("Gerar volumes", Warn, Warn.copy(alpha = .14f))
                     if (f.optInt("n_alteracoes") > 0) Pill("${f.optInt("n_alteracoes")} alteração(ões) · ${brl(f.d("valor_delta"))}", Warn, Warn.copy(alpha = .14f))
+                }
+                if (vm.podeDespacho && (!fat || vm.isAdmin)) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!fat) OutlinedButton(onClick = { vm.dialog = Dlg.Direcionar(id, f.s("nrodav")) }, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.SwapHoriz, null, Modifier.size(18.dp)); Text(" Transferir")
+                    }
+                    OutlinedButton(onClick = { vm.dialog = Dlg.Cancelar(id, f.s("nrodav") ?: "") },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Bad), modifier = Modifier.weight(1f)) { Text("Cancelar") }
                 }
             }
         }

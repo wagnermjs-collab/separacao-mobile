@@ -300,7 +300,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.15.1 · 2026-12-10';
+const VERSAO = 'v1.16.0 · 2026-12-10';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -322,7 +322,7 @@ const MOTIVO = {
   pendencia_inexistente: 'Pendência não encontrada.', ja_resolvida: 'Esta pendência já foi resolvida.',
   fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
   itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
-  nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.',
+  nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.', faturado_somente_admin: 'Pedido já faturado: só o administrador pode cancelar.', em_carga: 'O pedido já está em uma carga carregada ou em rota. Retire-o da carga antes de cancelar.',
   sem_permissao: 'Você não tem permissão para isso.', vendedor_nao_separa: 'Vendedores não podem separar pedidos.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
   chave_invalida: 'Configuração inválida.', nao_desassociavel: 'Este pedido não está em separação nem em conferência.',
   volumes_invalidos: 'Informe entre 1 e 200 volumes.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir a etiqueta.', classe_invalida: 'Classificação inválida.'
@@ -412,8 +412,8 @@ async function loadAll(silent) {
   if (S.prof?.role === 'vendedor') S.funil = S.funil.filter(l => l.despachado_por === S.user.id);
   const ids = S.fin.map(f => f.id);
   if (ids.length) {
-    const [{ data }, { data: vs }] = await Promise.all([db.from('pick_lista').select('id,faturado_em,etiqueta_emitida_em,local_armazenagem').in('id', ids), db.from('pick_volume').select('lista_id').in('lista_id', ids)]);
-    S.fat = Object.fromEntries((data || []).map(r => [r.id, r.faturado_em])); S.etq = Object.fromEntries((data || []).map(r => [r.id, r.etiqueta_emitida_em])); S.loc = Object.fromEntries((data || []).map(r => [r.id, r.local_armazenagem]));
+    const [{ data }, { data: vs }] = await Promise.all([db.from('pick_lista').select('id,faturado_em,etiqueta_emitida_em,local_armazenagem,despachado_por').in('id', ids), db.from('pick_volume').select('lista_id').in('lista_id', ids)]);
+    S.fat = Object.fromEntries((data || []).map(r => [r.id, r.faturado_em])); S.etq = Object.fromEntries((data || []).map(r => [r.id, r.etiqueta_emitida_em])); S.loc = Object.fromEntries((data || []).map(r => [r.id, r.local_armazenagem])); S.resp = Object.fromEntries((data || []).map(r => [r.id, r.despachado_por]));
     S.vols = {}; (vs || []).forEach(v => { S.vols[v.lista_id] = (S.vols[v.lista_id] || 0) + 1; });
   }
   try { S.cfg = await rpc('fn_pick_config_get') || {}; } catch (e) {}
@@ -656,7 +656,7 @@ function vPend() {
         if (x.tipo === 'erp_remove') return `<tr><td><span class="pill bad">− removido</span></td><td>${esc(d.descricao)}<div class="meta">Cód ${esc(d.cod)}</div></td><td class="n"><s>${qf(d.qtd)}</s></td></tr>`;
         return `<tr><td><span class="pill warn">quantidade</span></td><td>${esc(d.descricao)}<div class="meta">Cód ${esc(d.cod)}</div></td><td class="n">${qf(d.de)} → <b>${qf(d.para)}</b></td></tr>`;
       }).join('');
-      return `<div class="card" style="border-left-color:var(--blue)"><div class="chips" style="margin:0 0 6px"><span class="pill blue" style="text-transform:none">${ic('i-ref')} DAV alterado no ERP</span><span class="pill" style="text-transform:none">${esc(statusNome(p.lista_status))}</span></div>${topo}
+      return `<div class="card" style="border-left-color:var(--blue)"><div class="chips" style="margin:0 0 6px"><span class="pill blue" style="text-transform:none">${ic('i-ref')} DAV alterado no ERP</span><span class="pill" style="text-transform:none">${esc(statusNome(p.lista_status))}</span>${btnTransf(p.lista_id, p.nrodav)}</div>${topo}
         ${canc ? '<div class="banner red" style="margin-top:10px">O DAV foi <b>cancelado no ERP</b>. Cancele o pedido aqui ou ignore se foi engano.</div>'
                : `<div class="meta" style="margin-top:8px">O cliente pediu mudanças no DAV. Confira e envie a atualização para a separação${['separado', 'em_conferencia', 'concluido'].includes(p.lista_status) ? ' (o pedido volta para a separação)' : ''}.</div><table class="t" style="margin-top:6px">${linhas}</table>`}
         <div class="acts"><button class="btn out" data-a="erpIgnorar" data-id="${p.lista_id}" data-dav="${esc(p.nrodav)}">Ignorar</button>
@@ -665,7 +665,7 @@ function vPend() {
     }
     if (p.tipo === 'falta') {
       const d = p.detalhe || {}, ped = Number(p.original_qtd ?? d.qtd_pedida ?? 0), sep = Number(p.qtd_separada ?? d.qtd_separada ?? 0), falta = Math.max(0, ped - sep);
-      return `<div class="card" style="border-left-color:var(--bad)"><div class="chips" style="margin:0 0 6px"><span class="pill bad" style="text-transform:none">Divergência na separação</span></div>${topo}
+      return `<div class="card" style="border-left-color:var(--bad)"><div class="chips" style="margin:0 0 6px"><span class="pill bad" style="text-transform:none">Divergência na separação</span>${btnTransf(p.lista_id, p.nrodav)}</div>${topo}
         <div class="res" style="cursor:default;border:0">${img({ imagem_url: p.original_img, descricao: p.original_desc, cod_produto: p.original_cod, ean: p.original_ean })}<div style="flex:1">
           <div class="itn">${esc(p.original_desc)}</div><div class="meta">Cód ${esc(p.original_cod || '')}</div>
           <div style="margin-top:4px">Pedido <b>${qf(ped)}</b> ${esc(p.original_unidade || '')} · Separado <b style="color:var(--bad)">${qf(sep)}</b> · ${sep ? 'parcial' : 'em falta'}</div>
@@ -674,7 +674,7 @@ function vPend() {
         <div class="acts"><button class="btn out grow" data-a="faltaRes" data-id="${p.id}" data-acao="devolver">${ic('i-undo')}Devolver</button><button class="btn ok grow" data-a="faltaRes" data-id="${p.id}" data-acao="aceitar">${ic('i-check')}Aceitar ${sep ? 'parcial' : 'falta'}</button></div></div>`;
     }
     const dp = (Number(p.sub_preco || 0) * Number(p.sub_qtd || 0)) - (Number(p.original_preco || 0) * Number(p.original_qtd || 0));
-    return `<div class="card" style="border-left-color:var(--warn)"><div class="chips" style="margin:0 0 6px"><span class="pill warn" style="text-transform:none">Substituição proposta</span></div>${topo}
+    return `<div class="card" style="border-left-color:var(--warn)"><div class="chips" style="margin:0 0 6px"><span class="pill warn" style="text-transform:none">Substituição proposta</span>${btnTransf(p.lista_id, p.nrodav)}</div>${topo}
     ${cmpBox({ desc: p.original_desc, cod: p.original_cod, img: p.original_img, qtd: p.original_qtd, un: p.original_unidade, preco: p.original_preco },
              { desc: p.sub_desc, cod: p.sub_cod, img: p.sub_img, qtd: p.sub_qtd, un: p.sub_unidade, preco: p.sub_preco, estoque: p.sub_estoque })}
     ${p.obs ? `<div class="meta" style="margin-top:8px">Obs. do separador: ${esc(p.obs)}</div>` : ''}
@@ -683,6 +683,7 @@ function vPend() {
   });
   return `<div class="ttl">Pendências</div><div class="sub">Substituições, faltas da separação e DAVs alterados no ERP — tudo passa por aqui antes da conferência</div>` + (cards.length ? '<div class="grid">' + cards.join('') + '</div>' : '<div class="empty">Nenhuma pendência em aberto.</div>');
 }
+const btnTransf = (id, dav) => podeDespacho() ? `<button class="btn out" style="margin-left:auto;padding:4px 10px;min-height:0;height:auto;font-size:12px" data-a="direcionar" data-id="${id}" data-dav="${esc(dav)}">${ic('i-swap')}Transferir</button>` : '';
 const statusNome = s => ({ em_despacho: 'no despacho', aguardando: 'aguardando separação', em_separacao: 'em separação', separado: 'separado', em_conferencia: 'em conferência', concluido: 'finalizado' }[s] || s || '');
 function cmpBox(o, s) {
   const to = Number(o.qtd || 0) * Number(o.preco || 0), ts = s.preco != null ? Number(s.qtd || 0) * Number(s.preco) : null;
@@ -706,13 +707,15 @@ function vFin() {
         ${alt ? `<span class="pill warn" style="text-transform:none">${alt} alteração(ões) · ${Number(f.valor_delta) > 0 ? '+' : ''}${brl(f.valor_delta)}</span>` : '<span class="pill ok" style="text-transform:none">sem alterações</span>'}
         ${fat ? '<span class="pill ok" style="text-transform:none">faturado</span>' : ''}</div>
       <div class="meta" style="margin-top:3px">${esc(f.nome_cliente)} · ${esc(f.canal_venda || '')} · ${brl(f.valortotal)}</div>
-      <div class="meta fmeta" style="margin-top:3px"><span>${ic('i-clock')}concluído ${dt(f.concluido_em)}</span><span>${ic('i-user')}conf. ${esc(f.conferente_nome || '—')}</span>
+      <div class="meta fmeta" style="margin-top:3px"><span>${ic('i-clock')}concluído ${dt(f.concluido_em)}</span><span>${ic('i-user')}conf. ${esc(f.conferente_nome || '—')}</span>${S.resp?.[f.id] ? `<span>Responsável: ${esc(nomeUser(S.resp[f.id]))}</span>` : ''}
         <span class="${area ? 'area' : 'area vazia'}">${ic('i-pin')}${area ? 'Área de separação: <b>' + esc(locNome(area)) + '</b>' : 'Área não definida'}</span>
         <span>${ic('i-box')}${S.vols[f.id] ? S.vols[f.id] + ' volume(s)' : 'sem volumes'}${S.etq[f.id] ? ' · etiqueta emitida' : ''}</span></div>
     </div>
     <div class="acts"><button class="btn out" data-a="openFin" data-id="${f.id}">Detalhes</button>
       <button class="btn out" data-a="expedicao" data-id="${f.id}">${ic('i-box')}Volumes e etiqueta</button>
-      ${fat ? '' : `<button class="btn ok" data-a="faturarConf" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-check')}Faturado</button>`}</div></div>`;
+      ${fat ? '' : `<button class="btn ok" data-a="faturarConf" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-check')}Faturado</button>`}
+      ${podeDespacho() && !fat ? `<button class="btn out" data-a="direcionar" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-swap')}Transferir</button>` : ''}
+      ${podeDespacho() && (!fat || isAdmin()) ? `<button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-canc')}Cancelar</button>` : ''}</div></div>`;
   }).join('') : '<div class="empty">Nenhum pedido finalizado.</div>');
 }
 function vCanc() {
