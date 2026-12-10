@@ -236,7 +236,7 @@ function render() {
       <td class="loc">${r.local_armazenagem ? `<span class="pill p-blue">${esc(locNome(r.local_armazenagem))}</span>` : '<button class="lk" data-a="volumes" data-id="' + r.id + '">definir</button>'}</td>
       <td><div>${dt(r.concluido_em)}</div><div class="meta">${esc(r.conferente_nome || '')}</div></td>
       <td><span class="pill ${ST[s][1]}">${ST[s][0]}</span>${r.etiqueta_emitida_em ? `<div class="meta">${dt(r.etiqueta_emitida_em)}${r.etiqueta_por ? ' · ' + esc(r.etiqueta_por.split(' ')[0]) : ''}</div>` : ''}</td>
-      <td class="acao"><div class="acts"><button class="btn ${s === 'pronto' ? 'pri' : 'out'}" data-a="imprimir" data-id="${r.id}" ${pode ? '' : 'disabled'}><svg class="i"><use href="#i-print"/></svg>${r.etiqueta_emitida_em ? 'Reimprimir' : 'Imprimir'}</button></div></td>
+      <td class="acao"><div class="acts"><button class="btn ${s === 'pronto' ? 'pri' : 'out'}" data-a="imprimir" data-id="${r.id}" ${pode ? '' : 'disabled'}><svg class="i"><use href="#i-print"/></svg>${r.etiqueta_emitida_em ? 'Reimprimir' : 'Imprimir'}</button>${S.prof?.role === 'admin' ? `<button class="lk" style="font-size:12px;color:var(--mut)" data-a="dispensar" data-id="${r.id}" data-dav="${esc(r.nrodav)}" title="Retirar do painel (pedido já expedido)">Retirar</button>` : ''}</div></td>
     </tr>`;
   }).join('') : `<tr><td colspan="10" class="empty">${S.loading ? 'Carregando…' : 'Nenhum pedido neste filtro.'}</td></tr>`;
   const prontosVis = l.filter(r => r.nf && r.volumes);
@@ -406,6 +406,11 @@ const H = {
   },
   imprimir: d => imprimir([d.id]),
   imprimirSel: () => imprimir([...S.sel]),
+  async dispensar(d) {
+    const m = prompt(`Retirar o DAV ${d.dav} do painel de etiquetas?\nMotivo:`, 'Pedido já expedido');
+    if (m === null) return;
+    if (await act('fn_pick_etiqueta_dispensar', { p_lista_id: d.id, p_motivo: m }, `DAV ${d.dav} retirado do painel`)) load(true);
+  },
   nf(d) {
     const r = S.rows.find(x => x.id === d.id); S._nf = { id: d.id, tipo: r?.nf_tipo === 'Cupom' && r?.nf_origem === 'manual' ? 'Cupom' : 'NotaFiscal' };
     openDlg(`<h3>Informar nota fiscal · DAV ${esc(r?.nrodav)}</h3>
