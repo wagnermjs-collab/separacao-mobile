@@ -189,6 +189,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 
 <div id="shade" data-a="close"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
+<input type="file" id="pdfin" accept="application/pdf,.pdf" hidden>
 <div id="toast"></div>
 <div id="print"></div>
 <div id="zoom" class="hide" role="dialog" aria-modal="true" aria-label="Foto do produto">
@@ -243,6 +244,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
@@ -295,6 +297,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 @media (min-width:1500px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.its{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 <script src="config.js"></script>
+<script src="lib/rascunho-pdf.js"></script>
 <script src="lib/supabase.min.js" onerror="this.remove()"></script>
 <script>window.supabase || document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>')</script>
 <script>
@@ -302,7 +305,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.17.0 · 2026-12-10';
+const VERSAO = 'v1.18.0 · 2026-12-10';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -465,7 +468,8 @@ function vDespacho() {
   const pool = poolFiltered(), shown = pool.slice(0, S.poolLim);
   const funil = S.funil.filter(match);
   let h = `<div class="ttl">Despacho de pedidos</div><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><div class="sub" style="margin:0">${funil.length} no funil · ${S.pool.length} no pool${S.cfg.pool_data_inicio ? ' · DAVs desde ' + esc(String(S.cfg.pool_data_inicio).split('-').reverse().join('/')) : ''}</div></div>
-    <button class="btn pri" data-a="rascNovo">${ic('i-plus')}Novo rascunho</button>
+    <button class="btn pri" data-a="rascPdf">${ic('i-file')}Importar PDF</button>
+    <button class="btn out" data-a="rascNovo">${ic('i-plus')}Novo rascunho</button>
     <button class="btn out" data-a="direcionar" data-todos="1">${ic('i-swap')}Passar pedidos</button></div><div style="height:12px"></div>`;
   h += `<div class="sec ${S.poolOpen ? '' : 'closed'}"><button class="sech" data-a="togglePool">${ic('i-box')}Pool de pedidos a puxar <span class="cnt">${pool.length}</span>${ic('i-down', 'ch')}</button><div class="secb">`;
   h += shown.length ? shown.map(r => `<div class="row"><div class="tx" data-a="davItens" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">
@@ -1016,6 +1020,7 @@ const H = {
     if (await act('fn_pick_nf_manual', { p_lista_id: S._exp.id, p_nf: v, p_tipo: S._nft }, `NF ${v} associada`)) H.expedicao({ id: S._exp.id });
   },
   async nfRem() { if (await act('fn_pick_nf_manual', { p_lista_id: S._exp.id, p_nf: null }, 'NF manual removida')) H.expedicao({ id: S._exp.id }); },
+  rascPdf() { const i = $('pdfin'); i.value = ''; i.onchange = () => i.files[0] && importarPDF(i.files[0]); i.click(); },
   rascNovo() { rascAbrir({ id: null, loja: S.rascLoja || '90', num: '', dados: {}, itens: [] }); },
   async rascEditar(d) {
     try { const r = await rpc('fn_pick_rascunho_get', { p_lista_id: d.id }); if (!r) return toast('Rascunho não encontrado.', 'err');
@@ -1032,6 +1037,7 @@ const H = {
     if (!R.dados.cliente) return toast('Informe o cliente.', 'err');
     if (!R.itens.length) return toast('Inclua ao menos um item.', 'err');
     if (R.itens.some(x => !(Number(x.qtd) > 0))) return toast('Há item com quantidade inválida.', 'err');
+    if (R.imp && impChecks(R).some(c => c.ok === false) && !$('rimpok')?.checked) return toast('A conferência com o PDF tem divergências. Corrija ou marque “Conferi com o PDF”.', 'err');
     b.disabled = true;
     const r = await act('fn_pick_rascunho_salvar', { p_lista_id: R.id, p_loja: R.loja, p_num: R.num, p_dados: R.dados,
       p_itens: R.itens.map(x => ({ cod: x.cod, ean: x.ean, descricao: x.descricao, unidade: x.unidade, qtd: Number(x.qtd), valor: x.valor })) },
@@ -1130,8 +1136,9 @@ const LOJAS = [['90', 'Loja 90'], ['1', 'Loja 1'], ['2', 'Loja 2'], ['3', 'Loja 
 function rascAbrir(R) {
   S._rasc = { ...R, res: [] };
   const D = R.dados || {};
-  openSheet(`<h3>${R.id ? 'Editar ' + davTxt('R' + (R.num || '')) : 'Novo rascunho'}</h3>
+  openSheet(`<h3>${R.id ? 'Editar ' + davTxt('R' + (R.num || '')) : R.imp ? 'Importar rascunho · PDF' : 'Novo rascunho'}</h3>
     <div class="meta">Separação antecipada: o pedido entra no Despacho e segue o funil normal. Faturamento e etiqueta só depois de vincular o DAV.</div>
+    ${R.imp ? '<div id="rimp"></div>' : ''}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px">
       <label class="fld"><span>Nº do rascunho</span><input id="rnum" value="${esc(R.num || '')}" placeholder="Ex.: 482 (opcional)" ${R.id ? 'disabled' : ''}></label>
       <label class="fld"><span>Cliente *</span><input id="rcli" value="${esc(D.cliente || '')}" placeholder="Nome ou razão social"></label>
@@ -1153,7 +1160,7 @@ function rascAbrir(R) {
 function rascLer() {
   const R = S._rasc; if (!$('rcli')) return;
   R.num = $('rnum').value.trim();
-  R.dados = { cliente: $('rcli').value.trim(), telefone: $('rtel').value.trim(), endereco: $('rend').value.trim(), envio: $('renv').value.trim(), obs: $('robs').value.trim() };
+  R.dados = { ...(R.dados || {}), cliente: $('rcli').value.trim(), telefone: $('rtel').value.trim(), endereco: $('rend').value.trim(), envio: $('renv').value.trim(), obs: $('robs').value.trim() };
   document.querySelectorAll('#rits input[data-k]').forEach(i => { const x = R.itens[i.dataset.k]; if (x) x.qtd = Number(String(i.value).replace(',', '.')) || 0; });
 }
 function rascDraw() {
@@ -1166,6 +1173,62 @@ function rascDraw() {
       <td class="n">${x.valor != null ? brl(x.valor) : '—'}</td><td class="n"><button class="btn out" style="padding:4px 8px;min-height:0;height:auto" data-a="rascRem" data-k="${k}" aria-label="Remover">✕</button></td></tr>`).join('')}</table>
       <div style="text-align:right;margin-top:6px"><b>${R.itens.length} item(ns) · ${brl(tot)}</b></div>` : '<div class="empty">Nenhum item. Bipe ou busque acima.</div>';
   $('rits').querySelectorAll('input[data-k]').forEach(i => i.addEventListener('change', () => rascDraw()));
+  if (R.imp && $('rimp')) $('rimp').innerHTML = impBanner(R);
+}
+// Conferência do PDF importado x itens do rascunho: nada pode ficar de fora
+function impChecks(R) {
+  const I = R.imp, ck = [];
+  const cods = new Set(R.itens.map(x => x.cod));
+  const faltam = I.itens.filter(p => !cods.has(p.cod));
+  const lidos = I.itens.length;
+  ck.push(I.qtdDeclarada == null ? { ok: false, t: 'O PDF não informa o total de produtos (Subtotal). Confira manualmente.' }
+    : { ok: I.qtdDeclarada === lidos, t: `Produtos no PDF: ${I.qtdDeclarada} · lidos: ${lidos}` });
+  ck.push(I.subtotal == null ? { ok: false, t: 'Subtotal não encontrado no PDF.' } : { ok: Math.abs(I.somaItens - I.subtotal) <= 0.02, t: `Soma dos itens lidos ${brl(I.somaItens)} · subtotal do PDF ${brl(I.subtotal)}` });
+  ck.push({ ok: !I.semCadastro.length, t: I.semCadastro.length ? `Sem cadastro no ERP (Referência): ${I.semCadastro.join(', ')}` : 'Todas as Referências existem no cadastro' });
+  ck.push({ ok: !faltam.length, t: faltam.length ? `Fora do rascunho: ${faltam.map(p => p.cod + ' ' + p.descricao).join('; ')}` : `Todos os ${lidos} produto(s) do PDF estão no rascunho` });
+  const qd = I.itens.filter(p => { const x = R.itens.find(y => y.cod === p.cod); return x && Number(x.qtd) !== Number(p.qtd); });
+  if (qd.length) ck.push({ ok: false, t: `Quantidade diferente do PDF: ${qd.map(p => p.cod + ' (PDF ' + qf(p.qtd) + ')').join(', ')}` });
+  I.avisos.forEach(a => ck.push({ ok: false, t: a }));
+  I.eanDif.forEach(a => ck.push({ ok: null, t: a }));
+  return ck;
+}
+function impBanner(R) {
+  const ck = impChecks(R), ruim = ck.some(c => c.ok === false);
+  return `<div class="banner ${ruim ? 'red' : ''}" style="display:block;margin-top:10px"><b>${ruim ? 'Confira antes de criar' : 'PDF conferido'}</b> · Rascunho #${esc(R.imp.num || '?')}${R.imp.data ? ' de ' + esc(R.imp.data) : ''}
+    <div style="margin-top:6px;display:grid;gap:3px">${ck.map(c => `<div style="display:flex;gap:6px;align-items:flex-start"><span style="color:${c.ok ? 'var(--ok)' : c.ok === false ? 'var(--bad)' : 'var(--warn)'};font-weight:700">${c.ok ? '✓' : c.ok === false ? '✕' : '!'}</span><span>${esc(c.t)}</span></div>`).join('')}</div>
+    ${ruim ? '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="rimpok" style="width:18px;height:18px;accent-color:var(--red)">Conferi com o PDF e quero criar mesmo assim</label>' : ''}</div>`;
+}
+async function importarPDF(file) {
+  openSheet('<h3>Importar rascunho</h3><div class="empty">Lendo o PDF…</div>');
+  try {
+    if (!window.pdfjsLib) {
+      const base = new URL('lib/pdfjs/', location.href).href;
+      let lib;
+      try { lib = await import(base + 'pdf.min.mjs'); window.pdfjsLib = lib; lib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.mjs'; }
+      catch (e) { lib = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs'); window.pdfjsLib = lib; lib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs'; }
+    }
+    const I = await RascunhoPDF.lerPDF(window.pdfjsLib, new Uint8Array(await file.arrayBuffer()));
+    if (!I.itens.length) throw new Error('Nenhum produto encontrado no PDF. Use a impressão do Rascunho da loja virtual.');
+    const loja = S.rascLoja || '90';
+    const cad = await rpc('fn_pick_produtos_por_cod', { p_cods: I.itens.map(i => i.cod), p_loja: loja }) || [];
+    const byCod = Object.fromEntries(cad.map(p => [p.cod_produto, p]));
+    I.semCadastro = I.itens.filter(i => !byCod[i.cod]).map(i => i.cod);
+    I.eanDif = I.itens.filter(i => { const p = byCod[i.cod], e = p && strip(p.ean || ''); return p && i.ean && e && e !== '0' && e !== i.ean; })
+      .map(i => `EAN do PDF diferente do cadastro em ${i.cod} (PDF ${i.ean} · cadastro ${strip(byCod[i.cod].ean)}) — a separação usa o código interno.`);
+    // soma itens repetidos com a mesma Referência
+    const itens = [];
+    for (const i of I.itens) {
+      if (!byCod[i.cod]) continue;
+      const p = byCod[i.cod], ex = itens.find(x => x.cod === i.cod);
+      if (ex) { ex.qtd += i.qtd || 0; continue; }
+      const e = strip(p.ean || '');
+      itens.push({ cod: i.cod, ean: e && e !== '0' ? e : (i.ean || null), descricao: p.descricao || i.descricao, unidade: p.unidade, qtd: i.qtd || 0, valor: i.unit != null ? i.unit : (p.preco != null ? Number(p.preco) : null) });
+    }
+    const pdfQ = {}; I.itens.forEach(i => { pdfQ[i.cod] = (pdfQ[i.cod] || 0) + (i.qtd || 0); });
+    I.itens = Object.entries(pdfQ).map(([cod, qtd]) => ({ ...I.itens.find(i => i.cod === cod), qtd }));
+    rascAbrir({ id: null, loja, num: I.num || '', imp: I, itens,
+      dados: { cliente: I.cliente, telefone: I.telefone, email: I.email, endereco: I.endereco, envio: I.envio, origem: 'pdf', arquivo: file.name, data_rascunho: I.data, frete: I.frete } });
+  } catch (e) { closeSheet(); toast('Não foi possível ler o PDF: ' + (e.message || e), 'err'); }
 }
 function rascAdd(p) {
   const R = S._rasc; rascLer();

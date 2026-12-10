@@ -8,3 +8,7 @@ Se o arquivo não estiver aqui, as páginas carregam automaticamente a mesma ver
 Código de barras das etiquetas térmicas:
 JsBarcode.all.min.js (v3.11.6, licença MIT) já está nesta pasta. Se faltar, as páginas usam o CDN:
 https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js
+
+pdfjs/ (pdf.js 6.2, licença Apache-2.0 em pdfjs/LICENSE) — leitura do PDF de Rascunho na importação.
+rascunho-pdf.js — leitor do PDF de Rascunho da loja virtual (Referência = código interno).
+Servidor IIS: o arquivo .mjs precisa do tipo text/javascript (já incluso no web.config do pacote).
