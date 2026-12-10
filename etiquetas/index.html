@@ -191,7 +191,7 @@ const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', cur
 const dt = ts => { if (!ts) return '—'; const d = new Date(ts); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
 const tc = s => String(s || '').toLowerCase().replace(/(^|[\s\-/])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase());
 let tt; function toast(m, k = '') { const t = $('toast'); t.textContent = m; t.className = 'on ' + k; clearTimeout(tt); tt = setTimeout(() => t.className = '', 2800); }
-const MOT = { nf_invalida: 'Número de NF inválido.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir.', nao_concluido: 'O pedido não está concluído.', volumes_invalidos: 'Informe entre 1 e 200 volumes.', somente_admin: 'Somente o administrador pode fazer isso.' };
+const MOT = { nf_invalida: 'Número de NF inválido.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir.', nao_concluido: 'O pedido não está concluído.', volumes_invalidos: 'Informe entre 1 e 200 volumes.', somente_admin: 'Somente o administrador pode fazer isso.', rascunho_sem_dav: 'Rascunho sem DAV: vincule o DAV no app de Separação antes de informar NF ou imprimir.' };
 async function rpc(fn, a = {}) { const { data, error } = await db.rpc(fn, a); if (error) throw error; return data; }
 async function act(fn, a, okMsg) {
   try { const r = await rpc(fn, a); if (r && r.ok === false) { toast(MOT[r.motivo] || r.motivo, 'err'); return null; } if (okMsg) toast(okMsg, 'ok'); return r || { ok: true }; }
@@ -199,11 +199,14 @@ async function act(fn, a, okMsg) {
 }
 
 /* ---------- status de cada pedido ---------- */
-const st = r => r.etiqueta_emitida_em ? 'emitida' : !r.nf ? 'sem_nf' : !r.volumes ? 'sem_vol' : 'pronto';
+const isRasc = v => /^R/.test(String(v ?? ''));
+const davTxt = v => isRasc(v) ? 'Rascunho #' + esc(String(v).slice(1)) : 'DAV ' + esc(v);
+const st = r => r.etiqueta_emitida_em ? 'emitida' : isRasc(r.nrodav) ? 'sem_dav' : !r.nf ? 'sem_nf' : !r.volumes ? 'sem_vol' : 'pronto';
 const ST = {
-  pronto: ['Pronto para etiquetar', 'p-ok'], sem_nf: ['Aguardando NF', 'p-warn'],
+  pronto: ['Pronto para etiquetar', 'p-ok'], sem_nf: ['Aguardando NF', 'p-warn'], sem_dav: ['Aguardando DAV (rascunho)', 'p-warn'],
   sem_vol: ['Gerar volumes', 'p-blue'], emitida: ['Etiqueta emitida', 'p-mut']
 };
+const grp = r => st(r) === 'sem_dav' ? 'sem_nf' : st(r);
 const FILTROS = [
   ['prontos', 'pronto', 'Prontos para etiquetar', 'NF emitida e volumes gerados', 'var(--ok)'],
   ['sem_vol', 'sem_vol', 'Sem volumes', 'Conferidos, falta informar volumes', 'var(--blue)'],
@@ -212,12 +215,12 @@ const FILTROS = [
 ];
 function visiveis() {
   const q = S.q.trim().toLowerCase(), f = FILTROS.find(x => x[0] === S.filtro);
-  return S.rows.filter(r => (!f || st(r) === f[1]) && (!q || [r.nrodav, r.pedidoweb, r.nf, r.nome_cliente, locNome(r.local_armazenagem)].some(v => String(v || '').toLowerCase().includes(q))));
+  return S.rows.filter(r => (!f || grp(r) === f[1]) && (!q || [r.nrodav, r.pedidoweb, r.nf, r.nome_cliente, locNome(r.local_armazenagem)].some(v => String(v || '').toLowerCase().includes(q))));
 }
 
 /* ---------- render ---------- */
 function render() {
-  const cont = k => S.rows.filter(r => st(r) === k).length;
+  const cont = k => S.rows.filter(r => grp(r) === k).length;
   $('kpis').innerHTML = FILTROS.map(([k, s, t, d, c]) => `<button class="kpi ${S.filtro === k ? 'on' : ''}" style="--c:${c}" data-a="filtro" data-f="${k}"><b>${cont(s)}</b><span>${t}</span><small>${d}</small></button>`).join('');
   const l = visiveis();
   [...S.sel].forEach(id => { const r = S.rows.find(x => x.id === id); if (!r || !r.nf || !r.volumes) S.sel.delete(id); });
@@ -225,7 +228,7 @@ function render() {
     const s = st(r), pode = !!(r.nf && r.volumes), dest = [tc(r.cidade), r.uf].filter(Boolean).join(' - ');
     return `<tr class="${S.sel.has(r.id) ? 'sel' : ''}">
       <td class="c0"><input type="checkbox" class="chk" data-a="tog" data-id="${r.id}" ${S.sel.has(r.id) ? 'checked' : ''} ${pode ? '' : 'disabled'} aria-label="Selecionar DAV ${esc(r.nrodav)}"></td>
-      <td><div class="dav">DAV ${esc(r.nrodav)} <em>· L${esc(r.loja)}</em></div><div class="meta">${r.pedidoweb ? 'Site #' + esc(r.pedidoweb) + ' · ' : ''}${esc(r.canal_venda || '')}</div></td>
+      <td><div class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em></div><div class="meta">${r.pedidoweb ? 'Site #' + esc(r.pedidoweb) + ' · ' : ''}${esc(r.canal_venda || '')}</div></td>
       <td class="cli"><div class="nm" style="font-weight:600" title="${esc(r.nome_cliente || '')}">${esc(r.nome_cliente || '')}</div><div class="meta">${brl(r.valortotal)}${r.vendedor ? ' · ' + esc(r.vendedor) : ''}</div></td>
       <td class="dst"><div>${esc(dest || '—')}</div><div class="meta">${r.cep ? 'CEP ' + esc(r.cep) : 'Sem CEP'}${r.tipo_entrega ? ' · ' + esc(r.tipo_entrega) : ''}</div></td>
       <td class="nf-c">${r.nf ? `<div style="font-weight:700">${esc(r.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(r.nf)}</div>${r.nf_origem === 'manual'
@@ -266,7 +269,7 @@ const TIPOS = ['Caixa', 'Fardo', 'Saco', 'Pacote', 'Galão', 'Outro'];
 function vSync() { document.querySelectorAll('[data-vt]').forEach(s => S._v[s.dataset.vt].tipo = s.value); document.querySelectorAll('[data-vp]').forEach(i => S._v[i.dataset.vp].peso_kg = i.value); }
 function drawVol() {
   const e = S._e, n = S._v.length;
-  openDlg(`<h3>Volumes · DAV ${esc(e.nrodav)}</h3><div class="meta" style="font-size:14px">${esc(e.cliente || '')}${e.nf ? ' · NF ' + esc(e.nf) : ' · aguardando NF'}</div>
+  openDlg(`<h3>Volumes · ${davTxt(e.nrodav)}</h3><div class="meta" style="font-size:14px">${esc(e.cliente || '')}${e.nf ? ' · NF ' + esc(e.nf) : ' · aguardando NF'}</div>
     <div style="display:flex;align-items:center;gap:12px;margin-top:14px"><div class="step"><button data-a="vstep" data-d="-1" aria-label="Menos">−</button><input value="${n}" readonly aria-label="Quantidade de volumes"><button data-a="vstep" data-d="1" aria-label="Mais">+</button></div>
     <span class="meta" style="flex:1">${n} volume(s)</span>${n > 1 ? '<button class="btn out" data-a="vtodos">Tipo do 1º para todos</button>' : ''}</div>
     ${S._v.map((v, k) => `<div class="vrow"><b>${k + 1}</b><select data-vt="${k}" aria-label="Tipo do volume ${k + 1}">${TIPOS.map(t => `<option ${t === v.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select><input data-vp="${k}" inputmode="decimal" placeholder="Peso kg" value="${esc(v.peso_kg ?? '')}" aria-label="Peso do volume ${k + 1}"></div>`).join('')}
