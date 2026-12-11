@@ -62,7 +62,7 @@ nav i{position:absolute;top:6px;left:calc(50% + 6px);font:700 10px/16px var(--hd
   <button class="hbtn" id="cfgb" data-a="profile" aria-label="Configurações" title="Configurações" hidden><svg class="i"><use href="#i-gear"/></svg></button>
 </header>
 <div id="tool" class="hide">
-  <div class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Buscar por DAV ou cliente…" autocomplete="off"></div>
+  <div class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Buscar por DAV, cliente ou pedido do site…" autocomplete="off"></div>
   <div class="dates" id="dates"><label>De<input type="date" id="de"></label><label>Até<input type="date" id="ate"></label></div>
 </div>
 
@@ -310,7 +310,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.18.3 · 2026-12-11';
+const VERSAO = 'v1.19.0 · 2026-12-11';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -366,7 +366,7 @@ const dt = ts => { if (!ts) return '—'; const d = new Date(ts); return d.toLoc
 const dEm = (d, h) => d ? `${d.slice(8, 10)}/${d.slice(5, 7)} ${String(h || '').slice(0, 5)}` : '—';
 const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
-const match = r => { const q = S.q.trim().toLowerCase(); if (!q) return true; return String(r.nrodav).includes(q) || String(r.nome_cliente || '').toLowerCase().includes(q); };
+const match = r => { const q = S.q.trim().toLowerCase(); if (!q) return true; return String(r.nrodav).includes(q) || String(r.nome_cliente || '').toLowerCase().includes(q) || String(siteNum(r.nrodav, r.loja) || '').includes(q.replace(/^(site\s*)?#/, '')) || (q === 'site' && !!siteNum(r.nrodav, r.loja)); };
 function prazo(p) {
   if (!p) return '';
   const m = Math.round((new Date(p) - Date.now()) / 60000), a = Math.abs(m);
@@ -428,6 +428,9 @@ async function loadAll(silent) {
     S.vols = {}; (vs || []).forEach(v => { S.vols[v.lista_id] = (S.vols[v.lista_id] || 0) + 1; });
   }
   try { S.cfg = await rpc('fn_pick_config_get') || {}; } catch (e) {}
+  if (!S.siteEm || Date.now() - S.siteEm > 5 * 60000) {   // DAVs com Nº Pedido = pedido do site (atualiza a cada 5 min)
+    try { const r = await rpc('fn_pick_pedidos_site', { p_dias: 90 }) || []; S.site = Object.fromEntries(r.map(x => [x.loja + '|' + x.nrodav, x.pedidoweb])); S.siteEm = Date.now(); } catch (e) {}
+  }
   if (!S.users.length) try { S.users = await rpc('fn_pick_usuarios_despacho') || []; } catch (e) {}
   const err = [pool, fs, fc].find(r => r.status === 'rejected');
   if (err && !silent) toast('Falha ao carregar: ' + (err.reason?.message || ''), 'err');
@@ -478,7 +481,7 @@ function vDespacho() {
     <button class="btn out" data-a="direcionar" data-todos="1">${ic('i-swap')}Passar pedidos</button></div><div style="height:12px"></div>`;
   h += `<div class="sec ${S.poolOpen ? '' : 'closed'}"><button class="sech" data-a="togglePool">${ic('i-box')}Pool de pedidos a puxar <span class="cnt">${pool.length}</span>${ic('i-down', 'ch')}</button><div class="secb">`;
   h += shown.length ? shown.map(r => `<div class="row"><div class="tx" data-a="davItens" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">
-      <div class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em></div>
+      <div class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em>${siteTag(r.nrodav, r.loja)}</div>
       <div class="meta">${esc(r.nome_cliente)} · ${dEm(r.dataemissao, r.horaemissao)} · ${r.itens} ${r.itens == 1 ? 'item' : 'itens'} · ${brl(r.valortotal)}</div>
       <div style="margin-top:5px"><span class="pill">${esc(r.vendedor || '—')}</span></div></div>
       <button class="btn pri" data-a="puxar" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">${ic('i-plus')}Puxar</button></div>`).join('')
@@ -498,7 +501,7 @@ function cardFunil(l) {
   const c = classe(l.classificacao_id), et = S.etapas.find(e => e.id === l.funil_etapa_id);
   const pode = et?.dispara_separacao && c;
   return `<div class="card" style="border-left-color:${esc(c?.cor || 'var(--line)')}">
-    <div class="ctop"><div class="tx" data-a="davItens" data-l="${esc(l.loja)}" data-d="${esc(l.nrodav)}"><div class="dav">${davTxt(l.nrodav)} <em>· L${esc(l.loja)}</em></div>
+    <div class="ctop"><div class="tx" data-a="davItens" data-l="${esc(l.loja)}" data-d="${esc(l.nrodav)}"><div class="dav">${davTxt(l.nrodav)} <em>· L${esc(l.loja)}</em>${siteTag(l.nrodav, l.loja)}</div>
     <div class="meta">${esc(l.nome_cliente)} · ${brl(l.valortotal)} · ${esc(l.canal_venda || '')}</div>${isRasc(l.nrodav) ? '<div style="margin-top:4px">' + tagRasc(l.nrodav) + '</div>' : ''}</div>${prazo(l.prazo_limite)}</div>
     <div class="lbl">Classificação</div>
     <div class="chips">${S.classes.map(k => `<button class="chip ${k.id === l.classificacao_id ? 'on' : ''}" style="color:${esc(k.cor)}" data-a="classe" data-id="${l.id}" data-c="${k.id}"><span class="dot" style="background:${esc(k.cor)}"></span><span style="color:var(--ink)">${esc(k.nome)}</span></button>`).join('')}</div>
@@ -525,7 +528,7 @@ function filaCard(r, kind) {
   const bloqueado = emCurso && quem && !me;
   return `<div class="card" style="border-left-color:${esc(r.classe_cor || 'var(--line)')}">
     <div class="tx" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}" style="cursor:pointer">
-      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em></span>
+      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em>${siteTag(r.nrodav, r.loja)}</span>
         ${r.classe_nome ? `<span class="pill" style="text-transform:none;color:${esc(r.classe_cor)};background:color-mix(in srgb,${esc(r.classe_cor)} 16%,transparent)">${esc(r.classe_nome)}</span>` : ''}${st}
         ${Number(r.retorno_itens) ? `<span class="pill bad" style="text-transform:none">${r.retorno_itens} retorno</span>` : ''}${tagRasc(r.nrodav)}</div>
       <div class="meta" style="margin-top:4px">${esc(r.nome_cliente)} · ${esc(r.canal_venda || '')} · ${brl(r.valortotal)}</div>
@@ -568,7 +571,7 @@ function detHead(kind) {
   const l = S.lista || {}, tot = S.items.length;
   const done = kind === 'sep' ? S.items.filter(i => i.status_sep !== 'pendente').length : S.items.filter(i => i.status_conf === 'conferido' || i.status_sep === 'em_falta').length;
   return `<div class="dhd"><button class="back" data-a="back">${ic('i-left')}Voltar</button>
-    <div class="ctop" style="margin-top:2px"><div class="tx"><div class="dav">${davTxt(l.nrodav || '')} <em>· L${esc(l.loja || '')}</em></div><div class="meta">${esc(l.nome_cliente || '')} · ${brl(l.valortotal)}</div></div>${prazo(l.prazo_limite)}</div>
+    <div class="ctop" style="margin-top:2px"><div class="tx"><div class="dav">${davTxt(l.nrodav || '')} <em>· L${esc(l.loja || '')}</em>${siteTag(l.nrodav || '', l.loja || '')}</div><div class="meta">${esc(l.nome_cliente || '')} · ${brl(l.valortotal)}</div></div>${prazo(l.prazo_limite)}</div>
     <div class="bar"><b style="width:${tot ? Math.round(done / tot * 100) : 0}%"></b></div>
     <div class="scan"><div class="srch">${ic('i-search')}<input id="scanIn" inputmode="numeric" placeholder="Bipe ou digite o EAN / código" autocomplete="off" enterkeyhint="go"></div>
       <button class="btn pri" data-a="scanCam" aria-label="Ler com a câmera" style="width:48px;padding:0">${ic('i-cam')}</button></div>
@@ -662,7 +665,7 @@ function vPend() {
   l.forEach(p => { const k = p.origem === 'reconciliacao' ? 'r:' + p.lista_id : p.id; if (!grupos[k]) { grupos[k] = []; ordem.push(k); } grupos[k].push(p); });
   const cards = ordem.map(k => {
     const g = grupos[k], p = g[0];
-    const topo = `<div class="ctop"><div class="tx"><div class="dav">${davTxt(p.nrodav)} <em>· L${esc(p.loja)}</em></div><div class="meta">${esc(p.nome_cliente)}${p.criada_por_nome ? ' · por ' + esc(p.criada_por_nome) : ''} em ${dt(p.criada_em)}</div></div>${prazo(p.prazo_limite)}</div>`;
+    const topo = `<div class="ctop"><div class="tx"><div class="dav">${davTxt(p.nrodav)} <em>· L${esc(p.loja)}</em>${siteTag(p.nrodav, p.loja)}</div><div class="meta">${esc(p.nome_cliente)}${p.criada_por_nome ? ' · por ' + esc(p.criada_por_nome) : ''} em ${dt(p.criada_em)}</div></div>${prazo(p.prazo_limite)}</div>`;
     if (p.origem === 'reconciliacao') {
       const canc = g.some(x => x.detalhe?.cancelado_erp);
       const linhas = g.filter(x => !x.detalhe?.cancelado_erp).map(x => {
@@ -699,6 +702,8 @@ function vPend() {
   return `<div class="ttl">Pendências</div><div class="sub">Substituições, faltas da separação e DAVs alterados no ERP — tudo passa por aqui antes da conferência</div>` + (cards.length ? '<div class="grid">' + cards.join('') + '</div>' : '<div class="empty">Nenhuma pendência em aberto.</div>');
 }
 const btnTransf = (id, dav) => podeDespacho() ? `<button class="btn out" style="margin-left:auto;padding:4px 10px;min-height:0;height:auto;font-size:12px" data-a="direcionar" data-id="${id}" data-dav="${esc(dav)}">${ic('i-swap')}Transferir</button>` : '';
+const siteNum = (nrodav, loja) => S.site ? S.site[String(loja ?? '') + '|' + String(nrodav ?? '')] : null;
+const siteTag = (nrodav, loja) => { const n = siteNum(nrodav, loja); return n ? ` <span class="pill" style="text-transform:none;background:#0ea5e91f;color:#0369a1;vertical-align:middle" title="Pedido da loja virtual">Site #${esc(n)}</span>` : ''; };
 const isRasc = v => /^R/.test(String(v ?? ''));
 const davTxt = v => { v = String(v ?? ''); return isRasc(v) ? 'Rascunho #' + esc(v.slice(1)) : 'DAV ' + esc(v); };
 const tagRasc = v => isRasc(v) ? '<span class="pill" style="text-transform:none;background:#7c3aed1f;color:#7c3aed">rascunho · sem DAV</span>' : '';
@@ -722,7 +727,7 @@ function vFin() {
     const alt = Number(f.n_alteracoes), area = S.loc[f.id];
     return `<div class="card fin" style="border-left-color:${fat ? 'var(--ok)' : alt ? 'var(--warn)' : 'var(--blue)'}">
     <div class="tx" data-a="openFin" data-id="${f.id}" style="cursor:pointer">
-      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(f.nrodav)} <em>· L${esc(f.loja)}</em></span>
+      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(f.nrodav)} <em>· L${esc(f.loja)}</em>${siteTag(f.nrodav, f.loja)}</span>
         ${alt ? `<span class="pill warn" style="text-transform:none">${alt} alteração(ões) · ${Number(f.valor_delta) > 0 ? '+' : ''}${brl(f.valor_delta)}</span>` : '<span class="pill ok" style="text-transform:none">sem alterações</span>'}
         ${fat ? '<span class="pill ok" style="text-transform:none">faturado</span>' : ''}${isRasc(f.nrodav) ? '<span class="pill" style="text-transform:none;background:#7c3aed1f;color:#7c3aed">aguardando DAV</span>' : ''}</div>
       <div class="meta" style="margin-top:3px">${esc(f.nome_cliente)} · ${esc(f.canal_venda || '')} · ${brl(f.valortotal)}</div>
@@ -741,7 +746,7 @@ function vFin() {
 function vCanc() {
   const l = S.canc.filter(match);
   return `<div class="ttl">Cancelados</div><div class="sub">${l.length} pedido(s)</div>` + (l.length ? l.map(c => `<div class="card" style="border-left-color:var(--bad)">
-    <div class="ctop"><div class="tx"><div class="dav">${davTxt(c.nrodav)} <em>· L${esc(c.loja)}</em></div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
+    <div class="ctop"><div class="tx"><div class="dav">${davTxt(c.nrodav)} <em>· L${esc(c.loja)}</em>${siteTag(c.nrodav, c.loja)}</div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
     ${c.cancelado_obs ? `<div class="meta" style="margin-top:6px">“${esc(c.cancelado_obs)}”</div>` : ''}
     <div class="meta" style="margin-top:6px">${esc(c.cancelado_por_nome || '—')} · ${dt(c.cancelado_em)}</div>
     ${S.prof?.role === 'admin' ? `<div class="acts"><button class="btn out grow" data-a="reabrir" data-id="${c.id}" data-dav="${esc(c.nrodav)}">${ic('i-undo')}Voltar para o pool</button></div>` : ''}</div>`).join('') : '<div class="empty">Nenhum pedido cancelado.</div>');

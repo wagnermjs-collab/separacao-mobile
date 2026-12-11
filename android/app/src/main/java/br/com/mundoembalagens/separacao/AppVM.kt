@@ -151,6 +151,10 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             if (System.currentTimeMillis() - ultRecon > 5 * 60_000) {
                 ultRecon = System.currentTimeMillis()
                 runCatching { Sb.rpc("fn_pick_reconciliar_erp") }
+                runCatching {
+                    siteMap = Sb.rpc("fn_pick_pedidos_site", JSONObject().put("p_dias", 90)).arr().objs()
+                        .associate { "${it.s("loja")}|${it.s("nrodav")}" to (it.s("pedidoweb") ?: "") }
+                }
             }
             val p = async { runCatching { Sb.rpc("fn_pick_pool").arr().objs() }.getOrNull() }
             val fu = async {

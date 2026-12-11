@@ -356,11 +356,18 @@ fun Pill(t: String, fg: Color = Ink, bg: Color = Soft) {
 
 @Composable
 fun DavTitle(dav: String?, loja: String?) {
-    Text(buildAnnotatedString {
-        withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Ink)) { append(davTxt(dav)) }
-        withStyle(SpanStyle(color = Mut)) { append(" · L${loja ?: ""}") }
-    }, fontSize = 17.sp)
+    val site = siteMap["${loja ?: ""}|${dav ?: ""}"]
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(buildAnnotatedString {
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = Ink)) { append(davTxt(dav)) }
+            withStyle(SpanStyle(color = Mut)) { append(" · L${loja ?: ""}") }
+        }, fontSize = 17.sp)
+        if (site != null) Box(Modifier.padding(start = 6.dp)) { Pill("Site #$site", Color(0xFF0369A1), Color(0x1F0EA5E9)) }
+    }
 }
+
+/** DAVs com Nº Pedido (pedido da loja virtual): "loja|nrodav" -> nº do pedido */
+var siteMap by mutableStateOf<Map<String, String>>(emptyMap())
 
 @Composable
 fun PrazoText(ts: String?) {
