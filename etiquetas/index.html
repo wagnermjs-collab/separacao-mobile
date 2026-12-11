@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
+[hidden]{display:none!important}
 /* VOICE: painel de expedição, direto e operacional. IDEIA: a mesa de etiquetagem — fila do que está pronto para colar na caixa.
    PICTURE: a própria tabela de pedidos com o status da etiqueta. COLOUR: navy do sistema, vermelho da marca, verde = pronto.
    TYPE: Barlow / Barlow Semi Condensed, como o app de separação. LAYOUT: cabeçalho, 4 indicadores clicáveis, filtros, tabela. */
@@ -38,6 +39,7 @@ header small{display:block;font:500 12px Barlow;color:#b9b9d0;margin-top:3px}
   <div class="brand"><img src="logo.png" alt="O Mundo das Embalagens"><div><h1>Etiquetas de separação</h1><small id="sub">Pedidos finalizados prontos para etiquetar</small></div></div>
   <button class="hb" data-a="refresh" id="rbtn" title="Atualizar"><svg class="i"><use href="#i-ref"/></svg><span>Atualizar</span></button>
   <button class="hb" data-a="config" title="Configurações"><svg class="i"><use href="#i-cfg"/></svg><span id="fmtLbl">Etiqueta</span></button>
+  <button class="hb" id="ubtn" data-a="sair" title="Sair"><svg class="i"><use href="#i-out"/></svg><span id="uname">—</span></button>
 </header>
 
 <style>
@@ -474,6 +476,7 @@ async function start(user) {
   if (p && p.ativo === false) { await sb.auth.signOut(); $('lerr').textContent = 'Usuário inativo.'; return; }
   S.prof = p || {};
   if ($('uname')) $('uname').textContent = (S.prof.nome_exibicao || user.email).split(' ')[0];
+  if (window.SEP_CONFIG?.intranet && $('ubtn')) $('ubtn').hidden = true;  // na Intranet o usuário já aparece no portal
   $('login').classList.add('hide'); $('hdr').classList.remove('hide'); $('main').classList.remove('hide');
   await load();
   setInterval(() => { if (!document.hidden && !$('dlg').classList.contains('on')) load(true); }, 60000);
