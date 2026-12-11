@@ -302,7 +302,9 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         if (act("fn_pick_definir_modalidade", JSONObject().put("p_lista_id", id).put("p_modalidade", m)) == null) mod = ant
     }
     fun enviar(id: String) = go {
-        if (mod[id] == null) { toast("Informe se o pedido é para entrega ou retirada no CD.", true); return@go } if (act("fn_pick_enviar_separacao", JSONObject().put("p_lista_id", id), "Enviado para a separação") != null) loadAll() }
+        if (mod[id] == null) { toast("Informe se o pedido é para entrega ou retirada no CD.", true); return@go }
+        if (act("fn_pick_enviar_separacao", JSONObject().put("p_lista_id", id), "Enviado para a separação") != null) loadAll()
+    }
     fun cancelar(id: String, motivo: String, obs: String) = go {
         if (act("fn_pick_cancelar", JSONObject().put("p_lista_id", id).put("p_motivo", motivo).put("p_obs", obs.ifBlank { JSONObject.NULL }), "Pedido cancelado") != null) {
             dialog = null; if (det?.second == id) det = null; loadAll()
