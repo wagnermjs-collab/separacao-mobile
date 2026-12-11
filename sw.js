@@ -1,6 +1,6 @@
 // Service worker: guarda a "casca" do app para abrir rápido e offline.
 // Dados do Supabase NUNCA são cacheados (sempre vão à rede).
-const CACHE = 'separacao-v1.18.2';
+const CACHE = 'separacao-v1.18.3';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
