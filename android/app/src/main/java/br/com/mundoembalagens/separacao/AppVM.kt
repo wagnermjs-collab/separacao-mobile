@@ -159,7 +159,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             val p = async { runCatching { Sb.rpc("fn_pick_pool").arr().objs() }.getOrNull() }
             val fu = async {
                 runCatching {
-                    Sb.select("pick_lista?select=id,loja,nrodav,nome_cliente,canal_venda,vendedor,valortotal,funil_etapa_id,classificacao_id,prazo_limite,despachado_em,despachado_por&status=eq.em_despacho&order=despachado_em").objs()
+                    Sb.select("pick_lista?select=id,loja,nrodav,nome_cliente,canal_venda,vendedor,valortotal,funil_etapa_id,classificacao_id,prazo_limite,despachado_em,despachado_por,modalidade&status=eq.em_despacho&order=despachado_em").objs()
                 }.getOrNull()
             }
             val et = async { runCatching { Sb.rpc("fn_pick_etapa_listar").arr().objs() }.getOrNull() }
@@ -178,6 +178,11 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             fsep = fs.await()
             p.await()?.let { pool = it }
             fu.await()?.let { l -> funil = if (role == "vendedor") l.filter { it.s("despachado_por") == me } else l }
+            runCatching {
+                val m = Sb.rpc("fn_pick_modalidades").arr().objs().associate { (it.s("id") ?: "") to (it.s("modalidade") ?: "") }.toMutableMap()
+                funil.forEach { f -> f.s("modalidade")?.let { m[f.s("id") ?: ""] = it } }
+                mod = m
+            }
             et.await()?.let { l -> etapas = l.filter { it.b("ativo") }.sortedBy { it.optInt("ordem") } }
             cl.await()?.let { l -> classes = l.filter { it.b("ativo") }.sortedBy { it.optInt("ordem") } }
             fc.await()?.let { fconf = it }
@@ -291,7 +296,13 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     }
     fun classe(id: String, c: String) = go { if (act("fn_pick_definir_classe", JSONObject().put("p_lista_id", id).put("p_classificacao_id", c)) != null) loadAll() }
     fun etapa(id: String, e: String) = go { if (act("fn_pick_mover_etapa", JSONObject().put("p_lista_id", id).put("p_etapa_id", e)) != null) loadAll() }
-    fun enviar(id: String) = go { if (act("fn_pick_enviar_separacao", JSONObject().put("p_lista_id", id), "Enviado para a separação") != null) loadAll() }
+    var mod by mutableStateOf<Map<String, String>>(emptyMap())
+    fun modalidade(id: String, m: String) = go {
+        val ant = mod; mod = mod + (id to m)
+        if (act("fn_pick_definir_modalidade", JSONObject().put("p_lista_id", id).put("p_modalidade", m)) == null) mod = ant
+    }
+    fun enviar(id: String) = go {
+        if (mod[id] == null) { toast("Informe se o pedido é para entrega ou retirada no CD.", true); return@go } if (act("fn_pick_enviar_separacao", JSONObject().put("p_lista_id", id), "Enviado para a separação") != null) loadAll() }
     fun cancelar(id: String, motivo: String, obs: String) = go {
         if (act("fn_pick_cancelar", JSONObject().put("p_lista_id", id).put("p_motivo", motivo).put("p_obs", obs.ifBlank { JSONObject.NULL }), "Pedido cancelado") != null) {
             dialog = null; if (det?.second == id) det = null; loadAll()

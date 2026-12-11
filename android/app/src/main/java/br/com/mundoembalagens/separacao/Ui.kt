@@ -42,6 +42,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Check
@@ -355,7 +357,7 @@ fun Pill(t: String, fg: Color = Ink, bg: Color = Soft) {
 }
 
 @Composable
-fun DavTitle(dav: String?, loja: String?) {
+fun DavTitle(dav: String?, loja: String?, mod: String? = null) {
     val site = siteMap["${loja ?: ""}|${dav ?: ""}"]
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(buildAnnotatedString {
@@ -363,6 +365,8 @@ fun DavTitle(dav: String?, loja: String?) {
             withStyle(SpanStyle(color = Mut)) { append(" · L${loja ?: ""}") }
         }, fontSize = 17.sp)
         if (site != null) Box(Modifier.padding(start = 6.dp)) { Pill("Site #$site", Color(0xFF0369A1), Color(0x1F0EA5E9)) }
+        if (mod == "entrega") Box(Modifier.padding(start = 6.dp)) { Pill("Entrega", Color(0xFF15803D), Color(0x1F16A34A)) }
+        if (mod == "retirada") Box(Modifier.padding(start = 6.dp)) { Pill("Retirada no CD", Color(0xFF7E22CE), Color(0x1FA855F7)) }
     }
 }
 
@@ -478,11 +482,12 @@ fun FunilCard(vm: AppVM, l: JSONObject) {
     val id = l.s("id") ?: return
     val c = vm.classes.firstOrNull { it.s("id") == l.s("classificacao_id") }
     val et = vm.etapas.firstOrNull { it.s("id") == l.s("funil_etapa_id") }
-    val pode = et?.b("dispara_separacao") == true && c != null
+    val md = vm.mod[id]
+    val pode = et?.b("dispara_separacao") == true && c != null && md != null
     CardBar(cor(c?.s("cor"))) {
         Row(verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f).clickable { vm.davItens(l.s("loja") ?: "", l.s("nrodav") ?: "") }) {
-                DavTitle(l.s("nrodav"), l.s("loja"))
+                DavTitle(l.s("nrodav"), l.s("loja"), vm.mod[l.s("lista_id") ?: l.s("id") ?: ""])
                 Meta("${l.s("nome_cliente") ?: ""} · ${brl(l.d("valortotal"))} · ${l.s("canal_venda") ?: ""}")
             }
             PrazoText(l.s("prazo_limite"))
@@ -496,6 +501,13 @@ fun FunilCard(vm: AppVM, l: JSONObject) {
                     leadingIcon = { Box(Modifier.size(9.dp).background(cor(k.s("cor")), CircleShape)) }
                 )
             }
+        }
+        Meta("ENTREGA OU RETIRADA", size = 11)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(selected = md == "entrega", onClick = { vm.modalidade(id, "entrega") }, label = { Text("Entrega") },
+                leadingIcon = { Icon(Icons.Filled.LocalShipping, null, Modifier.size(16.dp)) })
+            FilterChip(selected = md == "retirada", onClick = { vm.modalidade(id, "retirada") }, label = { Text("Retirada no CD") },
+                leadingIcon = { Icon(Icons.Filled.Store, null, Modifier.size(16.dp)) })
         }
         Meta("ETAPA", size = 11)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -511,9 +523,11 @@ fun FunilCard(vm: AppVM, l: JSONObject) {
         }
         if (!pode) Meta(
             when {
-                c == null && et?.b("dispara_separacao") != true -> "Defina a classificação e mova para uma etapa que libera a separação."
-                c == null -> "Defina a classificação."
-                else -> "Mova para uma etapa que libera a separação."
+                else -> "Para enviar: " + listOfNotNull(
+                    if (c == null) "defina a classificação" else null,
+                    if (md == null) "informe se é entrega ou retirada no CD" else null,
+                    if (et?.b("dispara_separacao") != true) "mova para uma etapa que libera a separação" else null
+                ).joinToString(", ") + "."
             }, size = 12
         )
     }
@@ -542,7 +556,7 @@ fun FilaCard(vm: AppVM, r: JSONObject, kind: String) {
     val classe = cor(r.s("classe_cor"))
     CardBar(classe, onClick = { vm.openDet(kind, id) }) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            DavTitle(r.s("nrodav"), r.s("loja"))
+            DavTitle(r.s("nrodav"), r.s("loja"), vm.mod[r.s("lista_id") ?: r.s("id") ?: ""])
             r.s("classe_nome")?.let { Pill(it, classe, classe.copy(alpha = .15f)) }
             if (emCurso) Pill(if (kind == "sep") "em separação" else "em conferência", Blue, Blue.copy(alpha = .13f))
             if (r.optInt("retorno_itens") > 0) Pill("${r.optInt("retorno_itens")} retorno", Bad, Bad.copy(alpha = .13f))
@@ -620,7 +634,7 @@ fun Detalhe(vm: AppVM) {
             else vm.items.count { it.s("status_conf") == "conferido" || it.s("status_sep") == "em_falta" }
             Row(verticalAlignment = Alignment.Top) {
                 Column(Modifier.weight(1f)) {
-                    DavTitle(l.s("nrodav"), l.s("loja"))
+                    DavTitle(l.s("nrodav"), l.s("loja"), vm.mod[l.s("lista_id") ?: l.s("id") ?: ""])
                     Meta("${l.s("nome_cliente") ?: ""} · ${brl(l.d("valortotal"))}", size = 12)
                 }
                 PrazoText(l.s("prazo_limite"))
@@ -983,7 +997,7 @@ fun PendTopo(p: JSONObject, rotulo: String, fg: Color, vm: AppVM? = null) {
     }
     Row(Modifier.padding(top = 6.dp)) {
         Column(Modifier.weight(1f)) {
-            DavTitle(p.s("nrodav"), p.s("loja"))
+            DavTitle(p.s("nrodav"), p.s("loja"), vm?.mod?.get(p.s("lista_id") ?: p.s("id") ?: ""))
             Meta("${p.s("nome_cliente") ?: ""}${p.s("criada_por_nome")?.let { " · por $it" } ?: ""} em ${dt(p.s("criada_em"))}", size = 12)
         }
         PrazoText(p.s("prazo_limite"))
@@ -1096,7 +1110,7 @@ fun Finalizados(vm: AppVM) {
             CardBar(if (fat) Ok else Blue, onClick = { vm.abrirFin(f) }) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f)) {
-                        DavTitle(f.s("nrodav"), f.s("loja"))
+                        DavTitle(f.s("nrodav"), f.s("loja"), vm.mod[f.s("lista_id") ?: f.s("id") ?: ""])
                         Meta("${f.s("nome_cliente") ?: ""} · ${brl(f.d("valortotal"))}")
                     }
                     if (fat) Pill("Faturado", Ok, Ok.copy(alpha = .13f)) else Pill("A faturar", Blue, Blue.copy(alpha = .13f))
@@ -1130,7 +1144,7 @@ fun Cancelados(vm: AppVM) {
             CardBar(Bad) {
                 Row(verticalAlignment = Alignment.Top) {
                     Column(Modifier.weight(1f)) {
-                        DavTitle(c.s("nrodav"), c.s("loja"))
+                        DavTitle(c.s("nrodav"), c.s("loja"), vm.mod[c.s("lista_id") ?: c.s("id") ?: ""])
                         Meta("${c.s("nome_cliente") ?: ""} · ${brl(c.d("valortotal"))} · ${c.s("vendedor") ?: ""}")
                     }
                     Pill(c.s("cancelado_motivo") ?: "Cancelado", Bad, Bad.copy(alpha = .13f))
@@ -1335,7 +1349,7 @@ fun FinDlg(vm: AppVM, d: Dlg.Fin) {
     var tipo by remember(d) { mutableStateOf(d.exp?.optJSONArray("volumes")?.optJSONObject(0)?.s("tipo") ?: "Caixa") }
     var local by remember(d) { mutableStateOf(d.exp?.s("local")) }
     FullDlg({ vm.dialog = null }) {
-        DavTitle(f.s("nrodav"), f.s("loja"))
+        DavTitle(f.s("nrodav"), f.s("loja"), vm.mod[f.s("lista_id") ?: f.s("id") ?: ""])
         Meta("${f.s("nome_cliente") ?: ""} · ${brl(f.d("valortotal"))} · ${if (fat != null) "faturado ${dt(fat)}" else "a faturar"}")
         if (d.alt == null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp))
         else {

@@ -29,6 +29,7 @@ header{position:sticky;top:0;z-index:20;background:var(--nav);color:#fff;padding
 header h1{font:700 22px/1 var(--hd);margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;border:1px solid #ffffff2a}
 .hbtn.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.pill .i{width:13px;height:13px;margin-right:3px;vertical-align:-2px}
 [hidden]{display:none!important}
 .av{display:flex;align-items:center;gap:8px;border:1px solid #ffffff2a;border-radius:24px;padding:3px 10px 3px 3px;color:#fff}
 .av b{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#e8472e,#9b1010);display:grid;place-items:center;font:700 12px var(--hd);border:2px solid #f7b500}
@@ -328,7 +329,7 @@ const MOTIVO = {
   lista_inexistente: 'Pedido não encontrado.', fora_da_separacao: 'Este pedido não está mais na separação.',
   ja_assumida: 'Outra pessoa já assumiu este pedido.', itens_pendentes: 'Ainda há itens pendentes ou aguardando substituição.',
   ja_enviado: 'Este pedido já foi enviado para a separação.', etapa_nao_dispara: 'Mova o pedido para a etapa "Pronto p/ separar" antes de enviar.',
-  sem_classe: 'Defina a classificação (Urgente, Prioridade ou Normal) antes de enviar.', status_invalido: 'Status inválido.',
+  sem_classe: 'Defina a classificação (Urgente, Prioridade ou Normal) antes de enviar.', sem_modalidade: 'Informe se o pedido é para entrega ou retirada no CD.', modalidade_invalida: 'Opção inválida.', status_invalido: 'Status inválido.',
   item_inexistente: 'Item não encontrado.', fora_do_despacho: 'O pedido já saiu do despacho.', ja_pendente: 'Já existe uma substituição aguardando aprovação.',
   ja_puxado: 'Este DAV já foi puxado.', sem_itens_separaveis: 'Este DAV não tem itens para separar.',
   pendencia_inexistente: 'Pendência não encontrada.', ja_resolvida: 'Esta pendência já foi resolvida.',
@@ -413,7 +414,7 @@ async function loadAll(silent) {
   if (Date.now() - ultRecon > 5 * 60000) { ultRecon = Date.now(); try { await rpc('fn_pick_reconciliar_erp'); } catch (e) {} }
   const [pool, funil, et, cl, fs, fc, pe, fi, ca, en] = await Promise.allSettled([
     rpc('fn_pick_pool'),
-    db.from('pick_lista').select('id,loja,nrodav,nome_cliente,canal_venda,vendedor,valortotal,funil_etapa_id,classificacao_id,prazo_limite,despachado_em,despachado_por').eq('status', 'em_despacho').order('despachado_em'),
+    db.from('pick_lista').select('id,loja,nrodav,nome_cliente,canal_venda,vendedor,valortotal,funil_etapa_id,classificacao_id,prazo_limite,despachado_em,despachado_por,modalidade').eq('status', 'em_despacho').order('despachado_em'),
     rpc('fn_pick_etapa_listar'), rpc('fn_pick_classe_listar'),
     rpc('fn_pick_fila_separacao'), rpc('fn_pick_fila_conferencia'), rpc('fn_pick_fila_pendencias_mob').catch(() => rpc('fn_pick_fila_pendencias')),
     rpc('fn_pick_fila_finalizados'), rpc('fn_pick_fila_cancelados'), rpc('fn_pick_fila_entregas', { p_dias: 7 })
@@ -424,6 +425,8 @@ async function loadAll(silent) {
   S.fsep = v(fs); S.fconf = v(fc); S.pend = v(pe); S.fin = v(fi); S.canc = v(ca);
   if (en.status === 'fulfilled') avisarEntregas(v(en));
   if (S.prof?.role === 'vendedor') S.funil = S.funil.filter(l => l.despachado_por === S.user.id);
+  try { const m = await rpc('fn_pick_modalidades') || []; S.mod = Object.fromEntries(m.map(x => [x.id, x.modalidade])); } catch (e) {}
+  S.funil.forEach(l => { if (l.modalidade) (S.mod = S.mod || {})[l.id] = l.modalidade; });
   const ids = S.fin.map(f => f.id);
   if (ids.length) {
     const [{ data }, { data: vs }] = await Promise.all([db.from('pick_lista').select('id,faturado_em,etiqueta_emitida_em,local_armazenagem,despachado_por').in('id', ids), db.from('pick_volume').select('lista_id').in('lista_id', ids)]);
@@ -484,7 +487,7 @@ function vDespacho() {
     <button class="btn out" data-a="direcionar" data-todos="1">${ic('i-swap')}Passar pedidos</button></div><div style="height:12px"></div>`;
   h += `<div class="sec ${S.poolOpen ? '' : 'closed'}"><button class="sech" data-a="togglePool">${ic('i-box')}Pool de pedidos a puxar <span class="cnt">${pool.length}</span>${ic('i-down', 'ch')}</button><div class="secb">`;
   h += shown.length ? shown.map(r => `<div class="row"><div class="tx" data-a="davItens" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">
-      <div class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em>${siteTag(r.nrodav, r.loja)}</div>
+      <div class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em>${siteTag(r.nrodav, r.loja)}${modTag(r.id)}</div>
       <div class="meta">${esc(r.nome_cliente)} · ${dEm(r.dataemissao, r.horaemissao)} · ${r.itens} ${r.itens == 1 ? 'item' : 'itens'} · ${brl(r.valortotal)}</div>
       <div style="margin-top:5px"><span class="pill">${esc(r.vendedor || '—')}</span></div></div>
       <button class="btn pri" data-a="puxar" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">${ic('i-plus')}Puxar</button></div>`).join('')
@@ -502,12 +505,15 @@ function vDespacho() {
 }
 function cardFunil(l) {
   const c = classe(l.classificacao_id), et = S.etapas.find(e => e.id === l.funil_etapa_id);
-  const pode = et?.dispara_separacao && c;
+  const md = S.mod?.[l.id];
+  const pode = et?.dispara_separacao && c && md;
   return `<div class="card" style="border-left-color:${esc(c?.cor || 'var(--line)')}">
-    <div class="ctop"><div class="tx" data-a="davItens" data-l="${esc(l.loja)}" data-d="${esc(l.nrodav)}"><div class="dav">${davTxt(l.nrodav)} <em>· L${esc(l.loja)}</em>${siteTag(l.nrodav, l.loja)}</div>
+    <div class="ctop"><div class="tx" data-a="davItens" data-l="${esc(l.loja)}" data-d="${esc(l.nrodav)}"><div class="dav">${davTxt(l.nrodav)} <em>· L${esc(l.loja)}</em>${siteTag(l.nrodav, l.loja)}${modTag(l.id)}</div>
     <div class="meta">${esc(l.nome_cliente)} · ${brl(l.valortotal)} · ${esc(l.canal_venda || '')}</div>${isRasc(l.nrodav) ? '<div style="margin-top:4px">' + tagRasc(l.nrodav) + '</div>' : ''}</div>${prazo(l.prazo_limite)}</div>
     <div class="lbl">Classificação</div>
     <div class="chips">${S.classes.map(k => `<button class="chip ${k.id === l.classificacao_id ? 'on' : ''}" style="color:${esc(k.cor)}" data-a="classe" data-id="${l.id}" data-c="${k.id}"><span class="dot" style="background:${esc(k.cor)}"></span><span style="color:var(--ink)">${esc(k.nome)}</span></button>`).join('')}</div>
+    <div class="lbl">Entrega ou retirada</div>
+    <div class="chips">${MODS.map(([v, t, i]) => `<button class="chip ${S.mod?.[l.id] === v ? 'on' : ''}" style="color:${v === 'entrega' ? '#15803d' : '#7e22ce'}" data-a="modal" data-id="${l.id}" data-m="${v}">${ic(i)}<span style="color:var(--ink)">${t}</span></button>`).join('')}</div>
     <div class="lbl">Etapa</div>
     <div class="chips">${S.etapas.map(e => `<button class="chip ${e.id === l.funil_etapa_id ? 'on' : ''}" style="color:var(--red)" data-a="etapa" data-id="${l.id}" data-e="${e.id}"><span style="color:var(--ink)">${esc(e.nome)}</span></button>`).join('')}</div>
     <div class="meta" style="margin-top:8px">Responsável: <b>${esc(nomeUser(l.despachado_por))}</b></div>
@@ -515,7 +521,7 @@ function cardFunil(l) {
     <div class="acts"><button class="btn bad" data-a="cancelar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">Cancelar</button>
     <button class="btn out" data-a="direcionar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">${ic('i-swap')}Direcionar</button>
     <button class="btn pri grow" data-a="enviar" data-id="${l.id}" ${pode ? '' : 'disabled'}>${ic('i-send')}Enviar p/ separação</button></div>
-    ${pode ? '' : `<div class="meta" style="margin-top:6px">${!c ? 'Defina a classificação' : ''}${!c && !et?.dispara_separacao ? ' e mova' : (!et?.dispara_separacao ? 'Mova' : '')}${!et?.dispara_separacao ? ' para uma etapa que libera a separação' : ''}.</div>`}
+    ${pode ? '' : `<div class="meta" style="margin-top:6px">Para enviar: ${[!c && 'defina a classificação', !md && 'informe se é entrega ou retirada no CD', !et?.dispara_separacao && 'mova para uma etapa que libera a separação'].filter(Boolean).join(', ')}.</div>`}
   </div>`;
 }
 
@@ -531,7 +537,7 @@ function filaCard(r, kind) {
   const bloqueado = emCurso && quem && !me;
   return `<div class="card" style="border-left-color:${esc(r.classe_cor || 'var(--line)')}">
     <div class="tx" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}" style="cursor:pointer">
-      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em>${siteTag(r.nrodav, r.loja)}</span>
+      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em>${siteTag(r.nrodav, r.loja)}${modTag(r.id)}</span>
         ${r.classe_nome ? `<span class="pill" style="text-transform:none;color:${esc(r.classe_cor)};background:color-mix(in srgb,${esc(r.classe_cor)} 16%,transparent)">${esc(r.classe_nome)}</span>` : ''}${st}
         ${Number(r.retorno_itens) ? `<span class="pill bad" style="text-transform:none">${r.retorno_itens} retorno</span>` : ''}${tagRasc(r.nrodav)}</div>
       <div class="meta" style="margin-top:4px">${esc(r.nome_cliente)} · ${esc(r.canal_venda || '')} · ${brl(r.valortotal)}</div>
@@ -574,7 +580,7 @@ function detHead(kind) {
   const l = S.lista || {}, tot = S.items.length;
   const done = kind === 'sep' ? S.items.filter(i => i.status_sep !== 'pendente').length : S.items.filter(i => i.status_conf === 'conferido' || i.status_sep === 'em_falta').length;
   return `<div class="dhd"><button class="back" data-a="back">${ic('i-left')}Voltar</button>
-    <div class="ctop" style="margin-top:2px"><div class="tx"><div class="dav">${davTxt(l.nrodav || '')} <em>· L${esc(l.loja || '')}</em>${siteTag(l.nrodav || '', l.loja || '')}</div><div class="meta">${esc(l.nome_cliente || '')} · ${brl(l.valortotal)}</div></div>${prazo(l.prazo_limite)}</div>
+    <div class="ctop" style="margin-top:2px"><div class="tx"><div class="dav">${davTxt(l.nrodav || '')} <em>· L${esc(l.loja || '')}</em>${siteTag(l.nrodav || '', l.loja || '')}${modTag(l.id)}</div><div class="meta">${esc(l.nome_cliente || '')} · ${brl(l.valortotal)}</div></div>${prazo(l.prazo_limite)}</div>
     <div class="bar"><b style="width:${tot ? Math.round(done / tot * 100) : 0}%"></b></div>
     <div class="scan"><div class="srch">${ic('i-search')}<input id="scanIn" inputmode="numeric" placeholder="Bipe ou digite o EAN / código" autocomplete="off" enterkeyhint="go"></div>
       <button class="btn pri" data-a="scanCam" aria-label="Ler com a câmera" style="width:48px;padding:0">${ic('i-cam')}</button></div>
@@ -668,7 +674,7 @@ function vPend() {
   l.forEach(p => { const k = p.origem === 'reconciliacao' ? 'r:' + p.lista_id : p.id; if (!grupos[k]) { grupos[k] = []; ordem.push(k); } grupos[k].push(p); });
   const cards = ordem.map(k => {
     const g = grupos[k], p = g[0];
-    const topo = `<div class="ctop"><div class="tx"><div class="dav">${davTxt(p.nrodav)} <em>· L${esc(p.loja)}</em>${siteTag(p.nrodav, p.loja)}</div><div class="meta">${esc(p.nome_cliente)}${p.criada_por_nome ? ' · por ' + esc(p.criada_por_nome) : ''} em ${dt(p.criada_em)}</div></div>${prazo(p.prazo_limite)}</div>`;
+    const topo = `<div class="ctop"><div class="tx"><div class="dav">${davTxt(p.nrodav)} <em>· L${esc(p.loja)}</em>${siteTag(p.nrodav, p.loja)}${modTag(p.lista_id)}</div><div class="meta">${esc(p.nome_cliente)}${p.criada_por_nome ? ' · por ' + esc(p.criada_por_nome) : ''} em ${dt(p.criada_em)}</div></div>${prazo(p.prazo_limite)}</div>`;
     if (p.origem === 'reconciliacao') {
       const canc = g.some(x => x.detalhe?.cancelado_erp);
       const linhas = g.filter(x => !x.detalhe?.cancelado_erp).map(x => {
@@ -707,6 +713,10 @@ function vPend() {
 const btnTransf = (id, dav) => podeDespacho() ? `<button class="btn out" style="margin-left:auto;padding:4px 10px;min-height:0;height:auto;font-size:12px" data-a="direcionar" data-id="${id}" data-dav="${esc(dav)}">${ic('i-swap')}Transferir</button>` : '';
 const siteNum = (nrodav, loja) => S.site ? S.site[String(loja ?? '') + '|' + String(nrodav ?? '')] : null;
 const siteTag = (nrodav, loja) => { const n = siteNum(nrodav, loja); return n ? ` <span class="pill" style="text-transform:none;background:#0ea5e91f;color:#0369a1;vertical-align:middle" title="Pedido da loja virtual">Site #${esc(n)}</span>` : ''; };
+const MODS = [['entrega', 'Entrega', 'i-truck'], ['retirada', 'Retirada no CD', 'i-box']];
+const modTag = id => { const m = S.mod?.[id]; if (!m) return ''; return m === 'entrega'
+  ? ` <span class="pill" style="text-transform:none;background:#16a34a1f;color:#15803d;vertical-align:middle">${ic('i-truck')}Entrega</span>`
+  : ` <span class="pill" style="text-transform:none;background:#a855f71f;color:#7e22ce;vertical-align:middle">${ic('i-box')}Retirada no CD</span>`; };
 const isRasc = v => /^R/.test(String(v ?? ''));
 const davTxt = v => { v = String(v ?? ''); return isRasc(v) ? 'Rascunho #' + esc(v.slice(1)) : 'DAV ' + esc(v); };
 const tagRasc = v => isRasc(v) ? '<span class="pill" style="text-transform:none;background:#7c3aed1f;color:#7c3aed">rascunho · sem DAV</span>' : '';
@@ -730,7 +740,7 @@ function vFin() {
     const alt = Number(f.n_alteracoes), area = S.loc[f.id];
     return `<div class="card fin" style="border-left-color:${fat ? 'var(--ok)' : alt ? 'var(--warn)' : 'var(--blue)'}">
     <div class="tx" data-a="openFin" data-id="${f.id}" style="cursor:pointer">
-      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(f.nrodav)} <em>· L${esc(f.loja)}</em>${siteTag(f.nrodav, f.loja)}</span>
+      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(f.nrodav)} <em>· L${esc(f.loja)}</em>${siteTag(f.nrodav, f.loja)}${modTag(f.id)}</span>
         ${alt ? `<span class="pill warn" style="text-transform:none">${alt} alteração(ões) · ${Number(f.valor_delta) > 0 ? '+' : ''}${brl(f.valor_delta)}</span>` : '<span class="pill ok" style="text-transform:none">sem alterações</span>'}
         ${fat ? '<span class="pill ok" style="text-transform:none">faturado</span>' : ''}${isRasc(f.nrodav) ? '<span class="pill" style="text-transform:none;background:#7c3aed1f;color:#7c3aed">aguardando DAV</span>' : ''}</div>
       <div class="meta" style="margin-top:3px">${esc(f.nome_cliente)} · ${esc(f.canal_venda || '')} · ${brl(f.valortotal)}</div>
@@ -822,7 +832,7 @@ async function entComprov(id) {
 function vCanc() {
   const l = S.canc.filter(match);
   return `<div class="ttl">Cancelados</div><div class="sub">${l.length} pedido(s)</div>` + (l.length ? l.map(c => `<div class="card" style="border-left-color:var(--bad)">
-    <div class="ctop"><div class="tx"><div class="dav">${davTxt(c.nrodav)} <em>· L${esc(c.loja)}</em>${siteTag(c.nrodav, c.loja)}</div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
+    <div class="ctop"><div class="tx"><div class="dav">${davTxt(c.nrodav)} <em>· L${esc(c.loja)}</em>${siteTag(c.nrodav, c.loja)}${modTag(c.id)}</div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
     ${c.cancelado_obs ? `<div class="meta" style="margin-top:6px">“${esc(c.cancelado_obs)}”</div>` : ''}
     <div class="meta" style="margin-top:6px">${esc(c.cancelado_por_nome || '—')} · ${dt(c.cancelado_em)}</div>
     ${S.prof?.role === 'admin' ? `<div class="acts"><button class="btn out grow" data-a="reabrir" data-id="${c.id}" data-dav="${esc(c.nrodav)}">${ic('i-undo')}Voltar para o pool</button></div>` : ''}</div>`).join('') : '<div class="empty">Nenhum pedido cancelado.</div>');
@@ -856,7 +866,12 @@ const H = {
   },
   async classe(d) { if (await act('fn_pick_definir_classe', { p_lista_id: d.id, p_classificacao_id: d.c })) loadAll(true); },
   async etapa(d) { if (await act('fn_pick_mover_etapa', { p_lista_id: d.id, p_etapa_id: d.e })) loadAll(true); },
-  async enviar(d, b) { b.disabled = true; if (await act('fn_pick_enviar_separacao', { p_lista_id: d.id }, 'Enviado para a separação')) loadAll(true); else b.disabled = false; },
+  async modal(d) {
+    const ant = S.mod?.[d.id]; (S.mod = S.mod || {})[d.id] = d.m; render();
+    if (!(await act('fn_pick_definir_modalidade', { p_lista_id: d.id, p_modalidade: d.m }))) { S.mod[d.id] = ant; render(); }
+  },
+  async enviar(d, b) {
+    if (!S.mod?.[d.id]) return toast('Informe se o pedido é para entrega ou retirada no CD.', 'err'); b.disabled = true; if (await act('fn_pick_enviar_separacao', { p_lista_id: d.id }, 'Enviado para a separação')) loadAll(true); else b.disabled = false; },
   cancelar(d) {
     S._canc = { id: d.id, m: '' };
     openSheet(`<h3>Cancelar ${davTxt(d.dav)}</h3><div class="meta">O pedido sai do fluxo e vai para Cancelados.</div>
