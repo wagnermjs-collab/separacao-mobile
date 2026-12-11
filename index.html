@@ -254,6 +254,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></symbol>
   <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></symbol>
   <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 3 8 21M16 3l-2 18"/></symbol>
@@ -310,7 +311,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.19.0 · 2026-12-11';
+const VERSAO = 'v1.20.0 · 2026-12-11';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -320,6 +321,7 @@ const TABS = [
   { k: 'pendencias', n: 'Pendências', i: 'i-pend', t: 'Pendências' },
   { k: 'conferencia', n: 'Conferência', i: 'i-conf', t: 'Conferência' },
   { k: 'finalizados', n: 'Finalizados', i: 'i-fin', t: 'Finalizados' },
+  { k: 'entregas', n: 'Entregas', i: 'i-truck', t: 'Entregas' },
   { k: 'cancelados', n: 'Cancelados', i: 'i-canc', t: 'Cancelados' }
 ];
 const MOTIVO = {
@@ -348,7 +350,7 @@ const tabsVis = () => TABS.filter(t => t.k !== 'despacho' || podeDespacho());
 const S = {
   rascLoja: (() => { try { return localStorage.getItem('sep-rasc-loja') || '90'; } catch (e) { return '90'; } })(),
   user: null, prof: null, tab: 'despacho', det: null,
-  pool: [], funil: [], etapas: [], classes: [], fsep: [], fconf: [], pend: [], fin: [], canc: [], fat: {},
+  pool: [], funil: [], etapas: [], classes: [], fsep: [], fconf: [], pend: [], fin: [], canc: [], fat: {}, ent: [], entVisto: null, entFiltro: '',
   lista: null, items: [], cnt: {}, filtro: 'pend', ord: 'padrao', cfg: {}, vols: {}, etq: {}, loc: {}, users: [], etqFmt: 'termica', etqW: 60, etqH: 80, etqDx: 2, etqDy: 0,
   q: '', de: '', ate: '', poolLim: 40, poolOpen: true, loading: false, modo: 'unit'
 };
@@ -409,17 +411,18 @@ let ultRecon = 0;
 async function loadAll(silent) {
   if (S.loading) return; S.loading = true; $('rbtn').classList.add('spin');
   if (Date.now() - ultRecon > 5 * 60000) { ultRecon = Date.now(); try { await rpc('fn_pick_reconciliar_erp'); } catch (e) {} }
-  const [pool, funil, et, cl, fs, fc, pe, fi, ca] = await Promise.allSettled([
+  const [pool, funil, et, cl, fs, fc, pe, fi, ca, en] = await Promise.allSettled([
     rpc('fn_pick_pool'),
     db.from('pick_lista').select('id,loja,nrodav,nome_cliente,canal_venda,vendedor,valortotal,funil_etapa_id,classificacao_id,prazo_limite,despachado_em,despachado_por').eq('status', 'em_despacho').order('despachado_em'),
     rpc('fn_pick_etapa_listar'), rpc('fn_pick_classe_listar'),
     rpc('fn_pick_fila_separacao'), rpc('fn_pick_fila_conferencia'), rpc('fn_pick_fila_pendencias_mob').catch(() => rpc('fn_pick_fila_pendencias')),
-    rpc('fn_pick_fila_finalizados'), rpc('fn_pick_fila_cancelados')
+    rpc('fn_pick_fila_finalizados'), rpc('fn_pick_fila_cancelados'), rpc('fn_pick_fila_entregas', { p_dias: 7 })
   ]);
   const v = (r, d = []) => r.status === 'fulfilled' ? (r.value?.data !== undefined && r.value?.error !== undefined ? (r.value.data || d) : (r.value || d)) : d;
   S.pool = v(pool); S.funil = v(funil); S.etapas = v(et).filter(e => e.ativo).sort((a, b) => a.ordem - b.ordem);
   S.classes = v(cl).filter(c => c.ativo).sort((a, b) => a.ordem - b.ordem);
   S.fsep = v(fs); S.fconf = v(fc); S.pend = v(pe); S.fin = v(fi); S.canc = v(ca);
+  if (en.status === 'fulfilled') avisarEntregas(v(en));
   if (S.prof?.role === 'vendedor') S.funil = S.funil.filter(l => l.despachado_por === S.user.id);
   const ids = S.fin.map(f => f.id);
   if (ids.length) {
@@ -457,12 +460,12 @@ function render(keepScroll = true) {
   $('dates').classList.toggle('hide', S.tab !== 'despacho');
   let h = '';
   if (S.det) h = S.det.kind === 'sep' ? vSepDet() : vConfDet();
-  else h = ({ despacho: vDespacho, separacao: vSep, pendencias: vPend, conferencia: vConf, finalizados: vFin, cancelados: vCanc })[S.tab]();
+  else h = ({ despacho: vDespacho, separacao: vSep, pendencias: vPend, conferencia: vConf, finalizados: vFin, entregas: vEnt, cancelados: vCanc })[S.tab]();
   $('main').innerHTML = h;
   if (keepScroll) window.scrollTo(0, y);
 }
 function renderNav() {
-  const badge = { despacho: S.funil.length, separacao: S.fsep.length, pendencias: S.pend.length, conferencia: S.fconf.length };
+  const badge = { despacho: S.funil.length, separacao: S.fsep.length, pendencias: S.pend.length, conferencia: S.fconf.length, entregas: entNovas() };
   $('nav').innerHTML = tabsVis().map(t => `<button data-a="tab" data-t="${t.k}" class="${S.tab === t.k ? 'on' : ''}">${ic(t.i)}${t.n}${badge[t.k] ? `<i>${badge[t.k]}</i>` : ''}</button>`).join('');
 }
 const etapaNome = id => S.etapas.find(e => e.id === id)?.nome || '—';
@@ -743,6 +746,79 @@ function vFin() {
       ${podeDespacho() && (!fat || isAdmin()) ? `<button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-canc')}Cancelar</button>` : ''}</div></div>`;
   }).join('') : '<div class="empty">Nenhum pedido finalizado.</div>');
 }
+/* ================= ENTREGAS (status vindo da Expedição / app do motorista) ================= */
+const ENT_ST = {
+  pendente: ['Aguardando saída', ''], em_rota: ['Em rota', 'blue'], entregue: ['Entregue', 'ok'],
+  ocorrencia: ['Não entregue', 'bad'], devolvido: ['Devolvido', 'bad']
+};
+const entKey = e => e.id + ':' + e.status_entrega;
+function entStatus(e) {
+  if (e.status_entrega === 'em_rota' && e.carga_status === 'finalizada') return ['Carga finalizada · sem baixa no app', 'warn'];
+  if (e.status_entrega === 'pendente') return [e.carga_status === 'carregada' ? 'Carregado · aguardando saída' : 'Em carregamento', ''];
+  return ENT_ST[e.status_entrega] || [e.status_entrega, ''];
+}
+function entVistos() { try { return JSON.parse(localStorage.getItem('sep-ent-vistos') || '[]'); } catch (e) { return []; } }
+function entNovas() {
+  const vis = new Set(entVistos());
+  return S.ent.filter(e => ['entregue', 'ocorrencia', 'devolvido'].includes(e.status_entrega) && !vis.has(entKey(e))).length;
+}
+function marcarEntVistas() {
+  try { localStorage.setItem('sep-ent-vistos', JSON.stringify(S.ent.filter(e => e.status_entrega !== 'em_rota' && e.status_entrega !== 'pendente').map(entKey).slice(0, 400))); } catch (e) {}
+}
+function avisarEntregas(lista) {
+  const antes = new Map(S.ent.map(e => [e.id, e.status_entrega]));
+  const primeira = S.entVisto === null;
+  S.ent = lista || []; S.entVisto = Date.now();
+  if (primeira) return;
+  const novas = S.ent.filter(e => ['entregue', 'ocorrencia', 'devolvido'].includes(e.status_entrega) && antes.get(e.id) !== e.status_entrega);
+  if (!novas.length) return;
+  const e = novas[0], [t] = entStatus(e);
+  const extra = e.status_entrega === 'entregue' ? (e.recebedor ? ' a ' + e.recebedor : '') : (e.motivo ? ': ' + e.motivo : '');
+  toast(`${davTxt(e.nrodav)} · ${t}${extra}${novas.length > 1 ? ` (+${novas.length - 1})` : ''}`, e.status_entrega === 'entregue' ? 'ok' : 'err');
+  try { navigator.vibrate && navigator.vibrate(e.status_entrega === 'entregue' ? 60 : [80, 50, 80]); } catch (x) {}
+}
+function vEnt() {
+  const f = S.entFiltro;
+  const base = S.ent.filter(match);
+  const l = base.filter(e => !f || (f === 'rota' ? ['pendente', 'em_rota'].includes(e.status_entrega) && e.carga_status !== 'finalizada' : f === 'ok' ? e.status_entrega === 'entregue' : ['ocorrencia', 'devolvido'].includes(e.status_entrega)));
+  const n = k => base.filter(e => k === 'rota' ? ['pendente', 'em_rota'].includes(e.status_entrega) && e.carga_status !== 'finalizada' : k === 'ok' ? e.status_entrega === 'entregue' : ['ocorrencia', 'devolvido'].includes(e.status_entrega)).length;
+  const novas = new Set(entVistos());
+  setTimeout(marcarEntVistas, 1500);
+  const chip = (k, t) => `<button class="chip ${f === k ? 'on' : ''}" data-a="entFiltro" data-f="${k}">${t}${k ? ` <b>${n(k)}</b>` : ''}</button>`;
+  return `<div class="ttl">Entregas</div><div class="sub">Pedidos que saíram para entrega nos últimos 7 dias · atualiza a cada 30 s</div>
+    <div class="chips" style="margin:0 0 10px">${chip('', 'Todos')}${chip('rota', 'Em rota')}${chip('ok', 'Entregues')}${chip('oc', 'Não entregues')}</div>` +
+    (l.length ? l.map(e => {
+      const [t, c] = entStatus(e);
+      const novo = ['entregue', 'ocorrencia', 'devolvido'].includes(e.status_entrega) && !novas.has(entKey(e));
+      const cor = c === 'ok' ? 'var(--ok)' : c === 'bad' ? 'var(--bad)' : c === 'warn' ? 'var(--warn)' : 'var(--blue)';
+      return `<div class="card" style="border-left-color:${cor}">
+        <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(e.nrodav)} <em>· L${esc(e.loja)}</em>${siteTag(e.nrodav, e.loja)}</span>
+          <span class="pill ${c}" style="text-transform:none">${esc(t)}</span>${novo ? '<span class="pill" style="text-transform:none;background:var(--red);color:#fff">novo</span>' : ''}</div>
+        <div class="meta" style="margin-top:3px">${esc(e.nome_cliente || '')} · ${brl(e.valortotal)}</div>
+        <div class="meta fmeta" style="margin-top:3px">
+          <span>${ic('i-truck')}Carga ${esc(e.carga)}${e.modalidade === 'frota' ? ' · ' + esc([e.veiculo, e.motorista].filter(Boolean).join(' · ')) : ' · ' + esc(e.modalidade)}</span>
+          ${e.saida_em ? `<span>${ic('i-clock')}saiu ${dt(e.saida_em)}</span>` : ''}
+          ${e.entregue_em ? `<span>${ic('i-clock')}baixa ${dt(e.entregue_em)}</span>` : ''}
+          ${e.recebedor ? `<span>${ic('i-user')}recebido por <b>${esc(e.recebedor)}</b></span>` : ''}
+          ${e.motivo ? `<span style="color:var(--bad)">Motivo: <b>${esc(e.motivo)}</b></span>` : ''}</div>
+        ${e.obs ? `<div class="meta" style="margin-top:4px">“${esc(e.obs)}”</div>` : ''}
+        ${(e.foto || e.assinatura || e.parceiro_rastreio) ? `<div class="acts">${(e.foto || e.assinatura) ? `<button class="btn out" data-a="entComprov" data-id="${e.id}">${ic('i-fin')}Comprovante</button>` : ''}${e.parceiro_rastreio && /^https?:/.test(e.parceiro_rastreio) ? `<a class="btn out" href="${esc(e.parceiro_rastreio)}" target="_blank" rel="noopener">Rastreio do parceiro</a>` : ''}</div>` : ''}
+      </div>`;
+    }).join('') : '<div class="empty">Nenhuma entrega neste filtro.</div>');
+}
+async function entComprov(id) {
+  const e = S.ent.find(x => x.id === id); if (!e) return;
+  openSheet(`<h3>${davTxt(e.nrodav)}</h3><div class="empty">Carregando comprovante…</div>`);
+  const url = async p => { if (!p) return null; const r = await sb.storage.from('canhotos').createSignedUrl(p, 600); return r.data?.signedUrl || null; };
+  const [foto, ass] = await Promise.all([url(e.foto), url(e.assinatura)]);
+  const [t] = entStatus(e);
+  openSheet(`<h3>${davTxt(e.nrodav)} · ${esc(e.nome_cliente || '')}</h3>
+    <div class="meta">${esc(t)} · ${dt(e.entregue_em)}${e.recebedor ? ' · recebido por <b>' + esc(e.recebedor) + '</b>' : ''}${e.motivo ? ' · ' + esc(e.motivo) : ''}</div>
+    ${foto ? `<div class="meta" style="margin-top:10px"><b>Foto do canhoto</b></div><a href="${esc(foto)}" target="_blank" rel="noopener"><img src="${esc(foto)}" alt="Foto do canhoto" style="width:100%;border-radius:10px;margin-top:4px"></a>` : ''}
+    ${ass ? `<div class="meta" style="margin-top:10px"><b>Assinatura</b></div><img src="${esc(ass)}" alt="Assinatura" style="width:100%;max-height:200px;object-fit:contain;border-radius:10px;margin-top:4px;background:#fff">` : ''}
+    ${!foto && !ass ? '<div class="empty">Sem permissão para ver o comprovante ou arquivo indisponível.</div>' : ''}
+    <div class="acts"><button class="btn out grow" data-a="close">Fechar</button></div>`);
+}
 function vCanc() {
   const l = S.canc.filter(match);
   return `<div class="ttl">Cancelados</div><div class="sub">${l.length} pedido(s)</div>` + (l.length ? l.map(c => `<div class="card" style="border-left-color:var(--bad)">
@@ -758,6 +834,8 @@ const H = {
   tab: d => go(d.t),
   back: () => history.length > 1 ? history.back() : go(S.tab),
   refresh: () => loadAll(),
+  entFiltro: d => { S.entFiltro = d.f; render(false); },
+  entComprov: d => entComprov(d.id),
   togglePool: () => { S.poolOpen = !S.poolOpen; render(); },
   poolMore: () => { S.poolLim += 60; render(); },
   async davItens(d) {
