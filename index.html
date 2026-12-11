@@ -29,6 +29,7 @@ header{position:sticky;top:0;z-index:20;background:var(--nav);color:#fff;padding
 header h1{font:700 22px/1 var(--hd);margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;border:1px solid #ffffff2a}
 .hbtn.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
 .av{display:flex;align-items:center;gap:8px;border:1px solid #ffffff2a;border-radius:24px;padding:3px 10px 3px 3px;color:#fff}
 .av b{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#e8472e,#9b1010);display:grid;place-items:center;font:700 12px var(--hd);border:2px solid #f7b500}
 .av span{font-size:13px;line-height:1.1;text-align:left}.av small{display:block;color:#f7b500;font:700 10px var(--hd);letter-spacing:.06em;text-transform:uppercase}
@@ -58,6 +59,7 @@ nav i{position:absolute;top:6px;left:calc(50% + 6px);font:700 10px/16px var(--hd
   <h1 id="htitle">Separação</h1>
   <button class="hbtn" data-a="refresh" id="rbtn" aria-label="Atualizar"><svg class="i"><use href="#i-ref"/></svg></button>
   <button class="av" data-a="profile" aria-label="Perfil"><b id="avi">—</b><span><span id="avn">—</span><small id="avr"></small></span></button>
+  <button class="hbtn" id="cfgb" data-a="profile" aria-label="Configurações" title="Configurações" hidden><svg class="i"><use href="#i-gear"/></svg></button>
 </header>
 <div id="tool" class="hide">
   <div class="srch"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Buscar por DAV ou cliente…" autocomplete="off"></div>
@@ -245,6 +247,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
@@ -305,7 +308,9 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
 /* ================= CONFIG ================= */
 const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://cmfifxqawqkolgaynqmy.supabase.co';
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
-const VERSAO = 'v1.18.0 · 2026-12-10';
+const NA_INTRANET = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
+const VERSAO = 'v1.18.3 · 2026-12-11';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -881,7 +886,7 @@ const H = {
   async faturar(d) { if (await act('fn_pick_marcar_faturado', { p_lista_id: d.id }, 'Marcado como faturado')) { closeSheet(); loadAll(true); } },
   profile() {
     const dark = document.documentElement.dataset.theme === 'dark';
-    openSheet(`<h3>${esc(S.prof?.nome_exibicao || S.user.email)}</h3><div class="sub">${esc(S.user.email)} · ${esc(S.prof?.role || '')}</div>
+    openSheet(`<h3>${NA_INTRANET ? 'Configurações' : esc(S.prof?.nome_exibicao || S.user.email)}</h3><div class="sub">${esc(S.user.email)} · ${esc(S.prof?.role || '')}</div>
       <button class="opt" style="width:100%" data-a="config">Configurações · ${S.modo === 'qty' ? 'Bipe + quantidade' : 'Bipe 1 a 1'}</button>
       ${matchMedia('(display-mode: standalone)').matches ? '' : '<button class="opt" style="width:100%" data-a="instalar">Instalar na tela inicial</button>'}
       <a class="opt" style="width:100%;text-decoration:none;color:inherit" href="etiquetas/">Painel de etiquetas (computador da Elgin)</a>
