@@ -406,7 +406,7 @@ function confirmar(titulo, texto, okTxt, cls = 'pri') {
 
 /* ================= DATA ================= */
 async function loadCad() { S.cad = (await rpc('fn_exp_cadastros')) || { veiculos: [], motoristas: [], canais: [] }; }
-async function loadPool() { S.pool = (await rpc('fn_exp_pool', { p_dias: S.poolDias })) || []; const ids = new Set(S.pool.map(p => p.lista_id)); [...S.sel].forEach(i => ids.has(i) || S.sel.delete(i)); }
+async function loadPool() { S.poolAll = (await rpc('fn_exp_pool', { p_dias: S.poolDias })) || []; S.pool = S.poolAll.filter(p => p.modalidade_pedido !== 'retirada'); S.nRet = S.poolAll.length - S.pool.length; const ids = new Set(S.pool.map(p => p.lista_id)); [...S.sel].forEach(i => ids.has(i) || S.sel.delete(i)); }
 async function loadCargas() { S.cargas = (await rpc('fn_exp_cargas', { p_de: S.hde < S.data ? S.hde : S.data, p_ate: S.hate > S.data ? S.hate : S.data })) || []; }
 async function loadCarga(id) { S.carga = await rpc('fn_exp_carga', { p_id: id }); }
 
@@ -418,7 +418,7 @@ async function refresh(soft) {
     else if (S.tab === 'plan') await Promise.all([loadPool(), loadCargas()]);
     else if (S.tab === 'carregar' || S.tab === 'cargas') await loadCargas();
     else if (S.tab === 'rastreio') S.vivo = (await rpc('fn_exp_frota_ao_vivo')) || [];
-    else if (S.tab === 'retirada') { const [a, b] = await Promise.all([rpc('fn_exp_pool', { p_dias: S.poolDias }), rpc('fn_exp_retiradas', { p_dias: 30 })]); S.pool = a || []; S.retiradas = b || []; const ids = new Set(S.pool.map(p => p.lista_id)); [...S.rsel].forEach(i => ids.has(i) || S.rsel.delete(i)); }
+    else if (S.tab === 'retirada') { const [a, b] = await Promise.all([rpc('fn_exp_pool', { p_dias: S.poolDias }), rpc('fn_exp_retiradas', { p_dias: 30 })]); S.poolAll = a || []; S.pool = [...S.poolAll].sort((x, y) => (y.modalidade_pedido === 'retirada') - (x.modalidade_pedido === 'retirada')); S.nRet = S.poolAll.filter(p => p.modalidade_pedido === 'retirada').length; S.retiradas = b || []; const ids = new Set(S.pool.map(p => p.lista_id)); [...S.rsel].forEach(i => ids.has(i) || S.rsel.delete(i)); }
     else if (S.tab === 'frota') { await loadCad(); if (gestor()) S.usuMot = (await rpc('fn_exp_usuarios_motorista')) || []; }
     else await loadCad();
   } catch (e) { toast(e.message || 'Erro ao carregar', 'err'); }
@@ -486,6 +486,7 @@ function vPlan() {
         ${Object.entries(cid).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<button class="chip ${S.fcid === c ? 'on' : ''}" data-a="fcid" data-c="${esc(c)}">${esc(tc(c))} <em>${n}</em></button>`).join('')}
         <button class="chip ${S.fsem ? 'on' : ''}" data-a="fsem">Sem NF <em>${S.pool.filter(p => !p.nf).length}</em></button></div>
     </div>
+    ${S.nRet ? `<div class="meta" style="padding:8px 14px;background:#a855f710;color:#7e22ce;border-bottom:1px solid var(--line)">${S.nRet} pedido(s) marcados pelo vendedor como <b>Retirada no CD</b> não entram em carga — estão na aba <a href="#retirada" data-a="tab" data-k="retirada" style="color:inherit;font-weight:700">Retirada</a>.</div>` : ''}
     <div class="plist">${lst.length ? lst.map(pRow).join('') : `<div class="empty">${S.pool.length ? 'Nenhum pedido neste filtro.' : 'Nenhum pedido concluído aguardando expedição.<br>Os pedidos aparecem aqui quando a conferência da Separação é concluída.'}</div>`}</div>
     <div class="pfoot ${sel.length ? '' : 'hide'}">
       <div class="row" style="font:700 15px var(--hd)">${sel.length} pedido${sel.length > 1 ? 's' : ''} · ${sv} vol · ${sp ? kg(sp) : 'peso n/i'} <span class="meta" style="margin-left:auto">${brl(sval)}</span></div>
@@ -515,11 +516,13 @@ function vPlan() {
     ${fleetStrip(dia)}
   </section></div>`;
 }
+const modTag = p => p.modalidade_pedido === 'retirada' ? '<span class="pill" style="background:#a855f71f;color:#7e22ce">Retirada no CD</span>'
+  : p.modalidade_pedido === 'entrega' ? '<span class="pill" style="background:#16a34a1f;color:#15803d">Entrega</span>' : '';
 function pRow(p) {
   const on = S.sel.has(p.lista_id);
   return `<div class="pr ${on ? 'sel' : ''}" data-a="tsel" data-id="${p.lista_id}" draggable="true">
     <span class="ck">${on ? ic('i-check') : ''}</span>
-    <div><div class="dav">DAV ${esc(p.nrodav)} <em>· L${esc(p.loja)}${p.pedidoweb ? ' · Site #' + esc(p.pedidoweb) : ''}</em></div>
+    <div><div class="dav">DAV ${esc(p.nrodav)} <em>· L${esc(p.loja)}${p.pedidoweb ? ' · Site #' + esc(p.pedidoweb) : ''}</em> ${modTag(p)}</div>
       <div class="cli">${esc(p.cliente || '—')}</div>
       <div class="meta">${ic('i-pin')} ${esc(cidTxt(p) || 'Endereço não encontrado')}</div>
       <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">${p.nf ? `<span class="pill ok">${esc(p.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(p.nf)}</span>` : '<span class="pill warn">Sem NF</span>'}
@@ -858,7 +861,7 @@ function vRetirada() {
       <div class="plist">${l.length ? l.map(p => { const on = S.rsel.has(p.lista_id); return `<div class="pr ${on ? 'sel' : ''}" data-a="rsel" data-id="${p.lista_id}">
         <span class="ck">${on ? ic('i-check') : ''}</span>
         <div><div class="dav">DAV ${esc(p.nrodav)} <em>· L${esc(p.loja)}${p.pedidoweb ? ' · Site #' + esc(p.pedidoweb) : ''}</em></div><div class="cli">${esc(p.cliente || '—')}</div>
-          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">${p.nf ? `<span class="pill ok">${esc(p.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(p.nf)}</span>` : '<span class="pill warn">Sem NF</span>'}${p.local_armazenagem ? `<span class="pill">Área ${esc(p.local_armazenagem)}</span>` : ''}</div></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:5px">${modTag(p)}${p.nf ? `<span class="pill ok">${esc(p.nf_tipo === 'Cupom' ? 'Cupom' : 'NF')} ${esc(p.nf)}</span>` : '<span class="pill warn">Sem NF</span>'}${p.local_armazenagem ? `<span class="pill">Área ${esc(p.local_armazenagem)}</span>` : ''}</div></div>
         <div class="nums">${p.volumes || 0} vol<small>${brl(p.valortotal)}</small></div></div>`; }).join('') : '<div class="empty">Nenhum pedido aguardando.</div>'}</div>
       <div class="pfoot ${sel.length ? '' : 'hide'}">
         <div class="row" style="font:700 15px var(--hd)">${sel.length} pedido(s) · ${sel.reduce((a, p) => a + (p.volumes || 0), 0)} vol <span class="meta" style="margin-left:auto">${brl(sel.reduce((a, p) => a + Number(p.valortotal || 0), 0))}</span></div>
@@ -1173,8 +1176,8 @@ const A = {
   hoje: () => { S.data = hoje(); refresh(); },
   novaCarga: () => formCarga(null, null),
   novaComSel: () => formCarga(null, [...S.sel]),
-  addSel: async () => { const id = $('addTo').value; const r = await act('fn_exp_carga_add', { p_carga: id, p_listas: [...S.sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)`, 'ok'); S.sel.clear(); refresh(); } },
-  addSelTo: async e => { const r = await act('fn_exp_carga_add', { p_carga: e.dataset.id, p_listas: [...S.sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)`, 'ok'); S.sel.clear(); refresh(); } },
+  addSel: async () => { const id = $('addTo').value; const r = await act('fn_exp_carga_add', { p_carga: id, p_listas: [...S.sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)${r.retirada ? ` · ${r.retirada} de retirada no CD ficou(aram) fora` : ''}`, 'ok'); S.sel.clear(); refresh(); } },
+  addSelTo: async e => { const r = await act('fn_exp_carga_add', { p_carga: e.dataset.id, p_listas: [...S.sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)${r.retirada ? ` · ${r.retirada} de retirada no CD ficou(aram) fora` : ''}`, 'ok'); S.sel.clear(); refresh(); } },
   abrir: e => go('carga-' + e.dataset.id),
   scanGo: e => go('scan-' + (e.dataset.id || S.carga.id)),
   editCarga: () => formCarga(S.carga, null),
@@ -1188,7 +1191,7 @@ const A = {
       <div class="sacts"><button class="btn out" data-a="close">Cancelar</button><button class="btn pri" id="padd">Adicionar ${sel.size || ''}</button></div>`;
     const bind = () => {
       $('sheet').querySelectorAll('[data-pick]').forEach(el => el.onclick = () => { const i = el.dataset.pick; sel.has(i) ? sel.delete(i) : sel.add(i); const sc = el.parentNode.scrollTop; $('sheet').innerHTML = draw(); $('sheet').querySelector('[style*="max-height"]').scrollTop = sc; bind(); });
-      $('padd').onclick = async () => { if (!sel.size) return; const r = await act('fn_exp_carga_add', { p_carga: S.carga.id, p_listas: [...sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)`, 'ok'); closeSheet(); await loadCarga(S.carga.id); render(); } };
+      $('padd').onclick = async () => { if (!sel.size) return; const r = await act('fn_exp_carga_add', { p_carga: S.carga.id, p_listas: [...sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)${r.retirada ? ` · ${r.retirada} de retirada no CD ficou(aram) fora` : ''}`, 'ok'); closeSheet(); await loadCarga(S.carga.id); render(); } };
     };
     openSheet(draw()); bind();
   },
@@ -1268,7 +1271,7 @@ document.addEventListener('dragover', e => { const c = e.target.closest?.('[data
 document.addEventListener('dragleave', e => { const c = e.target.closest?.('[data-drop]'); if (c) c.classList.remove('drop'); });
 document.addEventListener('drop', async e => {
   const c = e.target.closest?.('[data-drop]'); if (!c) return; e.preventDefault(); c.classList.remove('drop');
-  const r = await act('fn_exp_carga_add', { p_carga: c.dataset.drop, p_listas: [...S.sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)`, 'ok'); S.sel.clear(); refresh(); }
+  const r = await act('fn_exp_carga_add', { p_carga: c.dataset.drop, p_listas: [...S.sel] }); if (r) { toast(`${r.adicionados} pedido(s) adicionado(s)${r.retirada ? ` · ${r.retirada} de retirada no CD ficou(aram) fora` : ''}`, 'ok'); S.sel.clear(); refresh(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeScanner(); } });
 
