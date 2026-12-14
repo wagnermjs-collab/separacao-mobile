@@ -43,6 +43,14 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     var carga by mutableStateOf<JSONObject?>(null)
     var rastreando by mutableStateOf(RastreioService.cargaAtiva ?: RastreioService.cargaSalva(app))
 
+    init {
+        viewModelScope.launch {
+            RastreioService.chegadaCd.collect { t ->
+                if (t > 0L) { rastreando = null; toast("Chegada ao CD registrada. Rota encerrada."); if (logged) carregar() }
+            }
+        }
+    }
+
     val motorista: JSONObject? get() = perfil?.optJSONObject("motorista")
     val cienciaOk: Boolean get() = motorista?.s("ciencia_versao") == AVISO_VERSAO
     val expediente: JSONObject? get() = perfil?.optJSONObject("expediente")
@@ -125,7 +133,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             val r = Sb.rpc("fn_mot_encerrar", JSONObject().put("p_carga", id)).okObj()
             if (r.optBoolean("ok")) {
                 RastreioService.parar(getApplication()); rastreando = null
-                toast("Rota encerrada. Rastreio desligado.")
+                toast("Chegada ao CD registrada. Rastreio desligado.")
                 carregar()
             } else toast(MOTIVO[r.s("motivo")] ?: "Não foi possível encerrar.", true)
         } catch (e: Exception) { erro(e) }
@@ -154,7 +162,10 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             val r = Sb.rpc("fn_mot_baixa", JSONObject().put("p_carga", id).put("p_lista", listaId).put("p", p)).okObj()
             if (r.optBoolean("ok")) {
                 val pend = r.optInt("pendentes", -1)
-                toast(if (pend == 0) "Baixa registrada. Todas as entregas concluídas — encerre a rota." else "Baixa registrada.")
+                if (pend == 0) {
+                    toast("Entregas concluídas. Volte ao CD: a rota encerra sozinha quando você chegar.")
+                    if (rastreando == null && noExpediente(expediente)) ligarRastreio(id, carga?.s("codigo") ?: "")
+                } else toast("Baixa registrada.")
                 fim(); carregar()
             } else toast(MOTIVO[r.s("motivo")] ?: "Não foi possível dar baixa.", true)
         } catch (e: Exception) { erro(e) }

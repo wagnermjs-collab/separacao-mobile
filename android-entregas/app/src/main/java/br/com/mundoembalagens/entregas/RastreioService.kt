@@ -27,6 +27,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -47,6 +48,8 @@ class RastreioService : Service() {
         private const val PREF = "rastreio"
         @Volatile var cargaAtiva: String? = null
             private set
+        /** Muda quando o servidor finaliza a carga ao detectar a chegada no CD. */
+        val chegadaCd = MutableStateFlow(0L)
 
         fun iniciar(ctx: Context, cargaId: String, codigo: String, expediente: JSONObject?) {
             ctx.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
@@ -157,6 +160,7 @@ class RastreioService : Service() {
                 val resto = JSONArray(); for (i in lote.length() until atual.length()) resto.put(atual.get(i))
                 prefs.edit().putString("buf", resto.toString()).apply()
             }
+            if (r.optBoolean("finalizada")) chegadaCd.value = System.currentTimeMillis()
             if (!r.optBoolean("rastrear", true)) pararTudo()
         } catch (e: ApiError) {
             if (e.sessao) pararTudo()

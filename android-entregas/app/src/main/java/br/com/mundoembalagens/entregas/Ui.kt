@@ -336,10 +336,14 @@ fun CargaTela(vm: AppVM) {
                     "carregada" -> Button(iniciar, enabled = !vm.busy, modifier = Modifier.fillMaxWidth().height(54.dp)) {
                         Icon(Icons.Default.LocalShipping, null); Spacer(Modifier.width(8.dp)); Text("Iniciar rota", fontSize = 16.sp)
                     }
-                    "em_rota" -> Button({ confirmaEncerrar = true }, enabled = !vm.busy && pend == 0,
-                        colors = ButtonDefaults.buttonColors(containerColor = Ok), modifier = Modifier.fillMaxWidth().height(54.dp)) {
-                        Icon(Icons.Default.Flag, null); Spacer(Modifier.width(8.dp))
-                        Text(if (pend > 0) "Faltam $pend entrega(s) para encerrar" else "Encerrar rota", fontSize = 16.sp)
+                    "em_rota" -> Column {
+                        if (pend == 0) Text("Retornando ao CD · a rota encerra sozinha quando você chegar.",
+                            color = Ok, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+                        Button({ confirmaEncerrar = true }, enabled = !vm.busy && pend == 0,
+                            colors = ButtonDefaults.buttonColors(containerColor = Ok), modifier = Modifier.fillMaxWidth().height(54.dp)) {
+                            Icon(Icons.Default.Flag, null); Spacer(Modifier.width(8.dp))
+                            Text(if (pend > 0) "Faltam $pend entrega(s)" else "Cheguei ao CD", fontSize = 16.sp)
+                        }
                     }
                     "finalizada" -> Text("Rota encerrada. Rastreio desligado.", color = Ok, fontWeight = FontWeight.Bold)
                     else -> Text("A expedição ainda está montando esta carga.", color = Mut)
@@ -351,9 +355,9 @@ fun CargaTela(vm: AppVM) {
     baixaDe?.let { p -> BaixaSheet(vm, p) { baixaDe = null } }
     if (confirmaEncerrar) AlertDialog(
         onDismissRequest = { confirmaEncerrar = false },
-        title = { Text("Encerrar a rota?") },
-        text = { Text("O rastreio será desligado e a carga ficará finalizada.") },
-        confirmButton = { TextButton({ confirmaEncerrar = false; vm.encerrar() }) { Text("Encerrar") } },
+        title = { Text("Já chegou ao CD?") },
+        text = { Text("Use só quando estiver no CD. Normalmente a rota encerra sozinha na chegada. O rastreio será desligado e a carga ficará finalizada.") },
+        confirmButton = { TextButton({ confirmaEncerrar = false; vm.encerrar() }) { Text("Cheguei") } },
         dismissButton = { TextButton({ confirmaEncerrar = false }) { Text("Voltar") } }
     )
 }
