@@ -323,7 +323,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.24.0 · 2026-12-15';
+const VERSAO = 'v1.25.0 · 2026-12-15';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -634,7 +634,7 @@ function itSep(i, ativo) {
         <button class="btn out" data-a="parcial" data-id="${i.id}">Parcial</button>${extra}</div><div class="meta" style="grid-column:1/-1">Item sem EAN cadastrado: confirmação manual.</div>`;
     }
     else acts = `<div class="acts"><button class="btn out" data-a="mark" data-id="${i.id}" data-s="pendente">${ic('i-undo')}Desfazer</button>
-      ${i.status_sep === 'em_falta' && !sub ? `<button class="btn out grow" data-a="sub" data-id="${i.id}">${ic('i-swap')}Propor substituto</button>` : ''}</div>`;
+      ${['em_falta', 'parcial'].includes(i.status_sep) && !sub ? `<button class="btn out grow" data-a="sub" data-id="${i.id}">${ic('i-swap')}${i.status_sep === 'parcial' ? 'Substituto p/ o que faltou' : 'Propor substituto'}</button>` : ''}</div>`;
   }
   return `<div class="it ${i.status_sep !== 'pendente' && !i.aguardando_sub ? 'done' : ''}" id="it-${i.id}">${img(i)}<div>
     <div class="itn">${esc(i.descricao)}</div>
@@ -714,7 +714,8 @@ function vPend() {
     }
     const dp = (Number(p.sub_preco || 0) * Number(p.sub_qtd || 0)) - (Number(p.original_preco || 0) * Number(p.original_qtd || 0));
     return `<div class="card" style="border-left-color:var(--warn)"><div class="chips" style="margin:0 0 6px"><span class="pill warn" style="text-transform:none">Substituição proposta</span>${btnTransf(p.lista_id, p.nrodav)}</div>${topo}
-    ${cmpBox({ desc: p.original_desc, cod: p.original_cod, img: p.original_img, qtd: p.original_qtd, un: p.original_unidade, preco: p.original_preco },
+    ${Number(p.qtd_separada) > 0 ? `<div class="meta" style="margin:6px 0 -2px">Parcial: separado <b>${qf(p.qtd_separada)}</b> de ${qf(p.original_qtd)} — o substituto é para os <b>${qf(Number(p.original_qtd) - Number(p.qtd_separada))}</b> que faltaram.</div>` : ''}
+    ${cmpBox({ desc: p.original_desc, cod: p.original_cod, img: p.original_img, qtd: Number(p.qtd_separada) > 0 ? Number(p.original_qtd) - Number(p.qtd_separada) : p.original_qtd, un: p.original_unidade, preco: p.original_preco },
              { desc: p.sub_desc, cod: p.sub_cod, img: p.sub_img, qtd: p.sub_qtd, un: p.sub_unidade, preco: p.sub_preco, estoque: p.sub_estoque })}
     ${p.obs ? `<div class="meta" style="margin-top:8px">Obs. do separador: ${esc(p.obs)}</div>` : ''}
     <label class="fld"><span>Mensagem (opcional)</span><input id="pm-${p.id}" placeholder="Ex.: cliente aprovou por WhatsApp"></label>
@@ -929,12 +930,14 @@ const H = {
   async parOk() {
     const q = Number(String($('pq').value).replace(',', '.'));
     if (!(q > 0) || q >= S._par.max) return toast(`Informe entre 0 e ${qf(S._par.max)} (para o total use "Separado").`, 'err');
-    if (await act('fn_pick_marcar_item', { p_item_id: S._par.id, p_status: 'parcial', p_qtd: q }, 'Parcial registrado')) { closeSheet(); delete S.cnt[S._par.id]; loadDet(); }
+    if (await act('fn_pick_marcar_item', { p_item_id: S._par.id, p_status: 'parcial', p_qtd: q }, 'Parcial registrado')) { closeSheet(); const id = S._par.id; delete S.cnt[id]; await loadDet(); oferecerSub(id); }
   },
   sub(d) {
-    const it = S.items.find(i => i.id === d.id); S._sub = { id: d.id, it, p: null, res: [] };
-    openSheet(`<h3>Propor substituto</h3><div class="meta">O vendedor aprova ou rejeita em Pendências.</div>
-      <div class="res" style="cursor:default">${img(it)}<div style="flex:1"><div class="meta"><b>Em falta</b></div><div class="itn">${esc(it.descricao)}</div><div class="meta">${qf(it.qtd_pedida)} ${esc(it.unidade || '')} × ${brl(it.valor_unitario)} = <b>${brl(Number(it.qtd_pedida) * Number(it.valor_unitario || 0))}</b></div></div></div>
+    const it = S.items.find(i => i.id === d.id);
+    const par = it.status_sep === 'parcial' && Number(it.qtd_separada) > 0, falta = Math.max(0, Number(it.qtd_pedida) - (par ? Number(it.qtd_separada) : 0));
+    S._sub = { id: d.id, it, p: null, res: [], q: falta, falta };
+    openSheet(`<h3>Propor substituto</h3><div class="meta">O vendedor aprova ou rejeita em Pendências.${par ? ' O que já foi separado continua no pedido.' : ''}</div>
+      <div class="res" style="cursor:default">${img(it)}<div style="flex:1"><div class="meta"><b>${par ? `Parcial · separado ${qf(it.qtd_separada)} de ${qf(it.qtd_pedida)} · faltam ${qf(falta)}` : 'Em falta'}</b></div><div class="itn">${esc(it.descricao)}</div><div class="meta">${qf(falta)} ${esc(it.unidade || '')} × ${brl(it.valor_unitario)} = <b>${brl(falta * Number(it.valor_unitario || 0))}</b>${par ? ' (parte que faltou)' : ''}</div></div></div>
       <div class="scan" style="margin-top:12px"><div class="srch">${ic('i-search')}<input id="sq" autocomplete="off" enterkeyhint="search" placeholder="Bipe o substituto, código ou nome"></div>
         <button class="btn pri" data-a="subScan" aria-label="Ler substituto com a câmera" style="width:48px;padding:0">${ic('i-cam')}</button></div>
       <div id="sres"></div><div id="ssel"></div>
@@ -1049,7 +1052,7 @@ const H = {
   async fechar(d) {
     const it = S.items.find(i => i.id === d.id), n = S.cnt[d.id] || 0;
     if (!(await ask('Fechar item parcial?', `${esc(it.descricao)}: ${n} de ${qf(it.qtd_pedida)} ${esc(it.unidade || '')}. O restante fica como não atendido.`, 'Fechar parcial'))) return;
-    if (await act('fn_pick_marcar_item', { p_item_id: d.id, p_status: 'parcial', p_qtd: n }, 'Parcial registrado')) { delete S.cnt[d.id]; loadDet(); }
+    if (await act('fn_pick_marcar_item', { p_item_id: d.id, p_status: 'parcial', p_qtd: n }, 'Parcial registrado')) { delete S.cnt[d.id]; await loadDet(); oferecerSub(d.id); }
   },
   qtd(d) {
     const it = S.items.find(i => i.id === d.id); if (!it) return;
@@ -1069,7 +1072,7 @@ const H = {
     if (q > ped) return toast(`Maior que o pedido (${qf(ped)}).`, 'err');
     if (q === 0) { closeSheet(); return H.mark({ id, s: 'em_falta' }); }
     const st = q === ped ? 'separado' : 'parcial';
-    if (await act('fn_pick_marcar_item', { p_item_id: id, p_status: st, p_qtd: q }, st === 'separado' ? 'Separado' : `Parcial: ${qf(q)} de ${qf(ped)}`)) { buzz(25); closeSheet(); delete S.cnt[id]; loadDet(); }
+    if (await act('fn_pick_marcar_item', { p_item_id: id, p_status: st, p_qtd: q }, st === 'separado' ? 'Separado' : `Parcial: ${qf(q)} de ${qf(ped)}`)) { buzz(25); closeSheet(); delete S.cnt[id]; await loadDet(); if (st === 'parcial') oferecerSub(id); }
   },
   setFmt(d) { S.etqFmt = d.f; savePrefs(); H.config(); },
   etqSize(d) {
@@ -1631,12 +1634,17 @@ async function subBuscar(t, enter) {
     $('sres').innerHTML = S._sub.res.length ? S._sub.res.map((p, k) => `<div class="res" data-a="subPick" data-k="${k}">${img(p)}<div style="flex:1"><div class="itn">${esc(p.descricao)}</div><div class="meta">Cód ${esc(p.cod_produto)} · ${esc(p.unidade || '')} · ${p.preco != null ? brl(p.preco) : 'sem preço'} · estoque ${qf(p.estoque)}</div></div></div>`).join('') : `<div class="empty">Nada encontrado para “${esc(t)}”.</div>`;
   } catch (er) { toast(er.message, 'err'); }
 }
+async function oferecerSub(id) {
+  const it = S.items?.find(i => i.id === id); if (!it || it.origem === 'substituicao' || it.status_sep !== 'parcial') return;
+  const falta = Number(it.qtd_pedida) - Number(it.qtd_separada || 0); if (!(falta > 0)) return;
+  if (await ask('Sugerir substituto?', `Faltaram <b>${qf(falta)} ${esc(it.unidade || '')}</b> de ${esc(it.descricao)}. Quer propor outro produto para completar? O vendedor aprova em Pendências.`, 'Propor substituto')) H.sub({ id });
+}
 function subSel(p) {
   const it = S._sub.it; S._sub.p = p; $('sres').innerHTML = '';
   const q0 = S._sub.q ?? Number(it.qtd_pedida);
   const draw = () => {
     const q = Number(String($('sqt')?.value ?? q0).replace(',', '.')) || 0;
-    $('scmp').innerHTML = cmpBox({ desc: it.descricao, cod: it.cod_produto, img: it.imagem_url, qtd: it.qtd_pedida, un: it.unidade, preco: it.valor_unitario },
+    $('scmp').innerHTML = cmpBox({ desc: it.descricao, cod: it.cod_produto, img: it.imagem_url, qtd: S._sub.falta ?? it.qtd_pedida, un: it.unidade, preco: it.valor_unitario },
       { desc: p.descricao, cod: p.cod_produto, img: p.imagem_url, qtd: q, un: p.unidade, preco: p.preco, estoque: p.estoque });
   };
   $('ssel').innerHTML = `<div id="scmp"></div>

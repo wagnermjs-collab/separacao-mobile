@@ -22,7 +22,9 @@ class SubState(val item: JSONObject) {
     var term by mutableStateOf("")
     var res by mutableStateOf<List<JSONObject>>(emptyList())
     var sel by mutableStateOf<JSONObject?>(null)
-    var qtd by mutableStateOf(qe(item.d("qtd_pedida")))
+    val parcial = item.s("status_sep") == "parcial" && (item.d("qtd_separada") ?: 0.0) > 0
+    val falta = ((item.d("qtd_pedida") ?: 0.0) - if (parcial) (item.d("qtd_separada") ?: 0.0) else 0.0).coerceAtLeast(0.0)
+    var qtd by mutableStateOf(qe(falta))
     var obs by mutableStateOf("")
     var buscando by mutableStateOf(false)
 }
@@ -324,7 +326,13 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             when (status) { "parcial" -> "Parcial: ${qf(q)} de ${qf(item.d("qtd_pedida"))}"; "em_falta" -> "Marcado em falta"; else -> null })
         if (r != null) {
             buzz(25); cnt.remove(id); loadDet()
-            if (status == "em_falta" && perguntarSub && item.s("origem") != "substituicao") {
+            if (status == "parcial" && item.s("origem") != "substituicao" && (q ?: 0.0) < (item.d("qtd_pedida") ?: 0.0)) {
+                val falta = (item.d("qtd_pedida") ?: 0.0) - (q ?: 0.0)
+                val atual = JSONObject(item.toString()).put("status_sep", "parcial").put("qtd_separada", q ?: 0.0)
+                dialog = Dlg.Confirm("Sugerir substituto?", "Faltaram ${qf(falta)} ${item.s("unidade") ?: ""} de ${item.s("descricao")}. Quer propor outro produto para completar? O vendedor aprova em Pendências.", "Propor substituto", false) {
+                    dialog = Dlg.Sub(SubState(atual))
+                }
+            } else if (status == "em_falta" && perguntarSub && item.s("origem") != "substituicao") {
                 dialog = Dlg.Confirm("Propor um substituto?", "Sugira outro produto no lugar de ${item.s("descricao")}. A equipe de vendas aprova ou rejeita em Pendências.", "Propor substituto", false) {
                     dialog = Dlg.Sub(SubState(item))
                 }

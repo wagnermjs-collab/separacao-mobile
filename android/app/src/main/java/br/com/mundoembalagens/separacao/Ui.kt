@@ -834,8 +834,8 @@ fun ItemSep(vm: AppVM, i: JSONObject) {
                         OutlinedButton(onClick = { vm.marcar(i, "pendente") }) {
                             Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(18.dp)); Text("Desfazer")
                         }
-                        if (st == "em_falta" && !sub) OutlinedButton(onClick = { vm.dialog = Dlg.Sub(SubState(i)) }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.SwapHoriz, null, Modifier.size(18.dp)); Text("Propor substituto")
+                        if ((st == "em_falta" || st == "parcial") && !sub) OutlinedButton(onClick = { vm.dialog = Dlg.Sub(SubState(i)) }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Filled.SwapHoriz, null, Modifier.size(18.dp)); Text(if (st == "parcial") "Substituto p/ o que faltou" else "Propor substituto")
                         }
                     }
                 }
@@ -1268,9 +1268,9 @@ fun SubDlg(vm: AppVM, st: SubState) {
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Foto(vm, it0.s("imagem_url"), it0.s("descricao") ?: "", "")
             Column(Modifier.padding(start = 10.dp)) {
-                Text("EM FALTA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Bad)
+                Text(if (st.parcial) "PARCIAL · SEPARADO ${qf(it0.d("qtd_separada"))} DE ${qf(it0.d("qtd_pedida"))} · FALTAM ${qf(st.falta)}" else "EM FALTA", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (st.parcial) Warn else Bad)
                 Text(it0.s("descricao") ?: "", fontWeight = FontWeight.SemiBold)
-                Meta("${qf(it0.d("qtd_pedida"))} ${it0.s("unidade") ?: ""} × ${brl(it0.d("valor_unitario"))} = ${brl((it0.d("qtd_pedida") ?: 0.0) * (it0.d("valor_unitario") ?: 0.0))}", size = 12)
+                Meta("${qf(st.falta)} ${it0.s("unidade") ?: ""} × ${brl(it0.d("valor_unitario"))} = ${brl(st.falta * (it0.d("valor_unitario") ?: 0.0))}", size = 12)
             }
         }
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
