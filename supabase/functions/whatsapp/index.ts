@@ -64,7 +64,7 @@ async function enviar(f: any) {
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ ok: true, servico: 'whatsapp' });
   if (!(await autorizado(req))) return json({ ok: false, motivo: 'nao_autorizado' }, 401);
-  const { data: fila } = await db.from('exp_notif_fila').select('*')
+  const { data: fila } = await db.from('exp_notif_fila').select('*').eq('canal', 'whatsapp')
     .in('status', ['pendente', 'sem_config']).lt('tentativas', 5)
     .gt('criado_em', new Date(Date.now() - 86400000).toISOString())
     .order('criado_em').limit(50);
