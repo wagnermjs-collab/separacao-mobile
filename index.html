@@ -323,7 +323,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.23.1 · 2026-12-15';
+const VERSAO = 'v1.24.0 · 2026-12-15';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -347,7 +347,7 @@ const MOTIVO = {
   fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
   itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
   nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.', faturado_somente_admin: 'Pedido já faturado: só o administrador pode cancelar.', em_carga: 'O pedido já está em uma carga carregada ou em rota. Retire-o da carga antes de cancelar.',
-  sem_permissao: 'Você não tem permissão para isso.', fora_do_despacho: 'O rascunho já saiu do Despacho — use “Atualizar com PDF”.', rascunho_sem_dav: 'Rascunho sem DAV: vincule o DAV do ERP antes de faturar, informar NF ou emitir etiqueta.', sem_cliente: 'Informe o cliente.', sem_itens: 'Inclua ao menos um item.', itens_invalidos: 'Há item sem código ou com quantidade inválida.', loja_invalida: 'Escolha a loja.', rascunho_existente: 'Já existe um rascunho com esse número nesta loja.', ja_vinculado: 'Este rascunho já está vinculado a um DAV.', dav_invalido: 'Número de DAV inválido.', dav_ja_usado: 'Esse DAV já está em outro pedido da separação.', dav_nao_encontrado: 'DAV não encontrado no ERP desta loja (o ERP atualiza a cada 2 horas).', vendedor_nao_separa: 'Vendedores não podem separar pedidos.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
+  sem_permissao: 'Você não tem permissão para isso.', nf_obrigatoria: 'Informe o número da nota fiscal.', nf_invalida: 'Número de NF inválido.', fora_do_despacho: 'O rascunho já saiu do Despacho — use “Atualizar com PDF”.', rascunho_sem_dav: 'Rascunho sem DAV: vincule o DAV do ERP antes de faturar, informar NF ou emitir etiqueta.', sem_cliente: 'Informe o cliente.', sem_itens: 'Inclua ao menos um item.', itens_invalidos: 'Há item sem código ou com quantidade inválida.', loja_invalida: 'Escolha a loja.', rascunho_existente: 'Já existe um rascunho com esse número nesta loja.', ja_vinculado: 'Este rascunho já está vinculado a um DAV.', dav_invalido: 'Número de DAV inválido.', dav_ja_usado: 'Esse DAV já está em outro pedido da separação.', dav_nao_encontrado: 'DAV não encontrado no ERP desta loja (o ERP atualiza a cada 2 horas).', vendedor_nao_separa: 'Vendedores não podem separar pedidos.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
   chave_invalida: 'Configuração inválida.', nao_desassociavel: 'Este pedido não está em separação nem em conferência.',
   volumes_invalidos: 'Informe entre 1 e 200 volumes.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir a etiqueta.', classe_invalida: 'Classificação inválida.'
 };
@@ -770,6 +770,7 @@ function vFin() {
     <div class="acts"><button class="btn out" data-a="openFin" data-id="${f.id}">Detalhes</button>
       <button class="btn out" data-a="expedicao" data-id="${f.id}">${ic('i-box')}Volumes e etiqueta</button>
       ${btnRascPdf(f.id, f.nrodav)}${btnVinc(f.id, f.nrodav)}
+      ${fat ? `<button class="btn out" data-a="formImp" data-id="${f.id}">${ic('i-print')}Formulário</button><button class="btn out" data-a="faturar" data-id="${f.id}" data-dav="${esc(f.nrodav)}">Corrigir NF</button>` : ''}
       ${fat || isRasc(f.nrodav) ? '' : `<button class="btn ok" data-a="faturarConf" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-check')}Faturado</button>`}
       ${podeDespacho() && !fat ? `<button class="btn out" data-a="direcionar" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-swap')}Transferir</button>` : ''}
       ${podeDespacho() && (!fat || isAdmin()) ? `<button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-canc')}Cancelar</button>` : ''}</div></div>`;
@@ -997,10 +998,21 @@ const H = {
         <div class="acts"><button class="btn out grow" data-a="close">Fechar</button>${fat ? '' : `<button class="btn ok grow" data-a="faturar" data-id="${d.id}">${ic('i-check')}Marcar faturado</button>`}</div>`);
     } catch (e) { closeSheet(); toast(e.message, 'err'); }
   },
-  async faturarConf(d) {
-    if (await ask('Marcar como faturado?', `O ${davTxt(d.dav)} será marcado como faturado.`, 'Marcar faturado')) H.faturar(d);
+  faturarConf(d) { abrirFaturar(d.id); },
+  faturar(d) { abrirFaturar(d.id); },
+  async fatOk(d, b) {
+    const nf = ($('fnf').value || '').replace(/\D/g, ''); if (!nf) return toast('Informe o número da nota fiscal.', 'err');
+    const tipo = document.querySelector('[data-a=fatTipo].on')?.dataset.t || 'NotaFiscal', obs = $('fobs').value.trim(), imprimir = d.p === '1';
+    b.disabled = true;
+    const r = await act('fn_pick_faturar', { p_lista_id: S._fat.id, p_nf: nf, p_tipo: tipo, p_obs: obs || null });
+    b.disabled = false;
+    if (!r) return;
+    toast(`Faturado · NF ${nf}`, 'ok'); closeSheet();
+    if (imprimir) await imprimirFormulario(S._fat.id);
+    loadAll(true);
   },
-  async faturar(d) { if (await act('fn_pick_marcar_faturado', { p_lista_id: d.id }, 'Marcado como faturado')) { closeSheet(); loadAll(true); } },
+  fatTipo(d, b) { document.querySelectorAll('[data-a=fatTipo]').forEach(x => x.classList.toggle('on', x === b)); },
+  async formImp(d) { await imprimirFormulario(d.id); },
   profile() {
     const dark = document.documentElement.dataset.theme === 'dark';
     openSheet(`<h3>${NA_INTRANET ? 'Configurações' : esc(S.prof?.nome_exibicao || S.user.email)}</h3><div class="sub">${esc(S.user.email)} · ${esc(S.prof?.role || '')}</div>
@@ -1537,6 +1549,73 @@ async function histPDF() {
   a.download = ('Historico ' + davPlain(p.nrodav) + ' L' + p.loja).replace(/[^\w .-]/g, '').replace('#', '') + '.pdf';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
   toast('PDF gerado', 'ok');
+}
+// ---------- Faturamento: card com NF + formulário de entrega ----------
+async function abrirFaturar(id) {
+  openSheet('<h3>Faturar pedido</h3><div class="empty">Carregando…</div>');
+  let f; try { f = await rpc('fn_pick_formulario', { p_lista_id: id }); } catch (e) { closeSheet(); return toast(e.message, 'err'); }
+  if (!f?.ok) { closeSheet(); return toast(MOTIVO[f?.motivo] || 'Não foi possível abrir o pedido.', 'err'); }
+  if (isRasc(f.nrodav)) { closeSheet(); return toast(MOTIVO.rascunho_sem_dav, 'err'); }
+  S._fat = f;
+  const nf = f.nf_manual || f.nf_erp || '', tipo = f.nf_tipo || 'NotaFiscal';
+  openSheet(`<h3>Faturar · ${davTxt(f.nrodav)} <span style="color:var(--mut);font-weight:500">· L${esc(f.loja)}</span>${f.site ? ` <span class="pill" style="text-transform:none;background:#0ea5e91f;color:#0369a1;vertical-align:middle">Site #${esc(f.site)}</span>` : ''}</h3>
+    <div class="sub">${esc(f.cliente || '')} · ${brl(f.valortotal)} · ${modTxt(f)}</div>
+    ${f.faturado_em ? `<div class="banner" style="display:block;margin-top:8px">Este pedido já foi marcado como faturado em ${fmtDH(f.faturado_em)}. Você pode corrigir a NF e reimprimir o formulário.</div>` : ''}
+    <label class="fld"><span>Nota fiscal *</span><input id="fnf" inputmode="numeric" value="${esc(nf)}" placeholder="Número da NF-e" style="font-size:20px;font-weight:700"></label>
+    <div class="meta" style="margin-top:4px">${f.nf_erp ? `NF ${esc(f.nf_erp)} veio do ERP.` : 'O ERP ainda não enviou a NF — informe o número da nota emitida.'}</div>
+    <div class="lbl">Tipo</div><div class="chips"><button class="chip ${tipo === 'NotaFiscal' ? 'on' : ''}" data-a="fatTipo" data-t="NotaFiscal">Nota fiscal</button><button class="chip ${tipo === 'Cupom' ? 'on' : ''}" data-a="fatTipo" data-t="Cupom">Cupom</button></div>
+    <label class="fld"><span>Observações adicionais (saem no formulário)</span><textarea id="fobs" rows="3" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--card);color:var(--ink);resize:vertical" placeholder="Ex.: entregar no período da manhã; falar com a recepção">${esc(f.obs || '')}</textarea></label>
+    <div class="acts"><button class="btn out" data-a="close">Voltar</button><button class="btn out grow" data-a="fatOk" data-p="0">${ic('i-check')}Só faturar</button><button class="btn ok grow" data-a="fatOk" data-p="1">${ic('i-print')}Faturar e imprimir formulário</button></div>`);
+  setTimeout(() => { const i = $('fnf'); if (i && !i.value) i.focus(); }, 50);
+}
+const modTxt = f => f.modalidade === 'retirada' ? retLabel(f.loja) : f.modalidade === 'entrega' ? 'Entrega' : '—';
+const END_FORM = 'Estrada dos Romeiros, 2051 - Cruz Preta - Barueri - CEP: 06417-000';
+function formularioHTML(f) {
+  const logo = new URL('etiquetas/logo.png', location.href).href, nf = f.nf_manual || f.nf_erp || '';
+  const campo = (rot, val, cls = '') => `<div class="cx ${cls}"><label>${rot}</label><div class="v">${esc(val || '')}</div></div>`;
+  const sec = (n, t) => `<div class="sec"><span>${n ? n + ' ' : ''}${t}</span></div>`;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Formulário ${esc(davPlain(f.nrodav))}</title><style>
+  @page{size:A4;margin:12mm 14mm}*{box-sizing:border-box}body{margin:0;font:12pt Arial,Helvetica,sans-serif;color:#1f2a44}
+  .pg{min-height:271mm;display:flex;flex-direction:column}
+  header img{height:62px}header .t{margin-top:8px;font-size:13pt;letter-spacing:.04em;color:#2b2b2b}
+  .rule{border:0;border-top:3px solid #1e3a8a;margin:10px 0 18px}
+  .sec{background:#eef0f5;border-radius:6px;margin:16px 0 10px;padding:7px 12px;border-left:6px solid #1e3a8a}
+  .sec span{font-weight:700;font-size:13pt;letter-spacing:.02em;color:#1b2440}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  .cx{border:1.3px solid #8a93ad;border-radius:8px;padding:6px 12px 8px;min-height:62px}
+  .cx label{display:block;font-weight:700;font-size:10.5pt;color:#2c3757;text-transform:uppercase}
+  .cx .v{font-size:15pt;font-weight:700;color:#000;margin-top:4px;word-break:break-word}
+  .cx.full{grid-column:1/-1}.cx.nf{width:48%;min-height:52px}
+  .obs{border:1.3px solid #8a93ad;border-radius:8px;padding:10px 14px;min-height:70px;font-size:12pt;color:#000;white-space:pre-wrap}
+  .obs .ln{border-bottom:1px solid #8a93ad;height:26px}
+  .txt{border:1.3px solid #8a93ad;border-radius:8px;padding:10px 14px;font-size:10.5pt;line-height:1.45;color:#111}
+  .ass{border:1.3px solid #8a93ad;border-radius:8px;height:85px;position:relative}
+  .ass:after{content:'';position:absolute;left:44px;right:44px;bottom:22px;border-top:1.5px solid #1f2a44}
+  .assl{display:flex;justify-content:space-between;font-size:9pt;color:#555;padding:4px 44px 0}
+  footer{margin-top:auto;border-top:3px solid #1e3a8a;padding-top:8px;text-align:center;font-weight:700;font-size:12.5pt;color:#1b2440}
+  </style></head><body><div class="pg">
+  <header><img src="${logo}" alt="O Mundo das Embalagens"><div class="t">CONTROLE DE SEPARAÇÃO, EXPEDIÇÃO E RECEBIMENTO</div></header><hr class="rule">
+  ${sec('01', 'DADOS DO PEDIDO')}
+  <div class="row">${campo('DAV Nº', davPlain(f.nrodav).replace(/^DAV /, '') + ' · Loja ' + f.loja)}${campo('Pedido Site Nº', f.site || '—')}</div>
+  <div class="row">${campo('Cliente / Razão Social', f.cliente, 'full')}</div>
+  <div class="row">${campo('Valor do Pedido (R$)', brl(f.valortotal).replace(/^R\$\s?/, ''))}${campo('Modalidade / Entrega', modTxt(f))}</div>
+  <div class="row" style="grid-template-columns:1fr"><div class="cx nf"><label style="text-transform:none">NF-e</label><div class="v">${esc(nf)}</div></div></div>
+  ${sec('02', 'OBSERVAÇÕES ADICIONAIS')}
+  <div class="obs">${f.obs ? esc(f.obs) : '<div class="ln"></div><div class="ln"></div>'}</div>
+  ${sec('03', 'CONFERÊNCIA NO RECEBIMENTO')}
+  <div class="txt">Toda mercadoria deve ser conferida no ato da entrega, na presença do motorista ou do entregador. Mediante assinatura do consumidor no canhoto destacável da nota fiscal, estará confirmado o recebimento da(s) mercadoria(s) em perfeitas condições de qualidade e quantidade. Portanto, não serão aceitas futuras devoluções.</div>
+  ${sec('', 'ASSINATURA DO CLIENTE')}
+  <div class="ass"></div><div class="assl"><span>Nome legível / documento</span><span>Data: ____/____/________</span></div>
+  <footer>${END_FORM}</footer></div></body></html>`;
+}
+async function imprimirFormulario(id) {
+  let f; try { f = await rpc('fn_pick_formulario', { p_lista_id: id }); } catch (e) { return toast(e.message, 'err'); }
+  if (!f?.ok) return toast(MOTIVO[f?.motivo] || 'Não foi possível montar o formulário.', 'err');
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
+  const d = fr.contentWindow.document; d.open(); d.write(formularioHTML(f)); d.close();
+  const go = () => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Não foi possível abrir a impressão.', 'err'); } setTimeout(() => fr.remove(), 60000); };
+  const img = d.querySelector('img'); if (img && !img.complete) { img.onload = go; img.onerror = go; } else setTimeout(go, 150);
+  rpc('fn_pick_formulario_impresso', { p_lista_id: id }).catch(() => {});
 }
 async function subBuscar(t, enter) {
   if (!t || t.length < 2) { $('sres').innerHTML = ''; return; }
