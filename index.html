@@ -312,7 +312,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.20.0 · 2026-12-11';
+const VERSAO = 'v1.20.2 · 2026-12-15';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -427,7 +427,8 @@ async function loadAll(silent) {
   if (S.prof?.role === 'vendedor') S.funil = S.funil.filter(l => l.despachado_por === S.user.id);
   try { const m = await rpc('fn_pick_modalidades') || []; S.mod = Object.fromEntries(m.map(x => [x.id, x.modalidade])); } catch (e) {}
   S.funil.forEach(l => { if (l.modalidade) (S.mod = S.mod || {})[l.id] = l.modalidade; });
-  const ids = S.fin.map(f => f.id);
+  try { S.finFat = await rpc('fn_pick_fila_faturados', { p_dias: 7 }) || []; } catch (e) { S.finFat = S.finFat || []; }
+  const ids = [...S.fin, ...S.finFat].map(f => f.id);
   if (ids.length) {
     const [{ data }, { data: vs }] = await Promise.all([db.from('pick_lista').select('id,faturado_em,etiqueta_emitida_em,local_armazenagem,despachado_por').in('id', ids), db.from('pick_volume').select('lista_id').in('lista_id', ids)]);
     S.fat = Object.fromEntries((data || []).map(r => [r.id, r.faturado_em])); S.etq = Object.fromEntries((data || []).map(r => [r.id, r.etiqueta_emitida_em])); S.loc = Object.fromEntries((data || []).map(r => [r.id, r.local_armazenagem])); S.resp = Object.fromEntries((data || []).map(r => [r.id, r.despachado_por]));
@@ -734,9 +735,12 @@ function cmpBox(o, s) {
     <div class="dif ${d == null ? '' : d > 0.005 ? 'up' : d < -0.005 ? 'down' : 'eq'}">${d == null ? 'Substituto sem preço cadastrado na loja' : Math.abs(d) < 0.005 ? 'Mesmo valor' : `Diferença: <b>${d > 0 ? '+' : '−'}${brl(Math.abs(d))}</b>${pc != null ? ` (${d > 0 ? '+' : '−'}${Math.abs(pc).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%)` : ''} · ${d > 0 ? 'substituto mais caro' : 'substituto mais barato'}`}</div>`;
 }
 function vFin() {
-  const l = S.fin.filter(match);
-  return `<div class="ttl">Finalizados</div><div class="sub">${l.length} pedido(s) separados e conferidos</div>` + (l.length ? l.map(f => {
-    const fat = S.fat[f.id];
+  const fatTab = S.finTab === 'fat';
+  const l = (fatTab ? S.finFat || [] : S.fin).filter(match);
+  const nA = S.fin.filter(match).length, nF = (S.finFat || []).filter(match).length;
+  return `<div class="ttl">Finalizados</div><div class="sub">${fatTab ? 'Pedidos faturados nos últimos 7 dias' : 'Separados e conferidos, aguardando faturamento'}</div>
+  <div class="chips" style="margin:6px 0 10px"><button class="chip ${fatTab ? '' : 'on'}" style="color:var(--blue)" data-a="finTab" data-t="">A faturar <b style="margin-left:4px">${nA}</b></button><button class="chip ${fatTab ? 'on' : ''}" style="color:var(--ok)" data-a="finTab" data-t="fat">Faturados · 7 dias <b style="margin-left:4px">${nF}</b></button></div>` + (l.length ? l.map(f => {
+    const fat = S.fat[f.id] || f.faturado_em;
     const alt = Number(f.n_alteracoes), area = S.loc[f.id];
     return `<div class="card fin" style="border-left-color:${fat ? 'var(--ok)' : alt ? 'var(--warn)' : 'var(--blue)'}">
     <div class="tx" data-a="openFin" data-id="${f.id}" style="cursor:pointer">
@@ -964,7 +968,7 @@ const H = {
     if (await act('fn_pick_resolver_pendencia', { p_pendencia_id: d.id, p_aprovar: ok, p_msg: msg }, ok ? 'Substituição aprovada' : 'Substituição rejeitada')) loadAll(true);
   },
   async openFin(d) {
-    const f = S.fin.find(x => x.id === d.id); const fat = S.fat[d.id];
+    const f = S.fin.find(x => x.id === d.id) || (S.finFat || []).find(x => x.id === d.id); const fat = S.fat[d.id];
     openSheet(`<h3>${davTxt(f.nrodav)} · L${esc(f.loja)}</h3><div class="empty">Carregando…</div>`);
     try {
       const [alt, its] = await Promise.all([rpc('fn_pick_alteracoes', { p_lista_id: d.id }), rpc('fn_pick_itens_lista', { p_lista_id: d.id })]);
@@ -1169,6 +1173,7 @@ const H = {
     b.disabled = false;
     if (r) { closeSheet(); toast(r.diferencas ? `Vinculado ao DAV ${r.nrodav} · ${r.diferencas} diferença(s) enviada(s) para Pendências` : `Vinculado ao DAV ${r.nrodav} · itens iguais ao rascunho`, r.diferencas ? '' : 'ok'); loadAll(true); }
   },
+  finTab(d) { S.finTab = d.t; render(); },
   async faltaRes(d) {
     const msg = ($('pm-' + d.id)?.value || '').trim() || null, dev = d.acao === 'devolver';
     if (dev && !(await ask('Devolver para a separação?', 'O item volta para o separador procurar de novo. O pedido sai da fila de conferência até ser separado.', 'Devolver'))) return;
