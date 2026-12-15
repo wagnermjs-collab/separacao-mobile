@@ -323,7 +323,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.23.0 · 2026-12-15';
+const VERSAO = 'v1.23.1 · 2026-12-15';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -340,7 +340,7 @@ const MOTIVO = {
   lista_inexistente: 'Pedido não encontrado.', fora_da_separacao: 'Este pedido não está mais na separação.',
   ja_assumida: 'Outra pessoa já assumiu este pedido.', itens_pendentes: 'Ainda há itens pendentes ou aguardando substituição.',
   ja_enviado: 'Este pedido já foi enviado para a separação.', etapa_nao_dispara: 'Mova o pedido para a etapa "Pronto p/ separar" antes de enviar.',
-  sem_classe: 'Defina a classificação (Urgente, Prioridade ou Normal) antes de enviar.', sem_modalidade: 'Informe se o pedido é para entrega ou retirada no CD.', modalidade_invalida: 'Opção inválida.', status_invalido: 'Status inválido.',
+  sem_classe: 'Defina a classificação (Urgente, Prioridade ou Normal) antes de enviar.', sem_modalidade: 'Informe se o pedido é para entrega ou retirada.', modalidade_invalida: 'Opção inválida.', status_invalido: 'Status inválido.',
   item_inexistente: 'Item não encontrado.', fora_do_despacho: 'O pedido já saiu do despacho.', ja_pendente: 'Já existe uma substituição aguardando aprovação.',
   ja_puxado: 'Este DAV já foi puxado.', sem_itens_separaveis: 'Este DAV não tem itens para separar.',
   pendencia_inexistente: 'Pendência não encontrada.', ja_resolvida: 'Esta pendência já foi resolvida.',
@@ -499,7 +499,7 @@ function vDespacho() {
     <button class="btn out" data-a="direcionar" data-todos="1">${ic('i-swap')}Passar pedidos</button></div><div style="height:12px"></div>`;
   h += `<div class="sec ${S.poolOpen ? '' : 'closed'}"><button class="sech" data-a="togglePool">${ic('i-box')}Pool de pedidos a puxar <span class="cnt">${pool.length}</span>${ic('i-down', 'ch')}</button><div class="secb">`;
   h += shown.length ? shown.map(r => `<div class="row"><div class="tx" data-a="davItens" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">
-      <div class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em>${siteTag(r.nrodav, r.loja)}${modTag(r.id)}${histBtn(r.id)}</div>
+      <div class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em>${siteTag(r.nrodav, r.loja)}${modTag(r.id, r.loja)}${histBtn(r.id)}</div>
       <div class="meta">${esc(r.nome_cliente)} · ${dEm(r.dataemissao, r.horaemissao)} · ${r.itens} ${r.itens == 1 ? 'item' : 'itens'} · ${brl(r.valortotal)}</div>
       <div style="margin-top:5px"><span class="pill">${esc(r.vendedor || '—')}</span></div></div>
       <button class="btn pri" data-a="puxar" data-l="${esc(r.loja)}" data-d="${esc(r.nrodav)}">${ic('i-plus')}Puxar</button></div>`).join('')
@@ -520,12 +520,12 @@ function cardFunil(l) {
   const md = S.mod?.[l.id];
   const pode = et?.dispara_separacao && c && md;
   return `<div class="card" style="border-left-color:${esc(c?.cor || 'var(--line)')}">
-    <div class="ctop"><div class="tx" data-a="davItens" data-l="${esc(l.loja)}" data-d="${esc(l.nrodav)}"><div class="dav">${davTxt(l.nrodav)} <em>· L${esc(l.loja)}</em>${siteTag(l.nrodav, l.loja)}${modTag(l.id)}${histBtn(l.id)}</div>
+    <div class="ctop"><div class="tx" data-a="davItens" data-l="${esc(l.loja)}" data-d="${esc(l.nrodav)}"><div class="dav">${davTxt(l.nrodav)} <em>· L${esc(l.loja)}</em>${siteTag(l.nrodav, l.loja)}${modTag(l.id, l.loja)}${histBtn(l.id)}</div>
     <div class="meta">${esc(l.nome_cliente)} · ${brl(l.valortotal)} · ${esc(l.canal_venda || '')}</div>${isRasc(l.nrodav) ? '<div style="margin-top:4px">' + tagRasc(l.nrodav) + '</div>' : ''}</div>${prazo(l.prazo_limite)}</div>
     <div class="lbl">Classificação</div>
     <div class="chips">${S.classes.map(k => `<button class="chip ${k.id === l.classificacao_id ? 'on' : ''}" style="color:${esc(k.cor)}" data-a="classe" data-id="${l.id}" data-c="${k.id}"><span class="dot" style="background:${esc(k.cor)}"></span><span style="color:var(--ink)">${esc(k.nome)}</span></button>`).join('')}</div>
     <div class="lbl">Entrega ou retirada</div>
-    <div class="chips">${MODS.map(([v, t, i]) => `<button class="chip ${S.mod?.[l.id] === v ? 'on' : ''}" style="color:${v === 'entrega' ? '#15803d' : '#7e22ce'}" data-a="modal" data-id="${l.id}" data-m="${v}">${ic(i)}<span style="color:var(--ink)">${t}</span></button>`).join('')}</div>
+    <div class="chips">${MODS.map(([v, t, i]) => `<button class="chip ${S.mod?.[l.id] === v ? 'on' : ''}" style="color:${v === 'entrega' ? '#15803d' : '#7e22ce'}" data-a="modal" data-id="${l.id}" data-m="${v}">${ic(i)}<span style="color:var(--ink)">${v === 'retirada' ? retLabel(l.loja) : t}</span></button>`).join('')}</div>
     <div class="lbl">Etapa</div>
     <div class="chips">${S.etapas.map(e => `<button class="chip ${e.id === l.funil_etapa_id ? 'on' : ''}" style="color:var(--red)" data-a="etapa" data-id="${l.id}" data-e="${e.id}"><span style="color:var(--ink)">${esc(e.nome)}</span></button>`).join('')}</div>
     <div class="meta" style="margin-top:8px">Responsável: <b>${esc(nomeUser(l.despachado_por))}</b></div>
@@ -533,7 +533,7 @@ function cardFunil(l) {
     <div class="acts"><button class="btn bad" data-a="cancelar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">Cancelar</button>
     <button class="btn out" data-a="direcionar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">${ic('i-swap')}Direcionar</button>
     <button class="btn pri grow" data-a="enviar" data-id="${l.id}" ${pode ? '' : 'disabled'}>${ic('i-send')}Enviar p/ separação</button></div>
-    ${pode ? '' : `<div class="meta" style="margin-top:6px">Para enviar: ${[!c && 'defina a classificação', !md && 'informe se é entrega ou retirada no CD', !et?.dispara_separacao && 'mova para uma etapa que libera a separação'].filter(Boolean).join(', ')}.</div>`}
+    ${pode ? '' : `<div class="meta" style="margin-top:6px">Para enviar: ${[!c && 'defina a classificação', !md && 'informe se é entrega ou retirada', !et?.dispara_separacao && 'mova para uma etapa que libera a separação'].filter(Boolean).join(', ')}.</div>`}
   </div>`;
 }
 
@@ -549,7 +549,7 @@ function filaCard(r, kind) {
   const bloqueado = emCurso && quem && !me;
   return `<div class="card" style="border-left-color:${esc(r.classe_cor || 'var(--line)')}">
     <div class="tx" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}" style="cursor:pointer">
-      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em>${siteTag(r.nrodav, r.loja)}${modTag(r.id)}${histBtn(r.id)}</span>
+      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(r.nrodav)} <em>· L${esc(r.loja)}</em>${siteTag(r.nrodav, r.loja)}${modTag(r.id, r.loja)}${histBtn(r.id)}</span>
         ${r.classe_nome ? `<span class="pill" style="text-transform:none;color:${esc(r.classe_cor)};background:color-mix(in srgb,${esc(r.classe_cor)} 16%,transparent)">${esc(r.classe_nome)}</span>` : ''}${st}
         ${Number(r.retorno_itens) ? `<span class="pill bad" style="text-transform:none">${r.retorno_itens} retorno</span>` : ''}${tagRasc(r.nrodav)}</div>
       <div class="meta" style="margin-top:4px">${esc(r.nome_cliente)} · ${esc(r.canal_venda || '')} · ${brl(r.valortotal)}</div>
@@ -592,7 +592,7 @@ function detHead(kind) {
   const l = S.lista || {}, tot = S.items.length;
   const done = kind === 'sep' ? S.items.filter(i => i.status_sep !== 'pendente').length : S.items.filter(i => i.status_conf === 'conferido' || i.status_sep === 'em_falta').length;
   return `<div class="dhd"><button class="back" data-a="back">${ic('i-left')}Voltar</button>
-    <div class="ctop" style="margin-top:2px"><div class="tx"><div class="dav">${davTxt(l.nrodav || '')} <em>· L${esc(l.loja || '')}</em>${siteTag(l.nrodav || '', l.loja || '')}${modTag(l.id)}${histBtn(l.id)}</div><div class="meta">${esc(l.nome_cliente || '')} · ${brl(l.valortotal)}</div></div>${prazo(l.prazo_limite)}</div>
+    <div class="ctop" style="margin-top:2px"><div class="tx"><div class="dav">${davTxt(l.nrodav || '')} <em>· L${esc(l.loja || '')}</em>${siteTag(l.nrodav || '', l.loja || '')}${modTag(l.id, l.loja)}${histBtn(l.id)}</div><div class="meta">${esc(l.nome_cliente || '')} · ${brl(l.valortotal)}</div></div>${prazo(l.prazo_limite)}</div>
     <div class="bar"><b style="width:${tot ? Math.round(done / tot * 100) : 0}%"></b></div>
     <div class="scan"><div class="srch">${ic('i-search')}<input id="scanIn" inputmode="numeric" placeholder="Bipe ou digite o EAN / código" autocomplete="off" enterkeyhint="go"></div>
       <button class="btn pri" data-a="scanCam" aria-label="Ler com a câmera" style="width:48px;padding:0">${ic('i-cam')}</button></div>
@@ -686,7 +686,7 @@ function vPend() {
   l.forEach(p => { const k = p.origem === 'reconciliacao' ? 'r:' + p.lista_id : p.id; if (!grupos[k]) { grupos[k] = []; ordem.push(k); } grupos[k].push(p); });
   const cards = ordem.map(k => {
     const g = grupos[k], p = g[0];
-    const topo = `<div class="ctop"><div class="tx"><div class="dav">${davTxt(p.nrodav)} <em>· L${esc(p.loja)}</em>${siteTag(p.nrodav, p.loja)}${modTag(p.lista_id)}${histBtn(p.lista_id)}</div><div class="meta">${esc(p.nome_cliente)}${p.criada_por_nome ? ' · por ' + esc(p.criada_por_nome) : ''} em ${dt(p.criada_em)}</div></div>${prazo(p.prazo_limite)}</div>`;
+    const topo = `<div class="ctop"><div class="tx"><div class="dav">${davTxt(p.nrodav)} <em>· L${esc(p.loja)}</em>${siteTag(p.nrodav, p.loja)}${modTag(p.lista_id, p.loja)}${histBtn(p.lista_id)}</div><div class="meta">${esc(p.nome_cliente)}${p.criada_por_nome ? ' · por ' + esc(p.criada_por_nome) : ''} em ${dt(p.criada_em)}</div></div>${prazo(p.prazo_limite)}</div>`;
     if (p.origem === 'reconciliacao') {
       const canc = g.some(x => x.detalhe?.cancelado_erp);
       const linhas = g.filter(x => !x.detalhe?.cancelado_erp).map(x => {
@@ -726,9 +726,11 @@ const btnTransf = (id, dav) => podeDespacho() ? `<button class="btn out" style="
 const siteNum = (nrodav, loja) => S.site ? S.site[String(loja ?? '') + '|' + String(nrodav ?? '')] : null;
 const siteTag = (nrodav, loja) => { const n = siteNum(nrodav, loja); return n ? ` <span class="pill" style="text-transform:none;background:#0ea5e91f;color:#0369a1;vertical-align:middle" title="Pedido da loja virtual">Site #${esc(n)}</span>` : ''; };
 const MODS = [['entrega', 'Entrega', 'i-truck'], ['retirada', 'Retirada no CD', 'i-box']];
-const modTag = id => { const m = S.mod?.[id]; if (!m) return ''; return m === 'entrega'
+const LOJAS_RET_LOJA = ['2', '4'];   // nessas lojas o cliente retira na própria loja, não no CD
+const retLabel = loja => LOJAS_RET_LOJA.includes(String(loja ?? '').split('.')[0]) ? 'Retirada na Loja' : 'Retirada no CD';
+const modTag = (id, loja) => { const m = S.mod?.[id]; if (!m) return ''; return m === 'entrega'
   ? ` <span class="pill" style="text-transform:none;background:#16a34a1f;color:#15803d;vertical-align:middle">${ic('i-truck')}Entrega</span>`
-  : ` <span class="pill" style="text-transform:none;background:#a855f71f;color:#7e22ce;vertical-align:middle">${ic('i-box')}Retirada no CD</span>`; };
+  : ` <span class="pill" style="text-transform:none;background:#a855f71f;color:#7e22ce;vertical-align:middle">${ic('i-box')}${retLabel(loja)}</span>`; };
 const histBtn = id => id ? ` <button class="hbt" data-a="hist" data-id="${id}" title="Histórico do pedido" aria-label="Histórico do pedido">${ic('i-clock')}</button>` : '';
 const isRasc = v => /^R/.test(String(v ?? ''));
 const davTxt = v => { v = String(v ?? ''); return isRasc(v) ? 'Rascunho #' + esc(v.slice(1)) : 'DAV ' + esc(v); };
@@ -757,7 +759,7 @@ function vFin() {
     const alt = Number(f.n_alteracoes), area = S.loc[f.id];
     return `<div class="card fin" style="border-left-color:${fat ? 'var(--ok)' : alt ? 'var(--warn)' : 'var(--blue)'}">
     <div class="tx" data-a="openFin" data-id="${f.id}" style="cursor:pointer">
-      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(f.nrodav)} <em>· L${esc(f.loja)}</em>${siteTag(f.nrodav, f.loja)}${modTag(f.id)}${histBtn(f.id)}</span>
+      <div class="chips" style="margin-top:0;align-items:center"><span class="dav">${davTxt(f.nrodav)} <em>· L${esc(f.loja)}</em>${siteTag(f.nrodav, f.loja)}${modTag(f.id, f.loja)}${histBtn(f.id)}</span>
         ${alt ? `<span class="pill warn" style="text-transform:none">${alt} alteração(ões) · ${Number(f.valor_delta) > 0 ? '+' : ''}${brl(f.valor_delta)}</span>` : '<span class="pill ok" style="text-transform:none">sem alterações</span>'}
         ${fat ? '<span class="pill ok" style="text-transform:none">faturado</span>' : ''}${isRasc(f.nrodav) ? '<span class="pill" style="text-transform:none;background:#7c3aed1f;color:#7c3aed">aguardando DAV</span>' : ''}</div>
       <div class="meta" style="margin-top:3px">${esc(f.nome_cliente)} · ${esc(f.canal_venda || '')} · ${brl(f.valortotal)}</div>
@@ -849,7 +851,7 @@ async function entComprov(id) {
 function vCanc() {
   const l = S.canc.filter(match);
   return `<div class="ttl">Cancelados</div><div class="sub">${l.length} pedido(s)</div>` + (l.length ? l.map(c => `<div class="card" style="border-left-color:var(--bad)">
-    <div class="ctop"><div class="tx"><div class="dav">${davTxt(c.nrodav)} <em>· L${esc(c.loja)}</em>${siteTag(c.nrodav, c.loja)}${modTag(c.id)}${histBtn(c.id)}</div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
+    <div class="ctop"><div class="tx"><div class="dav">${davTxt(c.nrodav)} <em>· L${esc(c.loja)}</em>${siteTag(c.nrodav, c.loja)}${modTag(c.id, c.loja)}${histBtn(c.id)}</div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
     ${c.cancelado_obs ? `<div class="meta" style="margin-top:6px">“${esc(c.cancelado_obs)}”</div>` : ''}
     <div class="meta" style="margin-top:6px">${esc(c.cancelado_por_nome || '—')} · ${dt(c.cancelado_em)}</div>
     ${S.prof?.role === 'admin' ? `<div class="acts"><button class="btn out grow" data-a="reabrir" data-id="${c.id}" data-dav="${esc(c.nrodav)}">${ic('i-undo')}Voltar para o pool</button></div>` : ''}</div>`).join('') : '<div class="empty">Nenhum pedido cancelado.</div>');
@@ -888,7 +890,7 @@ const H = {
     if (!(await act('fn_pick_definir_modalidade', { p_lista_id: d.id, p_modalidade: d.m }))) { S.mod[d.id] = ant; render(); }
   },
   async enviar(d, b) {
-    if (!S.mod?.[d.id]) return toast('Informe se o pedido é para entrega ou retirada no CD.', 'err'); b.disabled = true; if (await act('fn_pick_enviar_separacao', { p_lista_id: d.id }, 'Enviado para a separação')) loadAll(true); else b.disabled = false; },
+    if (!S.mod?.[d.id]) return toast('Informe se o pedido é para entrega ou retirada.', 'err'); b.disabled = true; if (await act('fn_pick_enviar_separacao', { p_lista_id: d.id }, 'Enviado para a separação')) loadAll(true); else b.disabled = false; },
   cancelar(d) {
     S._canc = { id: d.id, m: '' };
     openSheet(`<h3>Cancelar ${davTxt(d.dav)}</h3><div class="meta">O pedido sai do fluxo e vai para Cancelados.</div>
@@ -1415,7 +1417,7 @@ async function abrirHistorico(args) {
     <div class="sub">${esc(p.cliente || '')} · ${brl(p.valortotal)}</div>
     <div class="hgrid">
       <div><small>Situação</small><b>${esc(ST_NOME[p.status] || p.status)}</b>${p.faturado_em ? ' · faturado' : ''}${p.cancelado_motivo ? '<br>' + esc(p.cancelado_motivo) : ''}</div>
-      <div><small>Destino</small><b>${p.modalidade === 'retirada' ? 'Retirada no CD' : p.modalidade === 'entrega' ? 'Entrega' : '—'}</b></div>
+      <div><small>Destino</small><b>${p.modalidade === 'retirada' ? retLabel(p.loja) : p.modalidade === 'entrega' ? 'Entrega' : '—'}</b></div>
       <div><small>Responsável</small><b>${esc(p.responsavel || '—')}</b></div>
       <div><small>Nota fiscal</small><b>${p.nf ? 'NF ' + esc(p.nf) : '—'}</b></div>
       <div><small>Volumes</small><b>${p.volumes || 0}</b>${p.area ? ' · Área ' + esc(p.area) : ''}</div>
@@ -1430,7 +1432,7 @@ async function abrirHistorico(args) {
 // ---------- Histórico: impressão e PDF ----------
 const fmtDH = s => s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const histResumo = p => [['Situação', (ST_NOME[p.status] || p.status) + (p.faturado_em ? ' · faturado' : '') + (p.cancelado_motivo ? ' · ' + p.cancelado_motivo : '')],
-  ['Destino', p.modalidade === 'retirada' ? 'Retirada no CD' : p.modalidade === 'entrega' ? 'Entrega' : '—'], ['Responsável', p.responsavel || '—'],
+  ['Destino', p.modalidade === 'retirada' ? retLabel(p.loja) : p.modalidade === 'entrega' ? 'Entrega' : '—'], ['Responsável', p.responsavel || '—'],
   ['Nota fiscal', p.nf ? 'NF ' + p.nf : '—'], ['Volumes', String(p.volumes || 0) + (p.area ? ' · Área ' + p.area : '')]];
 const itStatus = s => ({ em_falta: 'Falta', parcial: 'Parcial', separado: 'OK' }[s] || 'Pendente');
 const davPlain = v => /^R/.test(String(v || '')) ? 'Rascunho #' + String(v).slice(1) : 'DAV ' + v;

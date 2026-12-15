@@ -101,3 +101,6 @@ fun statusNome(s: String?): String = when (s) {
     "em_despacho" -> "no despacho"; "aguardando" -> "aguardando separação"; "em_separacao" -> "em separação"
     "separado" -> "separado"; "em_conferencia" -> "em conferência"; "concluido" -> "finalizado"; else -> s ?: ""
 }
+
+/** Lojas 2 e 4: o cliente retira na própria loja, não no CD */
+fun retLabel(loja: String?): String = if ((loja ?: "").substringBefore('.') in listOf("2", "4")) "Retirada na Loja" else "Retirada no CD"

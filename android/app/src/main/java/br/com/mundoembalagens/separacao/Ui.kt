@@ -366,7 +366,7 @@ fun DavTitle(dav: String?, loja: String?, mod: String? = null) {
         }, fontSize = 17.sp)
         if (site != null) Box(Modifier.padding(start = 6.dp)) { Pill("Site #$site", Color(0xFF0369A1), Color(0x1F0EA5E9)) }
         if (mod == "entrega") Box(Modifier.padding(start = 6.dp)) { Pill("Entrega", Color(0xFF15803D), Color(0x1F16A34A)) }
-        if (mod == "retirada") Box(Modifier.padding(start = 6.dp)) { Pill("Retirada no CD", Color(0xFF7E22CE), Color(0x1FA855F7)) }
+        if (mod == "retirada") Box(Modifier.padding(start = 6.dp)) { Pill(retLabel(loja), Color(0xFF7E22CE), Color(0x1FA855F7)) }
     }
 }
 
@@ -506,7 +506,7 @@ fun FunilCard(vm: AppVM, l: JSONObject) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterChip(selected = md == "entrega", onClick = { vm.modalidade(id, "entrega") }, label = { Text("Entrega") },
                 leadingIcon = { Icon(Icons.Filled.LocalShipping, null, Modifier.size(16.dp)) })
-            FilterChip(selected = md == "retirada", onClick = { vm.modalidade(id, "retirada") }, label = { Text("Retirada no CD") },
+            FilterChip(selected = md == "retirada", onClick = { vm.modalidade(id, "retirada") }, label = { Text(retLabel(l.s("loja"))) },
                 leadingIcon = { Icon(Icons.Filled.Store, null, Modifier.size(16.dp)) })
         }
         Meta("ETAPA", size = 11)
@@ -525,7 +525,7 @@ fun FunilCard(vm: AppVM, l: JSONObject) {
             when {
                 else -> "Para enviar: " + listOfNotNull(
                     if (c == null) "defina a classificação" else null,
-                    if (md == null) "informe se é entrega ou retirada no CD" else null,
+                    if (md == null) "informe se é entrega ou retirada" else null,
                     if (et?.b("dispara_separacao") != true) "mova para uma etapa que libera a separação" else null
                 ).joinToString(", ") + "."
             }, size = 12

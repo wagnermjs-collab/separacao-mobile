@@ -488,7 +488,7 @@ function vPlan() {
         ${Object.entries(cid).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<button class="chip ${S.fcid === c ? 'on' : ''}" data-a="fcid" data-c="${esc(c)}">${esc(tc(c))} <em>${n}</em></button>`).join('')}
         <button class="chip ${S.fsem ? 'on' : ''}" data-a="fsem">Sem NF <em>${S.pool.filter(p => !p.nf).length}</em></button></div>
     </div>
-    ${S.nRet ? `<div class="meta" style="padding:8px 14px;background:#a855f710;color:#7e22ce;border-bottom:1px solid var(--line)">${S.nRet} pedido(s) marcados pelo vendedor como <b>Retirada no CD</b> não entram em carga — estão na aba <a href="#retirada" data-a="tab" data-k="retirada" style="color:inherit;font-weight:700">Retirada</a>.</div>` : ''}
+    ${S.nRet ? `<div class="meta" style="padding:8px 14px;background:#a855f710;color:#7e22ce;border-bottom:1px solid var(--line)">${S.nRet} pedido(s) marcados pelo vendedor como <b>Retirada</b> (no CD ou na loja) não entram em carga — estão na aba <a href="#retirada" data-a="tab" data-k="retirada" style="color:inherit;font-weight:700">Retirada</a>.</div>` : ''}
     <div class="plist">${lst.length ? lst.map(pRow).join('') : `<div class="empty">${S.pool.length ? 'Nenhum pedido neste filtro.' : 'Nenhum pedido concluído aguardando expedição.<br>Os pedidos aparecem aqui quando a conferência da Separação é concluída.'}</div>`}</div>
     <div class="pfoot ${sel.length ? '' : 'hide'}">
       <div class="row" style="font:700 15px var(--hd)">${sel.length} pedido${sel.length > 1 ? 's' : ''} · ${sv} vol · ${sp ? kg(sp) : 'peso n/i'} <span class="meta" style="margin-left:auto">${brl(sval)}</span></div>
@@ -518,7 +518,7 @@ function vPlan() {
     ${fleetStrip(dia)}
   </section></div>`;
 }
-const modTag = p => p.modalidade_pedido === 'retirada' ? '<span class="pill" style="background:#a855f71f;color:#7e22ce">Retirada no CD</span>'
+const modTag = p => p.modalidade_pedido === 'retirada' ? `<span class="pill" style="background:#a855f71f;color:#7e22ce">${['2', '4'].includes(String(p.loja ?? '').split('.')[0]) ? 'Retirada na Loja' : 'Retirada no CD'}</span>`
   : p.modalidade_pedido === 'entrega' ? '<span class="pill" style="background:#16a34a1f;color:#15803d">Entrega</span>' : '';
 function pRow(p) {
   const on = S.sel.has(p.lista_id);
