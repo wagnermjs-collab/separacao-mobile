@@ -323,7 +323,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.22.0 · 2026-12-15';
+const VERSAO = 'v1.23.0 · 2026-12-15';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -347,7 +347,7 @@ const MOTIVO = {
   fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
   itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
   nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.', faturado_somente_admin: 'Pedido já faturado: só o administrador pode cancelar.', em_carga: 'O pedido já está em uma carga carregada ou em rota. Retire-o da carga antes de cancelar.',
-  sem_permissao: 'Você não tem permissão para isso.', rascunho_sem_dav: 'Rascunho sem DAV: vincule o DAV do ERP antes de faturar, informar NF ou emitir etiqueta.', sem_cliente: 'Informe o cliente.', sem_itens: 'Inclua ao menos um item.', itens_invalidos: 'Há item sem código ou com quantidade inválida.', loja_invalida: 'Escolha a loja.', rascunho_existente: 'Já existe um rascunho com esse número nesta loja.', ja_vinculado: 'Este rascunho já está vinculado a um DAV.', dav_invalido: 'Número de DAV inválido.', dav_ja_usado: 'Esse DAV já está em outro pedido da separação.', dav_nao_encontrado: 'DAV não encontrado no ERP desta loja (o ERP atualiza a cada 2 horas).', vendedor_nao_separa: 'Vendedores não podem separar pedidos.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
+  sem_permissao: 'Você não tem permissão para isso.', fora_do_despacho: 'O rascunho já saiu do Despacho — use “Atualizar com PDF”.', rascunho_sem_dav: 'Rascunho sem DAV: vincule o DAV do ERP antes de faturar, informar NF ou emitir etiqueta.', sem_cliente: 'Informe o cliente.', sem_itens: 'Inclua ao menos um item.', itens_invalidos: 'Há item sem código ou com quantidade inválida.', loja_invalida: 'Escolha a loja.', rascunho_existente: 'Já existe um rascunho com esse número nesta loja.', ja_vinculado: 'Este rascunho já está vinculado a um DAV.', dav_invalido: 'Número de DAV inválido.', dav_ja_usado: 'Esse DAV já está em outro pedido da separação.', dav_nao_encontrado: 'DAV não encontrado no ERP desta loja (o ERP atualiza a cada 2 horas).', vendedor_nao_separa: 'Vendedores não podem separar pedidos.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
   chave_invalida: 'Configuração inválida.', nao_desassociavel: 'Este pedido não está em separação nem em conferência.',
   volumes_invalidos: 'Informe entre 1 e 200 volumes.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir a etiqueta.', classe_invalida: 'Classificação inválida.'
 };
@@ -529,7 +529,7 @@ function cardFunil(l) {
     <div class="lbl">Etapa</div>
     <div class="chips">${S.etapas.map(e => `<button class="chip ${e.id === l.funil_etapa_id ? 'on' : ''}" style="color:var(--red)" data-a="etapa" data-id="${l.id}" data-e="${e.id}"><span style="color:var(--ink)">${esc(e.nome)}</span></button>`).join('')}</div>
     <div class="meta" style="margin-top:8px">Responsável: <b>${esc(nomeUser(l.despachado_por))}</b></div>
-    ${isRasc(l.nrodav) ? `<div class="acts"><button class="btn out grow" data-a="rascEditar" data-id="${l.id}">${ic('i-edit')}Editar itens</button>${btnVinc(l.id, l.nrodav).replace('class="btn out"', 'class="btn out grow"')}</div>` : ''}
+    ${isRasc(l.nrodav) ? `<div class="acts"><button class="btn out grow" data-a="rascEditar" data-id="${l.id}">${ic('i-edit')}Editar itens</button>${btnVinc(l.id, l.nrodav).replace('class="btn out"', 'class="btn out grow"')}</div><div class="acts">${btnRascPdf(l.id, l.nrodav).replace('class="btn out"', 'class="btn out grow"')}</div>` : ''}
     <div class="acts"><button class="btn bad" data-a="cancelar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">Cancelar</button>
     <button class="btn out" data-a="direcionar" data-id="${l.id}" data-dav="${esc(l.nrodav)}">${ic('i-swap')}Direcionar</button>
     <button class="btn pri grow" data-a="enviar" data-id="${l.id}" ${pode ? '' : 'disabled'}>${ic('i-send')}Enviar p/ separação</button></div>
@@ -560,7 +560,7 @@ function filaCard(r, kind) {
     <div class="acts">${kind === 'sep' && semSeparar() ? `<button class="btn pri grow" disabled title="Vendedores não separam pedidos" style="opacity:.45;cursor:not-allowed">${ic('i-play')}${lbl}</button>`
       : `<button class="btn pri grow" data-a="${op}" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-play')}${bloqueado ? 'Ver' : lbl}</button>`}
       ${isAdmin() && emCurso && quem ? `<button class="btn out" data-a="desassociar" data-id="${r.id}" data-dav="${esc(r.nrodav)}" data-k="${kind}" data-q="${esc(quem)}">${ic('i-undo')}Liberar</button>` : ''}
-      ${btnVinc(r.id, r.nrodav)}
+      ${btnRascPdf(r.id, r.nrodav)}${btnVinc(r.id, r.nrodav)}
       ${podeDespacho() ? `<button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-canc')}Cancelar</button>` : ''}</div></div>`;
 }
 function vSep() {
@@ -733,6 +733,7 @@ const histBtn = id => id ? ` <button class="hbt" data-a="hist" data-id="${id}" t
 const isRasc = v => /^R/.test(String(v ?? ''));
 const davTxt = v => { v = String(v ?? ''); return isRasc(v) ? 'Rascunho #' + esc(v.slice(1)) : 'DAV ' + esc(v); };
 const tagRasc = v => isRasc(v) ? '<span class="pill" style="text-transform:none;background:#7c3aed1f;color:#7c3aed">rascunho · sem DAV</span>' : '';
+const btnRascPdf = (id, v) => isRasc(v) && podeDespacho() ? `<button class="btn out" data-a="rascPdfUpd" data-id="${id}" data-dav="${esc(v)}">${ic('i-file')}Atualizar com PDF</button>` : '';
 const btnVinc = (id, v) => isRasc(v) && podeDespacho() ? `<button class="btn out" style="color:#7c3aed;border-color:#7c3aed55" data-a="vincular" data-id="${id}" data-dav="${esc(v)}">${ic('i-link')}Vincular DAV</button>` : '';
 const statusNome = s => ({ em_despacho: 'no despacho', aguardando: 'aguardando separação', em_separacao: 'em separação', separado: 'separado', em_conferencia: 'em conferência', concluido: 'finalizado' }[s] || s || '');
 function cmpBox(o, s) {
@@ -766,7 +767,7 @@ function vFin() {
     </div>
     <div class="acts"><button class="btn out" data-a="openFin" data-id="${f.id}">Detalhes</button>
       <button class="btn out" data-a="expedicao" data-id="${f.id}">${ic('i-box')}Volumes e etiqueta</button>
-      ${btnVinc(f.id, f.nrodav)}
+      ${btnRascPdf(f.id, f.nrodav)}${btnVinc(f.id, f.nrodav)}
       ${fat || isRasc(f.nrodav) ? '' : `<button class="btn ok" data-a="faturarConf" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-check')}Faturado</button>`}
       ${podeDespacho() && !fat ? `<button class="btn out" data-a="direcionar" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-swap')}Transferir</button>` : ''}
       ${podeDespacho() && (!fat || isAdmin()) ? `<button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${f.id}" data-dav="${esc(f.nrodav)}">${ic('i-canc')}Cancelar</button>` : ''}</div></div>`;
@@ -1139,6 +1140,11 @@ const H = {
     if (await act('fn_pick_nf_manual', { p_lista_id: S._exp.id, p_nf: v, p_tipo: S._nft }, `NF ${v} associada`)) H.expedicao({ id: S._exp.id });
   },
   async nfRem() { if (await act('fn_pick_nf_manual', { p_lista_id: S._exp.id, p_nf: null }, 'NF manual removida')) H.expedicao({ id: S._exp.id }); },
+  rascPdfUpd(d) {
+    const f = S.funil.find(x => x.id === d.id), o = f || [...(S.fsep || []), ...(S.fconf || []), ...(S.fin || [])].find(x => x.id === d.id);
+    const st = f ? 'em_despacho' : (o?.status || (S.fin || []).some(x => x.id === d.id) ? 'concluido' : 'em_separacao');
+    const i = $('pdfin'); i.value = ''; i.onchange = () => i.files[0] && importarPDF(i.files[0], { id: d.id, nrodav: d.dav, loja: o?.loja || null, status: st }); i.click();
+  },
   rascPdf() { const i = $('pdfin'); i.value = ''; i.onchange = () => i.files[0] && importarPDF(i.files[0]); i.click(); },
   rascNovo() { rascAbrir({ id: null, loja: S.rascLoja || '90', num: '', dados: {}, itens: [] }); },
   async rascEditar(d) {
@@ -1158,6 +1164,13 @@ const H = {
     if (R.itens.some(x => !(Number(x.qtd) > 0))) return toast('Há item com quantidade inválida.', 'err');
     if (R.imp && impChecks(R).some(c => c.ok === false) && !$('rimpok')?.checked) return toast('A conferência com o PDF tem divergências. Corrija ou marque “Conferi com o PDF”.', 'err');
     b.disabled = true;
+    if (R.upd) {
+      const r = await act('fn_pick_rascunho_atualizar', { p_lista_id: R.upd.id, p_dados: R.dados,
+        p_itens: R.itens.map(x => ({ cod: x.cod, ean: x.ean, descricao: x.descricao, unidade: x.unidade, qtd: Number(x.qtd), valor: x.valor })) });
+      b.disabled = false;
+      if (r) { closeSheet(); toast(r.modo === 'sem_diferenca' ? 'Rascunho já estava igual ao PDF — nada mudou.' : r.modo === 'separacao' ? `Rascunho atualizado · ${r.alteracoes} alteração(ões) enviadas para a separação` : 'Rascunho atualizado', 'ok'); loadAll(true); }
+      return;
+    }
     const r = await act('fn_pick_rascunho_salvar', { p_lista_id: R.id, p_loja: R.loja, p_num: R.num, p_dados: R.dados,
       p_itens: R.itens.map(x => ({ cod: x.cod, ean: x.ean, descricao: x.descricao, unidade: x.unidade, qtd: Number(x.qtd), valor: x.valor })) },
       R.id ? 'Rascunho atualizado' : 'Rascunho criado no Despacho');
@@ -1261,11 +1274,12 @@ const LOJAS = [['90', 'Loja 90'], ['1', 'Loja 1'], ['2', 'Loja 2'], ['3', 'Loja 
 function rascAbrir(R) {
   S._rasc = { ...R, res: [] };
   const D = R.dados || {};
-  openSheet(`<h3>${R.id ? 'Editar ' + davTxt('R' + (R.num || '')) : R.imp ? 'Importar rascunho · PDF' : 'Novo rascunho'}</h3>
+  openSheet(`<h3>${R.upd ? 'Atualizar ' + davTxt(R.upd.nrodav) + ' · PDF' : R.id ? 'Editar ' + davTxt('R' + (R.num || '')) : R.imp ? 'Importar rascunho · PDF' : 'Novo rascunho'}</h3>
+    ${R.upd ? `<div class="banner" style="display:block;margin-top:8px;background:#7c3aed14;color:#6d28d9">Este rascunho já existe${R.upd.status !== 'em_despacho' ? ` e está <b>${esc(ST_NOME[R.upd.status] || R.upd.status)}</b>. Ao atualizar, só as diferenças (itens novos, removidos ou com quantidade alterada) <b>voltam para a separação</b>` : '. Ao atualizar, os itens do pedido serão trocados pelos do PDF'}.</div>` : ''}
     <div class="meta">Separação antecipada: o pedido entra no Despacho e segue o funil normal. Faturamento e etiqueta só depois de vincular o DAV.</div>
     ${R.imp ? '<div id="rimp"></div>' : ''}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px">
-      <label class="fld"><span>Nº do rascunho</span><input id="rnum" value="${esc(R.num || '')}" placeholder="Ex.: 482 (opcional)" ${R.id ? 'disabled' : ''}></label>
+      <label class="fld"><span>Nº do rascunho</span><input id="rnum" value="${esc(R.num || '')}" placeholder="Ex.: 482 (opcional)" ${R.id || R.upd ? 'disabled' : ''}></label>
       <label class="fld"><span>Cliente *</span><input id="rcli" value="${esc(D.cliente || '')}" placeholder="Nome ou razão social"></label>
       <label class="fld"><span>Telefone</span><input id="rtel" value="${esc(D.telefone || '')}" inputmode="tel"></label>
       <label class="fld"><span>Endereço de entrega</span><input id="rend" value="${esc(D.endereco || '')}"></label>
@@ -1276,7 +1290,7 @@ function rascAbrir(R) {
     <div class="scan" style="margin-top:4px"><div class="srch">${ic('i-search')}<input id="rq" autocomplete="off" enterkeyhint="search" placeholder="Bipe o EAN ou busque por código / descrição"></div>
       <button class="btn pri" data-a="rascScan" aria-label="Ler com a câmera" style="width:48px;padding:0">${ic('i-cam')}</button></div>
     <div id="rres"></div><div id="rits"></div>
-    <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn pri grow" data-a="rascSalvar">${ic('i-check')}${R.id ? 'Salvar alterações' : 'Criar rascunho'}</button></div>`);
+    <div class="acts"><button class="btn out grow" data-a="close">Voltar</button><button class="btn pri grow" data-a="rascSalvar">${ic('i-check')}${R.upd ? 'Atualizar rascunho' : R.id ? 'Salvar alterações' : 'Criar rascunho'}</button></div>`);
   const run = debounce(t => rascBuscar(t), 350);
   $('rq').addEventListener('input', e => run(e.target.value.trim()));
   $('rq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); rascBuscar(e.target.value.trim(), true); } });
@@ -1323,7 +1337,7 @@ function impBanner(R) {
     <div style="margin-top:6px;display:grid;gap:3px">${ck.map(c => `<div style="display:flex;gap:6px;align-items:flex-start"><span style="color:${c.ok ? 'var(--ok)' : c.ok === false ? 'var(--bad)' : 'var(--warn)'};font-weight:700">${c.ok ? '✓' : c.ok === false ? '✕' : '!'}</span><span>${esc(c.t)}</span></div>`).join('')}</div>
     ${ruim ? '<label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-weight:600"><input type="checkbox" id="rimpok" style="width:18px;height:18px;accent-color:var(--red)">Conferi com o PDF e quero criar mesmo assim</label>' : ''}</div>`;
 }
-async function importarPDF(file) {
+async function importarPDF(file, alvo) {
   openSheet('<h3>Importar rascunho</h3><div class="empty">Lendo o PDF…</div>');
   try {
     if (!window.pdfjsLib) {
@@ -1334,7 +1348,14 @@ async function importarPDF(file) {
     }
     const I = await RascunhoPDF.lerPDF(window.pdfjsLib, new Uint8Array(await file.arrayBuffer()));
     if (!I.itens.length) throw new Error('Nenhum produto encontrado no PDF. Use a impressão do Rascunho da loja virtual.');
-    const loja = S.rascLoja || '90';
+    // rascunho com esse número já existe? então é atualização
+    if (!alvo && I.num) {
+      const ex = (await rpc('fn_pick_rascunho_buscar', { p_num: I.num }) || []).filter(x => !x.vinculado && !x.faturado);
+      if (ex.length) alvo = ex[0];
+    }
+    if (alvo && I.num && alvo.nrodav && alvo.nrodav !== 'R' + I.num &&
+        !(await ask('Número diferente', `O PDF é do Rascunho #${esc(I.num)}, mas você escolheu atualizar o ${davTxt(alvo.nrodav)}. Continuar mesmo assim?`, 'Continuar'))) { closeSheet(); return; }
+    const loja = alvo?.loja || S.rascLoja || '90';
     const cad = await rpc('fn_pick_produtos_por_cod', { p_cods: I.itens.map(i => i.cod), p_loja: loja }) || [];
     const byCod = Object.fromEntries(cad.map(p => [p.cod_produto, p]));
     I.semCadastro = I.itens.filter(i => !byCod[i.cod]).map(i => i.cod);
@@ -1351,7 +1372,7 @@ async function importarPDF(file) {
     }
     const pdfQ = {}; I.itens.forEach(i => { pdfQ[i.cod] = (pdfQ[i.cod] || 0) + (i.qtd || 0); });
     I.itens = Object.entries(pdfQ).map(([cod, qtd]) => ({ ...I.itens.find(i => i.cod === cod), qtd }));
-    rascAbrir({ id: null, loja, num: I.num || '', imp: I, itens,
+    rascAbrir({ id: null, upd: alvo ? { id: alvo.id, nrodav: alvo.nrodav, status: alvo.status } : null, loja, num: alvo ? String(alvo.nrodav).slice(1) : (I.num || ''), imp: I, itens,
       dados: { cliente: I.cliente, telefone: I.telefone, email: I.email, endereco: I.endereco, envio: I.envio, origem: 'pdf', arquivo: file.name, data_rascunho: I.data, frete: I.frete } });
   } catch (e) { closeSheet(); toast('Não foi possível ler o PDF: ' + (e.message || e), 'err'); }
 }
