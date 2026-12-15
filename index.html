@@ -259,6 +259,7 @@ table.t{width:100%;border-collapse:collapse;font-size:13px}table.t td,table.t th
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
@@ -322,7 +323,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.21.1 · 2026-12-15';
+const VERSAO = 'v1.22.0 · 2026-12-15';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -1184,6 +1185,8 @@ const H = {
     b.disabled = false;
     if (r) { closeSheet(); toast(r.diferencas ? `Vinculado ao DAV ${r.nrodav} · ${r.diferencas} diferença(s) enviada(s) para Pendências` : `Vinculado ao DAV ${r.nrodav} · itens iguais ao rascunho`, r.diferencas ? '' : 'ok'); loadAll(true); }
   },
+  histPrint() { histImprimir(); },
+  async histPdf(d, b) { b.disabled = true; try { await histPDF(); } finally { b.disabled = false; } },
   histModo(d) { S.histFull = d.m === '1'; abrirHistorico(S._hist); },
   histLoja(d) { abrirHistorico({ p_nrodav: d.d, p_loja: d.l }); },
   async hist(d) { abrirHistorico({ p_lista_id: d.id }); },
@@ -1384,6 +1387,7 @@ async function abrirHistorico(args) {
     closeSheet(); return toast(r?.motivo === 'dav_nao_encontrado' ? 'DAV não encontrado na separação (ainda não foi puxado do pool).' : (MOTIVO[r?.motivo] || 'Não foi possível abrir o histórico.'), 'err');
   }
   const p = r.pedido, ev = r.eventos || [];
+  S._histData = { p, ev, full };
   const fmt = s => s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
   const its = p.itens || [];
   openSheet(`<h3>${davTxt(p.nrodav)} <span style="color:var(--mut);font-weight:500">· L${esc(p.loja)}</span>${p.site ? ` <span class="pill" style="text-transform:none;background:#0ea5e91f;color:#0369a1;vertical-align:middle">Site #${esc(p.site)}</span>` : ''}</h3>
@@ -1400,7 +1404,116 @@ async function abrirHistorico(args) {
         <td class="n">${qf(i.sep)} / ${qf(i.ped)}</td><td class="n">${i.status === 'em_falta' ? '<span class="pill bad">falta</span>' : i.status === 'parcial' ? '<span class="pill warn">parcial</span>' : i.status === 'separado' ? '<span class="pill ok">ok</span>' : '<span class="pill">pendente</span>'}</td></tr>`).join('')}</table></details>
     <div class="lbl" style="margin-top:12px;display:flex;align-items:center;gap:8px">Linha do tempo${isAdmin() ? `<span style="margin-left:auto;display:flex;gap:6px"><button class="chip ${full ? '' : 'on'}" data-a="histModo" data-m="0">Resumo</button><button class="chip ${full ? 'on' : ''}" data-a="histModo" data-m="1">Completo · ${ev.length} eventos</button></span>` : ''}</div>
     <div class="tl">${ev.length ? ev.map(e => `<div class="ev ${EV_COR(e.tipo + ' ' + (e.titulo || ''))}"><b>${esc(e.titulo)}</b>${e.texto ? `<div style="font-size:13px">${esc(e.texto)}</div>` : ''}<div class="q">${fmt(e.em)} · ${esc(e.ator || 'Sistema')}</div></div>`).join('') : '<div class="empty">Sem eventos.</div>'}</div>
-    <div class="acts"><button class="btn out grow" data-a="close">Fechar</button></div>`);
+    <div class="acts"><button class="btn out" data-a="histPrint">${ic('i-print')}Imprimir</button><button class="btn out" data-a="histPdf">${ic('i-file')}Exportar PDF</button><button class="btn out grow" data-a="close">Fechar</button></div>`);
+}
+// ---------- Histórico: impressão e PDF ----------
+const fmtDH = s => s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+const histResumo = p => [['Situação', (ST_NOME[p.status] || p.status) + (p.faturado_em ? ' · faturado' : '') + (p.cancelado_motivo ? ' · ' + p.cancelado_motivo : '')],
+  ['Destino', p.modalidade === 'retirada' ? 'Retirada no CD' : p.modalidade === 'entrega' ? 'Entrega' : '—'], ['Responsável', p.responsavel || '—'],
+  ['Nota fiscal', p.nf ? 'NF ' + p.nf : '—'], ['Volumes', String(p.volumes || 0) + (p.area ? ' · Área ' + p.area : '')]];
+const itStatus = s => ({ em_falta: 'Falta', parcial: 'Parcial', separado: 'OK' }[s] || 'Pendente');
+const davPlain = v => /^R/.test(String(v || '')) ? 'Rascunho #' + String(v).slice(1) : 'DAV ' + v;
+function histHTML(D) {
+  const { p, ev, full } = D, logo = new URL('etiquetas/logo.png', location.href).href;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Histórico ${esc(davPlain(p.nrodav))}</title><style>
+  @page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:12px/1.4 Arial,Helvetica,sans-serif;color:#111;margin:0}
+  header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px}header img{height:42px}
+  h1{font-size:18px;margin:0}.sub{color:#555}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0 12px}
+  .grid div{border:1px solid #ccc;border-radius:6px;padding:5px 7px}.grid small{display:block;font-size:9px;color:#666;text-transform:uppercase;letter-spacing:.04em}
+  h2{font-size:13px;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.05em}table{width:100%;border-collapse:collapse}
+  th,td{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}th{font-size:10px;color:#555;text-transform:uppercase}
+  td.n,th.n{text-align:right;white-space:nowrap}.ev td:first-child{white-space:nowrap;color:#444;width:110px}.q{color:#666;font-size:11px}
+  footer{margin-top:14px;color:#777;font-size:10px;border-top:1px solid #ccc;padding-top:6px}tr{page-break-inside:avoid}
+  </style></head><body>
+  <header><img src="${logo}" alt="O Mundo das Embalagens"><div><h1>Histórico do pedido · ${esc(davPlain(p.nrodav))} · Loja ${esc(p.loja)}${p.site ? ' · Site #' + esc(p.site) : ''}</h1>
+  <div class="sub">${esc(p.cliente || '')} · ${brl(p.valortotal)}</div></div></header>
+  <div class="grid">${histResumo(p).map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>
+  <h2>Itens (${(p.itens || []).length})</h2><table><tr><th>Código</th><th>Produto</th><th class="n">Separado / Pedido</th><th>Situação</th></tr>
+  ${(p.itens || []).map(i => `<tr><td>${esc(i.cod)}</td><td>${esc(i.descricao || '')}${i.origem === 'substituicao' ? ' <span class="q">(substituto)</span>' : i.origem === 'erp_add' ? ' <span class="q">(incluído pelo ERP)</span>' : ''}</td><td class="n">${qf(i.sep)} / ${qf(i.ped)}</td><td>${itStatus(i.status)}</td></tr>`).join('')}</table>
+  <h2>Linha do tempo${full ? ' · completa' : ''} (${ev.length} eventos)</h2><table class="ev"><tr><th>Data/hora</th><th>Evento</th><th>Por</th></tr>
+  ${ev.map(e => `<tr><td>${fmtDH(e.em)}</td><td><b>${esc(e.titulo)}</b>${e.texto ? `<div>${esc(e.texto)}</div>` : ''}</td><td>${esc(e.ator || 'Sistema')}</td></tr>`).join('')}</table>
+  <footer>Gerado em ${fmtDH(new Date().toISOString())} por ${esc(S.prof?.nome_exibicao || S.user?.email || '')} · App de Separação</footer></body></html>`;
+}
+function histImprimir() {
+  const D = S._histData; if (!D) return;
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  document.body.appendChild(f);
+  const d = f.contentWindow.document; d.open(); d.write(histHTML(D)); d.close();
+  const go = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast('Não foi possível abrir a impressão.', 'err'); } setTimeout(() => f.remove(), 60000); };
+  const img = d.querySelector('img'); if (img && !img.complete) { img.onload = go; img.onerror = go; } else setTimeout(go, 150);
+}
+async function carregarPdfLib() {
+  if (window.PDFLib) return window.PDFLib;
+  for (const src of ['lib/pdf-lib.min.js', 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js']) {
+    try { await new Promise((ok, err) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = err; document.head.appendChild(s); }); if (window.PDFLib) return window.PDFLib; } catch (e) {}
+  }
+  throw new Error('Biblioteca de PDF indisponível.');
+}
+async function histPDF() {
+  const D = S._histData; if (!D) return;
+  const { p, ev, full } = D;
+  let L; try { L = await carregarPdfLib(); } catch (e) { return toast(e.message, 'err'); }
+  const { PDFDocument, StandardFonts, rgb } = L;
+  const doc = await PDFDocument.create();
+  doc.setTitle('Histórico ' + davPlain(p.nrodav)); doc.setAuthor('O Mundo das Embalagens'); doc.setCreator('App de Separação');
+  const F = await doc.embedFont(StandardFonts.Helvetica), FB = await doc.embedFont(StandardFonts.HelveticaBold);
+  let logo = null; try { logo = await doc.embedPng(await (await fetch(new URL('etiquetas/logo.png', location.href))).arrayBuffer()); } catch (e) {}
+  const W = 595.28, H = 841.89, M = 40, CW = W - 2 * M;
+  // fontes padrão do PDF usam WinAnsi: troca caracteres fora dele
+  const T = s => String(s ?? '').replace(/[−–—]/g, '-').replace(/→/g, '->').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, '...').replace(/[^\x00-\xFF€]/g, '?');
+  const wrap = (s, f, sz, w) => { const out = []; for (const par of T(s).split('\n')) { let ln = ''; for (const wd of par.split(' ')) { const t = ln ? ln + ' ' + wd : wd; if (f.widthOfTextAtSize(t, sz) <= w) ln = t; else { if (ln) out.push(ln); ln = wd; while (f.widthOfTextAtSize(ln, sz) > w) { let k = ln.length; while (k > 1 && f.widthOfTextAtSize(ln.slice(0, k), sz) > w) k--; out.push(ln.slice(0, k)); ln = ln.slice(k); } } } out.push(ln); } return out; };
+  let pg, y, nPag = 0;
+  const cinza = rgb(.42, .42, .45), linha = rgb(.85, .85, .87);
+  const novaPag = () => { pg = doc.addPage([W, H]); nPag++; y = H - M;
+    if (logo) { const s = 30 / logo.height; pg.drawImage(logo, { x: M, y: y - 30, width: logo.width * s, height: 30 }); }
+    pg.drawText(T('Histórico do pedido · ' + davPlain(p.nrodav) + ' · Loja ' + p.loja + (p.site ? ' · Site #' + p.site : '')), { x: M + 95, y: y - 12, size: 13, font: FB });
+    pg.drawText(T((p.cliente || '') + ' · ' + brl(p.valortotal)), { x: M + 95, y: y - 27, size: 9.5, font: F, color: cinza });
+    y -= 38; pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 1.2 }); y -= 14; };
+  const precisa = h => { if (y - h < M + 20) novaPag(); };
+  novaPag();
+  // resumo
+  const res = histResumo(p), bw = (CW - 4 * 6) / 5;
+  res.forEach(([k, v], i) => { const x = M + i * (bw + 6);
+    pg.drawRectangle({ x, y: y - 34, width: bw, height: 34, borderColor: linha, borderWidth: 1 });
+    pg.drawText(T(k.toUpperCase()), { x: x + 6, y: y - 11, size: 6.5, font: F, color: cinza });
+    wrap(v, FB, 8.5, bw - 12).slice(0, 2).forEach((l, j) => pg.drawText(l, { x: x + 6, y: y - 22 - j * 9, size: 8.5, font: FB })); });
+  y -= 48;
+  const titulo = t => { precisa(30); pg.drawText(T(t), { x: M, y, size: 10, font: FB }); y -= 14; };
+  // itens
+  titulo('ITENS (' + (p.itens || []).length + ')');
+  const col = [M, M + 50, M + CW - 140, M + CW - 60];
+  const cab = hs => { pg.drawText('CÓDIGO', { x: col[0], y, size: 7, font: FB, color: cinza }); hs.forEach(([t, x]) => pg.drawText(T(t), { x, y, size: 7, font: FB, color: cinza })); y -= 5; pg.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: .6, color: linha }); y -= 10; };
+  cab([['PRODUTO', col[1]], ['SEP. / PED.', col[2]], ['SITUAÇÃO', col[3]]]);
+  for (const i of p.itens || []) {
+    const ls = wrap((i.descricao || '') + (i.origem === 'substituicao' ? ' (substituto)' : i.origem === 'erp_add' ? ' (incluído pelo ERP)' : ''), F, 8.5, col[2] - col[1] - 8);
+    precisa(ls.length * 10 + 6); if (y > H - M - 60) { /* nova página */ }
+    pg.drawText(T(i.cod), { x: col[0], y, size: 8.5, font: F });
+    ls.forEach((l, k) => pg.drawText(l, { x: col[1], y: y - k * 10, size: 8.5, font: F }));
+    pg.drawText(T(qf(i.sep) + ' / ' + qf(i.ped)), { x: col[2], y, size: 8.5, font: F });
+    pg.drawText(T(itStatus(i.status)), { x: col[3], y, size: 8.5, font: i.status === 'separado' ? F : FB, color: i.status === 'em_falta' ? rgb(.75, .1, .1) : i.status === 'parcial' ? rgb(.7, .45, 0) : rgb(0, 0, 0) });
+    y -= ls.length * 10 + 4; pg.drawLine({ start: { x: M, y: y + 2 }, end: { x: W - M, y: y + 2 }, thickness: .4, color: linha }); y -= 6;
+  }
+  y -= 6;
+  // linha do tempo
+  titulo('LINHA DO TEMPO' + (full ? ' · COMPLETA' : '') + ' (' + ev.length + ' EVENTOS)');
+  const c2 = M + 95, c3 = M + CW - 110;
+  for (const e of ev) {
+    const t1 = wrap(e.titulo, FB, 9, c3 - c2 - 8), t2 = e.texto ? wrap(e.texto, F, 8.5, c3 - c2 - 8) : [];
+    const hh = t1.length * 11 + t2.length * 10 + 6; precisa(hh);
+    pg.drawText(T(fmtDH(e.em)), { x: M, y, size: 8.5, font: F, color: cinza });
+    t1.forEach((l, k) => pg.drawText(l, { x: c2, y: y - k * 11, size: 9, font: FB }));
+    t2.forEach((l, k) => pg.drawText(l, { x: c2, y: y - t1.length * 11 - k * 10, size: 8.5, font: F }));
+    wrap(e.ator || 'Sistema', F, 8.5, W - M - c3).slice(0, 2).forEach((l, k) => pg.drawText(l, { x: c3, y: y - k * 10, size: 8.5, font: F }));
+    y -= hh; pg.drawLine({ start: { x: M, y: y + 3 }, end: { x: W - M, y: y + 3 }, thickness: .4, color: linha }); y -= 4;
+  }
+  // rodapé em todas as páginas
+  const rod = T('Gerado em ' + fmtDH(new Date().toISOString()) + ' por ' + (S.prof?.nome_exibicao || S.user?.email || '') + ' · App de Separação');
+  doc.getPages().forEach((pp, k) => { pp.drawText(rod, { x: M, y: 22, size: 7.5, font: F, color: cinza }); const pn = 'Página ' + (k + 1) + ' de ' + nPag; pp.drawText(pn, { x: W - M - F.widthOfTextAtSize(pn, 7.5), y: 22, size: 7.5, font: F, color: cinza }); });
+  const bytes = await doc.save();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  a.download = ('Historico ' + davPlain(p.nrodav) + ' L' + p.loja).replace(/[^\w .-]/g, '').replace('#', '') + '.pdf';
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  toast('PDF gerado', 'ok');
 }
 async function subBuscar(t, enter) {
   if (!t || t.length < 2) { $('sres').innerHTML = ''; return; }
