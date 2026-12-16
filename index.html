@@ -323,7 +323,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.26.0 · 2026-12-16';
+const VERSAO = 'v1.26.1 · 2026-12-16';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -837,6 +837,7 @@ function vEnt() {
         <div class="meta fmeta" style="margin-top:3px">
           <span>${ic('i-truck')}Carga ${esc(e.carga)}${e.modalidade === 'frota' ? ' · ' + esc([e.veiculo, e.motorista].filter(Boolean).join(' · ')) : ' · ' + esc(e.modalidade)}</span>
           ${e.saida_em ? `<span>${ic('i-clock')}saiu ${dt(e.saida_em)}</span>` : ''}
+          ${e.real_chegada_em ? `<span>${ic('i-clock')}<b>entrega real ${dt(e.real_chegada_em)}</b></span>` : ''}
           ${e.entregue_em ? `<span>${ic('i-clock')}baixa ${dt(e.entregue_em)}</span>` : ''}
           ${e.recebedor ? `<span>${ic('i-user')}recebido por <b>${esc(e.recebedor)}</b></span>` : ''}
           ${e.motivo ? `<span style="color:var(--bad)">Motivo: <b>${esc(e.motivo)}</b></span>` : ''}</div>
