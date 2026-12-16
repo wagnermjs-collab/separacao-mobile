@@ -456,7 +456,10 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         dialog = Dlg.Fin(f, alt, its, exp)
     }
 
-    fun faturar(id: String) = go { if (act("fn_pick_marcar_faturado", JSONObject().put("p_lista_id", id), "Marcado como faturado") != null) { dialog = null; loadAll() } }
+    fun faturar(id: String, nf: String) = go {
+        if (nf.isBlank()) { toast("Informe o número da nota fiscal.", true); return@go }
+        if (act("fn_pick_faturar", JSONObject().put("p_lista_id", id).put("p_nf", nf).put("p_tipo", "NotaFiscal"), "Faturado · NF $nf") != null) { dialog = null; loadAll() }
+    }
 
     fun salvarVolumes(f: JSONObject, n: Int, tipo: String, local: String?) = go {
         val id = f.s("id") ?: return@go

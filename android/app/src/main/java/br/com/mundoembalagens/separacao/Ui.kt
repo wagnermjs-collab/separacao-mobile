@@ -1348,6 +1348,7 @@ fun FinDlg(vm: AppVM, d: Dlg.Fin) {
     var n by remember(d.exp) { mutableIntStateOf(max(1, d.exp?.optJSONArray("volumes")?.length() ?: nAtual)) }
     var tipo by remember(d) { mutableStateOf(d.exp?.optJSONArray("volumes")?.optJSONObject(0)?.s("tipo") ?: "Caixa") }
     var local by remember(d) { mutableStateOf(d.exp?.s("local")) }
+    var nfTxt by remember(d) { mutableStateOf(d.exp?.s("nf") ?: "") }
     FullDlg({ vm.dialog = null }) {
         DavTitle(f.s("nrodav"), f.s("loja"), vm.mod[f.s("lista_id") ?: f.s("id") ?: ""])
         Meta("${f.s("nome_cliente") ?: ""} · ${brl(f.d("valortotal"))} · ${if (fat != null) "faturado ${dt(fat)}" else "a faturar"}")
@@ -1413,7 +1414,13 @@ fun FinDlg(vm: AppVM, d: Dlg.Fin) {
             }
             Meta("Etiqueta: imprima pelo app web no computador da Elgin (Finalizados → Volumes e etiqueta).", size = 12)
         }
-        Acoes("Fechar", { vm.dialog = null }, if (fat == null) "Marcar faturado" else null, okColor = Ok) { vm.faturar(id) }
+        if (fat == null && !(f.s("nrodav") ?: "").startsWith("R")) {
+            Meta("FATURAMENTO", size = 11)
+            OutlinedTextField(nfTxt, { nfTxt = it.filter(Char::isDigit) }, label = { Text("Nota fiscal *") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+            Meta(if (d.exp?.s("nf").isNullOrBlank()) "O ERP ainda não enviou a NF — informe o número da nota emitida." else "NF veio do ERP.", size = 12)
+        }
+        Acoes("Fechar", { vm.dialog = null }, if (fat == null) "Marcar faturado" else null, okColor = Ok) { vm.faturar(id, nfTxt) }
     }
 }
 
