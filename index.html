@@ -323,7 +323,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.26.1 · 2026-12-16';
+const VERSAO = 'v1.27.0 · 2026-12-17';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -347,7 +347,7 @@ const MOTIVO = {
   fora_da_conferencia: 'Este pedido não está na conferência.', sod: 'Quem separou não pode conferir o mesmo pedido.',
   itens_nao_conferidos: 'Ainda há itens sem conferência ou com divergência.', sem_divergencia: 'Não há itens divergentes para devolver.',
   nao_concluido: 'O pedido ainda não foi concluído.', motivo_invalido: 'Motivo inválido.', nao_cancelavel: 'Este pedido não pode mais ser cancelado.', faturado_somente_admin: 'Pedido já faturado: só o administrador pode cancelar.', em_carga: 'O pedido já está em uma carga carregada ou em rota. Retire-o da carga antes de cancelar.',
-  sem_permissao: 'Você não tem permissão para isso.', nao_revisavel: 'Só dá para enviar para Pendências pedidos separados, em conferência ou finalizados ainda não faturados.', ja_em_revisao: 'Este pedido já está em Pendências.', nf_obrigatoria: 'Sem nota fiscal não dá para faturar: use o botão Faturado e informe a NF.', nf_invalida: 'Número de NF inválido.', fora_do_despacho: 'O rascunho já saiu do Despacho — use “Atualizar com PDF”.', rascunho_sem_dav: 'Rascunho sem DAV: vincule o DAV do ERP antes de faturar, informar NF ou emitir etiqueta.', sem_cliente: 'Informe o cliente.', sem_itens: 'Inclua ao menos um item.', itens_invalidos: 'Há item sem código ou com quantidade inválida.', loja_invalida: 'Escolha a loja.', rascunho_existente: 'Já existe um rascunho com esse número nesta loja.', ja_vinculado: 'Este rascunho já está vinculado a um DAV.', dav_invalido: 'Número de DAV inválido.', dav_ja_usado: 'Esse DAV já está em outro pedido da separação.', dav_nao_encontrado: 'DAV não encontrado no ERP desta loja (o ERP atualiza a cada 2 horas).', vendedor_nao_separa: 'Vendedores não podem separar pedidos.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
+  sem_permissao: 'Você não tem permissão para isso.', ja_devolvido: 'Esta devolução já foi registrada.', sem_devolucao: 'Este pedido não tem itens a devolver.', nao_revisavel: 'Só dá para enviar para Pendências pedidos separados, em conferência ou finalizados ainda não faturados.', ja_em_revisao: 'Este pedido já está em Pendências.', nf_obrigatoria: 'Sem nota fiscal não dá para faturar: use o botão Faturado e informe a NF.', nf_invalida: 'Número de NF inválido.', fora_do_despacho: 'O rascunho já saiu do Despacho — use “Atualizar com PDF”.', rascunho_sem_dav: 'Rascunho sem DAV: vincule o DAV do ERP antes de faturar, informar NF ou emitir etiqueta.', sem_cliente: 'Informe o cliente.', sem_itens: 'Inclua ao menos um item.', itens_invalidos: 'Há item sem código ou com quantidade inválida.', loja_invalida: 'Escolha a loja.', rascunho_existente: 'Já existe um rascunho com esse número nesta loja.', ja_vinculado: 'Este rascunho já está vinculado a um DAV.', dav_invalido: 'Número de DAV inválido.', dav_ja_usado: 'Esse DAV já está em outro pedido da separação.', dav_nao_encontrado: 'DAV não encontrado no ERP desta loja (o ERP atualiza a cada 2 horas).', vendedor_nao_separa: 'Vendedores não podem separar pedidos.', acao_invalida: 'Ação inválida.', sem_alteracao: 'Não há alterações pendentes neste pedido.', nenhum_pedido: 'Marque ao menos um pedido.', pedido_encerrado: 'Pedido já concluído ou cancelado.', destino_invalido: 'Usuário de destino inválido ou inativo.', mesmo_usuario: 'O pedido já está com essa pessoa.', nf_invalida: 'Número de NF inválido.', local_invalido: 'Local de armazenamento inválido.', somente_cancelados: 'Só pedidos cancelados podem voltar ao pool.', dav_cancelado_erp: 'Este DAV está cancelado no ERP e não pode voltar ao pool.', somente_admin: 'Somente o administrador pode fazer isso.',
   chave_invalida: 'Configuração inválida.', nao_desassociavel: 'Este pedido não está em separação nem em conferência.',
   volumes_invalidos: 'Informe entre 1 e 200 volumes.', sem_nf: 'A nota fiscal ainda não foi emitida no ERP.', sem_volumes: 'Gere os volumes antes de imprimir a etiqueta.', classe_invalida: 'Classificação inválida.'
 };
@@ -434,6 +434,7 @@ async function loadAll(silent) {
   S.pool = v(pool); S.funil = v(funil); S.etapas = v(et).filter(e => e.ativo).sort((a, b) => a.ordem - b.ordem);
   S.classes = v(cl).filter(c => c.ativo).sort((a, b) => a.ordem - b.ordem);
   S.fsep = v(fs); S.fconf = v(fc); S.pend = v(pe); S.fin = v(fi); S.canc = v(ca);
+  try { S.dev = await rpc('fn_pick_devolucoes', { p_todas: true }) || []; } catch (e) { S.dev = S.dev || []; }
   if (en.status === 'fulfilled') avisarEntregas(v(en));
   if (S.prof?.role === 'vendedor') S.funil = S.funil.filter(l => l.despachado_por === S.user.id);
   try { const m = await rpc('fn_pick_modalidades') || []; S.mod = Object.fromEntries(m.map(x => [x.id, x.modalidade])); } catch (e) {}
@@ -480,7 +481,7 @@ function render(keepScroll = true) {
   if (keepScroll) window.scrollTo(0, y);
 }
 function renderNav() {
-  const badge = { despacho: S.funil.length, separacao: S.fsep.length, pendencias: S.pend.length, conferencia: S.fconf.length, entregas: entNovas() };
+  const badge = { despacho: S.funil.length, separacao: S.fsep.length + devPend().length, cancelados: devPend().length, pendencias: S.pend.length, conferencia: S.fconf.length, entregas: entNovas() };
   $('nav').innerHTML = tabsVis().map(t => `<button data-a="tab" data-t="${t.k}" class="${S.tab === t.k ? 'on' : ''}">${ic(t.i)}${t.n}${badge[t.k] ? `<i>${badge[t.k]}</i>` : ''}</button>`).join('');
 }
 const etapaNome = id => S.etapas.find(e => e.id === id)?.nome || '—';
@@ -563,9 +564,21 @@ function filaCard(r, kind) {
       ${btnRascPdf(r.id, r.nrodav)}${btnVinc(r.id, r.nrodav)}
       ${podeDespacho() ? `<button class="btn out" style="color:var(--bad);border-color:#e24b4a55" data-a="cancelar" data-id="${r.id}" data-dav="${esc(r.nrodav)}">${ic('i-canc')}Cancelar</button>` : ''}</div></div>`;
 }
+const devPend = () => (S.dev || []).filter(x => x.status === 'pendente');
+const devDe = id => (S.dev || []).find(x => x.id === id);
+function devCard(x) {
+  const n = (x.itens || []).reduce((s, i) => s + Number(i.qtd || 0), 0);
+  return `<div class="card" style="border-left-color:var(--warn);cursor:pointer" data-a="devAbrir" data-id="${x.id}">
+    <div class="ctop"><div class="tx"><div class="dav">${davTxt(x.nrodav)} <em>· L${esc(x.loja)}</em>${histBtn(x.id)}</div>
+      <div class="meta">${esc(x.nome_cliente || '')} · cancelado ${dt(x.cancelado_em)} por ${esc(x.cancelado_por || '—')}</div></div>
+      <span class="pill warn" style="text-transform:none">${ic('i-undo')}Devolver ao estoque</span></div>
+    <div class="meta" style="margin-top:6px">${(x.itens || []).length} item(ns) · ${qf(n)} unidade(s)${x.area ? ' · guardado na ' + (/^\d+$/.test(x.area) ? 'Área ' + esc(x.area) : esc(x.area)) : ''}${x.volumes ? ' · ' + x.volumes + ' volume(s)' : ''}</div></div>`;
+}
 function vSep() {
   const l = S.fsep.filter(match);
-  return `<div class="ttl">Fila de separação</div><div class="sub">${l.length} pedido(s) · ordenado por prazo</div>` + (l.length ? l.map(r => filaCard(r, 'sep')).join('') : '<div class="empty">Nenhum pedido aguardando separação.</div>');
+  const dv = devPend().filter(x => match(x));
+  return (dv.length ? `<div class="ttl" style="color:var(--warn)">Devoluções pendentes</div><div class="sub">Pedidos cancelados que já tinham itens separados — devolva os itens ao estoque e confirme</div>${dv.map(devCard).join('')}<div style="height:14px"></div>` : '')
+    + `<div class="ttl">Fila de separação</div><div class="sub">${l.length} pedido(s) · ordenado por prazo</div>` + (l.length ? l.map(r => filaCard(r, 'sep')).join('') : '<div class="empty">Nenhum pedido aguardando separação.</div>');
 }
 function vConf() {
   const l = S.fconf.filter(match);
@@ -863,6 +876,9 @@ function vCanc() {
   const l = S.canc.filter(match);
   return `<div class="ttl">Cancelados</div><div class="sub">${l.length} pedido(s)</div>` + (l.length ? l.map(c => `<div class="card" style="border-left-color:var(--bad)">
     <div class="ctop"><div class="tx"><div class="dav">${davTxt(c.nrodav)} <em>· L${esc(c.loja)}</em>${siteTag(c.nrodav, c.loja)}${modTag(c.id, c.loja)}${histBtn(c.id)}</div><div class="meta">${esc(c.nome_cliente)} · ${brl(c.valortotal)} · ${esc(c.vendedor || '')}</div></div><span class="pill bad">${esc(c.cancelado_motivo || 'Cancelado')}</span></div>
+    ${(() => { const x = devDe(c.id); return !x ? '' : x.status === 'pendente'
+      ? `<div class="banner" style="display:flex;align-items:center;gap:8px;margin-top:8px;background:#f59e0b1a;color:#92400e">${ic('i-undo')}<span style="flex:1"><b>Devolver itens ao estoque</b> — ${(x.itens || []).length} item(ns) já separados${x.area ? ' · ' + (/^\d+$/.test(x.area) ? 'Área ' + esc(x.area) : esc(x.area)) : ''}</span><button class="btn out" data-a="devAbrir" data-id="${c.id}">Ver itens</button></div>`
+      : `<div class="meta" style="margin-top:6px;color:var(--ok)">${ic('i-check')} Itens devolvidos ao estoque · ${esc(x.devolvido_por || '')} ${dt(x.devolvido_em)}</div>`; })()}
     ${c.cancelado_obs ? `<div class="meta" style="margin-top:6px">“${esc(c.cancelado_obs)}”</div>` : ''}
     <div class="meta" style="margin-top:6px">${esc(c.cancelado_por_nome || '—')} · ${dt(c.cancelado_em)}</div>
     ${S.prof?.role === 'admin' ? `<div class="acts"><button class="btn out grow" data-a="reabrir" data-id="${c.id}" data-dav="${esc(c.nrodav)}">${ic('i-undo')}Voltar para o pool</button></div>` : ''}</div>`).join('') : '<div class="empty">Nenhum pedido cancelado.</div>');
@@ -1229,6 +1245,14 @@ const H = {
   histModo(d) { S.histFull = d.m === '1'; abrirHistorico(S._hist); },
   histLoja(d) { abrirHistorico({ p_nrodav: d.d, p_loja: d.l }); },
   async hist(d) { abrirHistorico({ p_lista_id: d.id }); },
+  devAbrir(d) { abrirDevolucao(d.id); },
+  async devImp(d) { imprimirDevolucao(devDe(d.id)); },
+  async devOk(d, b) {
+    if (!(await ask('Confirmar devolução?', 'Todos os itens listados voltaram para o estoque?', 'Sim, devolvidos'))) return;
+    b.disabled = true;
+    const r = await act('fn_pick_devolucao_concluir', { p_lista_id: d.id, p_obs: $('devobs')?.value.trim() || null }, 'Devolução registrada');
+    b.disabled = false; if (r) { closeSheet(); loadAll(true); }
+  },
   finTab(d) { S.finTab = d.t; render(); },
   askTOk() { const v = $('askt').value.trim(); closeSheet(); S._askT?.(v); S._askT = null; },
   askTNo() { closeSheet(); S._askT?.(null); S._askT = null; },
@@ -1647,6 +1671,54 @@ function askTexto(titulo, texto, rotulo, valor) {
       <div class="acts"><button class="btn out grow" data-a="askTNo">Voltar</button><button class="btn pri grow" data-a="askTOk">Confirmar</button></div>`);
     setTimeout(() => $('askt')?.select(), 60);
   });
+}
+// ---------- Devolução de pedido cancelado ----------
+function abrirDevolucao(id) {
+  const x = devDe(id); if (!x) return toast('Devolução não encontrada.', 'err');
+  const pend = x.status === 'pendente', area = x.area ? (/^\d+$/.test(x.area) ? 'Área ' + x.area : x.area) : '—';
+  openSheet(`<h3>Devolução · ${davTxt(x.nrodav)} <span style="color:var(--mut);font-weight:500">· L${esc(x.loja)}</span></h3>
+    <div class="sub">${esc(x.nome_cliente || '')} · cancelado ${dt(x.cancelado_em)} por ${esc(x.cancelado_por || '—')}${x.cancelado_motivo ? ' · ' + esc(x.cancelado_motivo) : ''}</div>
+    ${x.cancelado_obs ? `<div class="meta" style="margin-top:4px">“${esc(x.cancelado_obs)}”</div>` : ''}
+    <div class="hgrid"><div><small>Onde está</small><b>${esc(area)}</b></div><div><small>Volumes</small><b>${x.volumes || 0}</b></div><div><small>Separado por</small><b>${esc(x.separador || '—')}</b></div>
+      <div><small>Situação</small><b>${pend ? 'Devolver ao estoque' : 'Devolvido'}</b></div></div>
+    <div class="lbl" style="margin-top:12px">Itens para devolver</div>
+    ${(x.itens || []).map(i => `<div class="res" style="cursor:default">${img({ imagem_url: i.imagem_url, descricao: i.descricao, cod_produto: i.cod, ean: i.ean })}<div style="flex:1">
+      <div class="itn">${esc(i.descricao || '')}${i.substituto ? ' <span class="pill warn" style="text-transform:none">substituto</span>' : ''}</div>
+      <div class="meta">Cód ${esc(i.cod)}${i.ean ? ' · EAN ' + esc(i.ean) : ''}${i.endereco ? ' · <b>End. ' + esc(i.endereco) + '</b>' : ''}</div></div>
+      <div style="text-align:right"><b style="font-size:20px">${qf(i.qtd)}</b><div class="meta">${esc(i.unidade || '')}</div></div></div>`).join('')}
+    ${pend ? `<label class="fld"><span>Observação (opcional)</span><input id="devobs" placeholder="Ex.: 1 pacote avariado, separado para troca"></label>` : `<div class="banner" style="display:block;margin-top:10px">Devolvido por ${esc(x.devolvido_por || '—')} em ${fmtDH(x.devolvido_em)}${x.devolucao_obs ? ' · ' + esc(x.devolucao_obs) : ''}.</div>`}
+    <div class="acts"><button class="btn out" data-a="close">Fechar</button><button class="btn out grow" data-a="devImp" data-id="${x.id}">${ic('i-print')}Imprimir identificação</button>
+      ${pend ? `<button class="btn ok grow" data-a="devOk" data-id="${x.id}">${ic('i-check')}Itens devolvidos</button>` : ''}</div>`);
+}
+function devolucaoHTML(x) {
+  const W = S.etqFmt === 'a4' ? 210 : (S.etqW || 60), Hh = S.etqFmt === 'a4' ? 297 : (S.etqH || 80), a4 = S.etqFmt === 'a4';
+  const area = x.area ? (/^\d+$/.test(x.area) ? 'Área ' + x.area : x.area) : '—';
+  const its = x.itens || [], max = a4 ? 40 : 6, sob = its.length - max;
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Devolução ${esc(davPlain(x.nrodav))}</title><style>
+  @page{size:${W}mm ${Hh}mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#000}
+  .e{width:${W}mm;height:${Hh}mm;padding:${a4 ? 14 : 3}mm ${a4 ? 14 : 3}mm ${a4 ? 14 : 3}mm ${a4 ? 14 : (3 + (Number(S.etqDx) || 0))}mm;display:flex;flex-direction:column;overflow:hidden}
+  .tarja{background:#000;color:#fff;text-align:center;font-weight:900;font-size:${a4 ? 34 : 15}pt;letter-spacing:.06em;padding:${a4 ? 6 : 1.5}mm 0}
+  .sub{text-align:center;font-weight:800;font-size:${a4 ? 18 : 9.5}pt;margin:${a4 ? 4 : 1.2}mm 0;border-bottom:${a4 ? 2 : 1}px solid #000;padding-bottom:${a4 ? 3 : 1}mm}
+  .dav{font-size:${a4 ? 26 : 15}pt;font-weight:900;line-height:1.05}.cli{font-size:${a4 ? 13 : 7.5}pt;font-weight:700;line-height:1.15;margin-top:.6mm}
+  .row{display:flex;justify-content:space-between;font-size:${a4 ? 12 : 7.5}pt;margin-top:${a4 ? 2 : .8}mm}
+  table{width:100%;border-collapse:collapse;margin-top:${a4 ? 4 : 1.2}mm;font-size:${a4 ? 11 : 6.6}pt}
+  td{border-top:1px solid #000;padding:${a4 ? 1.5 : .5}mm .5mm;vertical-align:top}td.q{text-align:right;font-weight:900;white-space:nowrap;width:1%}
+  .ft{margin-top:auto;font-size:${a4 ? 10 : 6.5}pt;border-top:1px solid #000;padding-top:.8mm;display:flex;justify-content:space-between}
+  </style></head><body><div class="e">
+  <div class="tarja">PEDIDO CANCELADO</div><div class="sub">DEVOLVER AO ESTOQUE</div>
+  <div class="dav">${esc(davPlain(x.nrodav))} · L${esc(x.loja)}</div><div class="cli">${esc(x.nome_cliente || '')}</div>
+  <div class="row"><span><b>${esc(area)}</b> · ${x.volumes || 0} vol.</span><span>${(x.itens || []).length} item(ns)</span></div>
+  <table>${its.slice(0, max).map(i => `<tr><td>${esc(i.cod)} · ${esc((i.descricao || '').slice(0, a4 ? 80 : 34))}${i.endereco ? ' · End ' + esc(i.endereco) : ''}</td><td class="q">${qf(i.qtd)} ${esc(i.unidade || '')}</td></tr>`).join('')}
+  ${sob > 0 ? `<tr><td colspan="2"><b>+ ${sob} item(ns) — ver no app (Separação › Devoluções)</b></td></tr>` : ''}</table>
+  <div class="ft"><span>Cancelado ${fmtDH(x.cancelado_em)}</span><span>${esc(x.cancelado_por || '')}</span></div>
+  </div></body></html>`;
+}
+function imprimirDevolucao(x) {
+  if (!x) return;
+  const fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'; document.body.appendChild(fr);
+  const d = fr.contentWindow.document; d.open(); d.write(devolucaoHTML(x)); d.close();
+  setTimeout(() => { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { toast('Não foi possível abrir a impressão.', 'err'); } setTimeout(() => fr.remove(), 60000); }, 200);
+  rpc('fn_pick_devolucao_etiqueta', { p_lista_id: x.id }).catch(() => {});
 }
 async function subBuscar(t, enter) {
   if (!t || t.length < 2) { $('sres').innerHTML = ''; return; }
