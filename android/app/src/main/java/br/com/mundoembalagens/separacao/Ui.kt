@@ -247,7 +247,8 @@ val TABS = listOf(
 
 fun badge(vm: AppVM, k: String): Int = when (k) {
     "despacho" -> vm.funil.size
-    "separacao" -> vm.fsep.size
+    "separacao" -> vm.fsep.size + vm.devPend.size
+    "cancelados" -> vm.devPend.size
     "pendencias" -> vm.pend.size
     "conferencia" -> vm.fconf.size
     else -> 0
@@ -539,6 +540,19 @@ fun Fila(vm: AppVM, kind: String) {
     val l = (if (kind == "sep") vm.fsep else vm.fconf).filter(vm::match)
     LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Busca(vm) }
+        if (kind == "sep") {
+            val dv = vm.devPend.filter(vm::match)
+            if (dv.isNotEmpty()) {
+                item {
+                    Column {
+                        Text("Devoluções pendentes", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Warn)
+                        Meta("Pedidos cancelados que já tinham itens separados — devolva os itens ao estoque e confirme")
+                    }
+                }
+                items(dv, key = { "dev-" + (it.s("id") ?: "") }) { x -> DevCard(vm, x) }
+                item { Spacer(Modifier.height(6.dp)) }
+            }
+        }
         item { Titulo(if (kind == "sep") "Fila de separação" else "Fila de conferência", "${l.size} pedido(s) · ordenado por prazo") }
         if (l.isEmpty()) item { Vazio(if (kind == "sep") "Nenhum pedido aguardando separação." else "Nenhum pedido aguardando conferência.") }
         items(l, key = { it.s("id") ?: "" }) { r -> FilaCard(vm, r, kind) }
@@ -1149,12 +1163,93 @@ fun Cancelados(vm: AppVM) {
                     }
                     Pill(c.s("cancelado_motivo") ?: "Cancelado", Bad, Bad.copy(alpha = .13f))
                 }
+                vm.devDe(c.s("id"))?.let { x ->
+                    if (x.s("status") == "pendente") Row(
+                        Modifier.fillMaxWidth().padding(top = 8.dp).clip(RoundedCornerShape(10.dp)).background(Warn.copy(alpha = .12f))
+                            .clickable { vm.dialog = Dlg.Devolucao(x) }.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(18.dp), tint = Warn)
+                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                            Text("Devolver itens ao estoque", fontWeight = FontWeight.Bold, color = Warn, fontSize = 14.sp)
+                            Meta("${x.optJSONArray("itens")?.length() ?: 0} item(ns) já separados${areaTxt(x)?.let { " · $it" } ?: ""}", size = 12)
+                        }
+                        Text("Ver itens", color = Warn, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    } else Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Check, null, Modifier.size(16.dp), tint = Ok)
+                        Meta(" Itens devolvidos ao estoque · ${x.s("devolvido_por") ?: ""} ${dt(x.s("devolvido_em"))}", Ok, 12)
+                    }
+                }
                 c.s("cancelado_obs")?.let { Meta("“$it”") }
                 Meta("${c.s("cancelado_por_nome") ?: "—"} · ${dt(c.s("cancelado_em"))}", size = 12)
                 if (vm.isAdmin) OutlinedButton(onClick = { vm.reabrir(c.s("id") ?: "", c.s("nrodav") ?: "") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                     Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(18.dp)); Text(" Voltar para o pool")
                 }
             }
+        }
+    }
+}
+
+// ---------------- Devolução de cancelados ----------------
+fun areaTxt(x: JSONObject): String? = x.s("area")?.takeIf { it.isNotBlank() }?.let { if (it.all(Char::isDigit)) "Área $it" else it }
+
+@Composable
+fun DevCard(vm: AppVM, x: JSONObject) {
+    val its = x.optJSONArray("itens")?.objs() ?: emptyList()
+    CardBar(Warn, onClick = { vm.dialog = Dlg.Devolucao(x) }) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                DavTitle(x.s("nrodav"), x.s("loja"))
+                Meta("${x.s("nome_cliente") ?: ""} · cancelado ${dt(x.s("cancelado_em"))} por ${x.s("cancelado_por") ?: "—"}")
+            }
+            Pill("Devolver", Warn, Warn.copy(alpha = .14f))
+        }
+        Meta("${its.size} item(ns) · ${qf(its.sumOf { it.d("qtd") ?: 0.0 })} unidade(s)" +
+            (areaTxt(x)?.let { " · guardado na $it" } ?: "") + (x.optInt("volumes").takeIf { it > 0 }?.let { " · $it volume(s)" } ?: ""), size = 12)
+    }
+}
+
+@Composable
+fun DevolucaoDlg(vm: AppVM, d: Dlg.Devolucao) {
+    val x = d.x
+    val id = x.s("id") ?: ""
+    val pend = x.s("status") == "pendente"
+    var obs by remember(d) { mutableStateOf("") }
+    FullDlg({ vm.dialog = null }) {
+        Text("Devolução · ${davTxt(x.s("nrodav"))} · L${x.s("loja") ?: ""}", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Meta("${x.s("nome_cliente") ?: ""} · cancelado ${dt(x.s("cancelado_em"))} por ${x.s("cancelado_por") ?: "—"}" + (x.s("cancelado_motivo")?.let { " · $it" } ?: ""))
+        x.s("cancelado_obs")?.let { Meta("“$it”") }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Onde está" to (areaTxt(x) ?: "—"), "Volumes" to "${x.optInt("volumes")}", "Separado por" to (x.s("separador") ?: "—")).forEach { (k, v) ->
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Soft).padding(8.dp)) {
+                    Text(k.uppercase(), fontSize = 10.sp, color = Mut); Text(v, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                }
+            }
+        }
+        Text("ITENS PARA DEVOLVER", fontSize = 11.sp, color = Mut, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+        (x.optJSONArray("itens")?.objs() ?: emptyList()).forEach { i ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Foto(vm, i.s("imagem_url"), i.s("descricao") ?: "", "Cód ${i.s("cod") ?: ""}", Modifier.size(52.dp))
+                Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                    Text(i.s("descricao") ?: "", fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Meta("Cód ${i.s("cod") ?: ""}" + (i.s("ean")?.let { " · EAN $it" } ?: "") + (if (i.b("substituto")) " · substituto" else ""), size = 12)
+                    i.s("endereco")?.takeIf { it.isNotBlank() }?.let { Meta("End. $it", Ink, 12) }
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(qf(i.d("qtd")), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Meta(i.s("unidade") ?: "", size = 12)
+                }
+            }
+        }
+        if (pend) {
+            OutlinedTextField(obs, { obs = it }, label = { Text("Observação (opcional)") }, placeholder = { Text("Ex.: 1 pacote avariado") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+            Meta("A etiqueta de identificação pode ser impressa pela versão web/Intranet (Separação › Devoluções).", size = 12)
+            Acoes("Fechar", { vm.dialog = null }, ok = "Itens devolvidos", okColor = Ok) {
+                vm.dialog = Dlg.Confirm("Confirmar devolução?", "Todos os itens listados voltaram para o estoque?", "Sim, devolvidos", false) { vm.devolucaoConcluir(id, obs) }
+            }
+        } else {
+            Meta("Devolvido por ${x.s("devolvido_por") ?: "—"} em ${dt(x.s("devolvido_em"))}" + (x.s("devolucao_obs")?.let { " · $it" } ?: ""), Ok)
+            Acoes("Fechar", { vm.dialog = null })
         }
     }
 }
@@ -1217,6 +1312,7 @@ fun Dialogs(vm: AppVM, d: Dlg) {
         is Dlg.Fin -> FinDlg(vm, d)
         is Dlg.Zoom -> ZoomDlg(vm, d)
         is Dlg.Direcionar -> DirecionarDlg(vm, d)
+        is Dlg.Devolucao -> DevolucaoDlg(vm, d)
         Dlg.Config -> ConfigDlg(vm)
     }
 }

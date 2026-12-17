@@ -93,6 +93,8 @@ val MOTIVO = mapOf(
     "em_carga" to "O pedido já está em uma carga carregada ou em rota. Retire-o da carga antes de cancelar.",
     "motivo_invalido" to "Motivo inválido.",
     "nf_obrigatoria" to "Informe o número da nota fiscal.",
+    "ja_devolvido" to "Esta devolução já foi registrada.",
+    "sem_devolucao" to "Este pedido não tem itens a devolver.",
     "rascunho_sem_dav" to "Rascunho sem DAV: vincule o DAV do ERP antes de faturar, informar NF ou emitir etiqueta."
 )
 

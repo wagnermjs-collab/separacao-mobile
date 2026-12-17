@@ -37,6 +37,7 @@ sealed class Dlg {
     class DavItens(val titulo: String, val itens: List<JSONObject>?) : Dlg()
     class Fin(val f: JSONObject, val alt: List<JSONObject>?, val its: List<JSONObject>?, val exp: JSONObject?) : Dlg()
     class Zoom(val url: String, val title: String, val sub: String, val voltar: Dlg?) : Dlg()
+    class Devolucao(val x: JSONObject) : Dlg()
     class Direcionar(val listaId: String?, val dav: String?, val ped: List<JSONObject> = emptyList()) : Dlg()
     data object Config : Dlg()
 }
@@ -68,6 +69,9 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     var pend by mutableStateOf<List<JSONObject>>(emptyList())
     var fin by mutableStateOf<List<JSONObject>>(emptyList())
     var canc by mutableStateOf<List<JSONObject>>(emptyList())
+    var dev by mutableStateOf<List<JSONObject>>(emptyList())
+    val devPend get() = dev.filter { it.s("status") == "pendente" }
+    fun devDe(id: String?) = dev.firstOrNull { it.s("id") == id }
     var fat by mutableStateOf<Map<String, String?>>(emptyMap())
     var vols by mutableStateOf<Map<String, Int>>(emptyMap())
     var cfg by mutableStateOf(JSONObject())
@@ -174,6 +178,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             }
             val fi = async { runCatching { Sb.rpc("fn_pick_fila_finalizados").arr().objs() }.getOrNull() }
             val ca = async { runCatching { Sb.rpc("fn_pick_fila_cancelados").arr().objs() }.getOrNull() }
+            val dv = async { runCatching { Sb.rpc("fn_pick_devolucoes", JSONObject().put("p_todas", true)).arr().objs() }.getOrNull() }
             val cf = async { runCatching { JSONObject(Sb.rpc("fn_pick_config_get")) }.getOrNull() }
             val us = async { if (users.isEmpty()) runCatching { Sb.rpc("fn_pick_usuarios_despacho").arr().objs() }.getOrNull() else null }
 
@@ -190,6 +195,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
             fc.await()?.let { fconf = it }
             pe.await()?.let { pend = it }
             ca.await()?.let { canc = it }
+            dv.await()?.let { dev = it }
             cf.await()?.let { cfg = it }
             us.await()?.let { users = it }
             fi.await()?.let { l ->
@@ -456,6 +462,9 @@ class AppVM(app: Application) : AndroidViewModel(app) {
         dialog = Dlg.Fin(f, alt, its, exp)
     }
 
+    fun devolucaoConcluir(id: String, obs: String) = go {
+        if (act("fn_pick_devolucao_concluir", JSONObject().put("p_lista_id", id).put("p_obs", obs.ifBlank { JSONObject.NULL }), "Devolução registrada") != null) { dialog = null; loadAll() }
+    }
     fun faturar(id: String, nf: String) = go {
         if (nf.isBlank()) { toast("Informe o número da nota fiscal.", true); return@go }
         if (act("fn_pick_faturar", JSONObject().put("p_lista_id", id).put("p_nf", nf).put("p_tipo", "NotaFiscal"), "Faturado · NF $nf") != null) { dialog = null; loadAll() }
