@@ -63,6 +63,8 @@ nav button{position:relative;height:62px;display:flex;flex-direction:column;alig
 nav button.on{color:var(--red)}nav button.on::before{content:"";position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--red)}
 nav i{position:absolute;top:6px;left:calc(50% + 6px);font:700 10px/16px var(--hd);font-style:normal;min-width:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff}
 @media(min-width:900px){nav{max-width:780px;margin:0 auto;border:1px solid var(--line);border-radius:14px 14px 0 0}}
+.emb{display:flex;gap:8px;align-items:flex-start;margin-top:8px;padding:8px 10px;border-radius:10px;font-size:13px;line-height:1.35}
+.emb svg{width:18px;height:18px;flex:none;margin-top:1px}.emb.ok{background:#3b6fd81a;color:#1e3f8a}.emb.warn{background:#f59e0b22;color:#7a4a00}
 </style>
 </head>
 <body>
@@ -323,7 +325,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.27.0 · 2026-12-17';
+const VERSAO = 'v1.28.0 · 2026-12-21';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -651,15 +653,21 @@ function itSep(i, ativo) {
   }
   return `<div class="it ${i.status_sep !== 'pendente' && !i.aguardando_sub ? 'done' : ''}" id="it-${i.id}">${img(i)}<div>
     <div class="itn">${esc(i.descricao)}</div>
-    <div class="meta">Cód ${esc(i.cod_produto)}${i.ean ? ' · EAN ' + esc(strip(i.ean)) : ''}</div>
+    <div class="meta">Cód ${esc(i.cod_produto)}${i.ean ? ' · EAN ' + esc(strip(i.ean)) : ''}</div>${embBox(i)}
     ${i.endereco_gondola ? `<div class="end">${ic('i-pin')}${esc(i.endereco_gondola)}</div>` : ''}
-    <div class="qrow"><span class="qbig">${qf(i.qtd_pedida)}<small>${esc(i.unidade || '')}</small></span>
+    <div class="qrow"><span class="qbig">${qf(i.qtd_pedida)}<small>${Number(i.emb_qtd) > 1 ? 'emb. c/' + qf(i.emb_qtd) : esc(i.unidade || '')}</small></span>
       ${i.status_sep !== 'pendente' && i.qtd_separada != null ? `<span class="meta">separado ${qf(i.qtd_separada)}</span>` : ''}
       ${c && i.status_sep === 'pendente' ? `<span class="pill blue">Bipado ${c}</span>` : ''}</div>
     <div class="chips" style="margin-top:6px">${st}${S.ord !== 'dep' && i.departamento ? `<span class="pill" style="text-transform:none">${esc(i.departamento)}</span>` : ''}${sub ? '<span class="pill blue">Substituto</span>' : ''}${i.divergencia_flag ? '<span class="pill bad">Retorno da conferência</span>' : ''}</div>
     </div>${acts}</div>`;
 }
 
+function embBox(i, conf) {
+  const q = Number(i.emb_qtd);
+  if (q > 1) return `<div class="emb ok">${ic('i-box')}<div><b>Vendido em embalagem${i.emb_desc ? ': ' + esc(i.emb_desc) : ''}</b><br>${conf ? 'Conte as embalagens' : 'Separe'} <b>${qf(i.qtd_pedida)} embalagens c/${qf(q)}</b> = ${qf(Number(i.qtd_pedida) * q)} ${esc(i.unidade || 'UN')}${conf ? '' : ' · ao bipar, 1 leitura por embalagem'}</div></div>`;
+  if (i.emb_alerta) return `<div class="emb warn">${ic('i-box')}<div><b>Atenção: pode ser venda em embalagem.</b><br>O preço no DAV é ≈ ${qf(i.emb_estimada)}× o da unidade. Confira no DAV se são ${qf(i.qtd_pedida)} ${esc(i.unidade || 'UN')} ou ${qf(i.qtd_pedida)} pacotes/caixas antes de ${conf ? 'conferir' : 'separar'}.</div></div>`;
+  return '';
+}
 function vConfDet() {
   const l = S.lista; if (!l) return '<div class="empty">Carregando…</div>';
   const mine = l.conferente_id === S.user.id, ativo = l.status === 'em_conferencia' && mine;
@@ -684,7 +692,7 @@ function itConf(i, ativo) {
   const revela = i.status_conf === 'divergente' || i.status_conf === 'conferido';
   return `<div class="it ${i.status_conf === 'conferido' || !conferivel ? 'done' : ''}" id="it-${i.id}">${img(i)}<div>
     <div class="itn">${esc(i.descricao)}</div>
-    <div class="meta">Cód ${esc(i.cod_produto)}${i.ean ? ' · EAN ' + esc(strip(i.ean)) : ''} · ${esc(i.unidade || '')}</div>
+    <div class="meta">Cód ${esc(i.cod_produto)}${i.ean ? ' · EAN ' + esc(strip(i.ean)) : ''} · ${Number(i.emb_qtd) > 1 ? 'embalagem c/' + qf(i.emb_qtd) : esc(i.unidade || '')}</div>${embBox(i, true)}
     <div class="chips" style="margin-top:6px">${st}${S.ord !== 'dep' && i.departamento ? `<span class="pill" style="text-transform:none">${esc(i.departamento)}</span>` : ''}${i.origem === 'substituicao' ? '<span class="pill blue">Substituto</span>' : ''}</div>
     ${revela ? `<div class="meta" style="margin-top:6px">Separado ${qf(i.qtd_separada)} · Conferido <b style="color:${i.status_conf === 'divergente' ? 'var(--bad)' : 'var(--ok)'}">${qf(i.qtd_conferida)}</b></div>` : ''}
     </div>${ativo && conferivel ? `<div class="acts"><div class="step"><button data-a="step" data-id="${i.id}" data-d="-1" aria-label="Menos">${ic('i-minus')}</button>

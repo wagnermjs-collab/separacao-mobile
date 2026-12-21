@@ -770,8 +770,27 @@ fun ItemInfo(vm: AppVM, i: JSONObject, extra: @Composable ColumnScope.() -> Unit
                     Text(it, color = Blue, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
+            EmbBox(i)
             extra()
         }
+    }
+}
+
+fun unidTxt(i: JSONObject): String = i.d("emb_qtd")?.takeIf { it > 1 }?.let { "emb. c/${qf(it)}" } ?: (i.s("unidade") ?: "")
+
+@Composable
+fun EmbBox(i: JSONObject) {
+    val q = i.d("emb_qtd") ?: 0.0
+    val ped = i.d("qtd_pedida") ?: 0.0
+    val un = i.s("unidade") ?: "UN"
+    val (fg, txt) = when {
+        q > 1 -> Blue to "Vendido em embalagem${i.s("emb_desc")?.let { ": $it" } ?: ""}\n${qf(ped)} embalagens c/${qf(q)} = ${qf(ped * q)} $un · ao bipar, 1 leitura por embalagem"
+        i.b("emb_alerta") -> Warn to "Atenção: pode ser venda em embalagem.\nO preço no DAV é ≈ ${qf(i.d("emb_estimada"))}× o da unidade. Confira no DAV se são ${qf(ped)} $un ou ${qf(ped)} pacotes/caixas."
+        else -> return
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(10.dp)).background(fg.copy(alpha = .12f)).padding(8.dp)) {
+        Icon(Icons.Filled.Inventory2, null, tint = fg, modifier = Modifier.size(18.dp))
+        Text(txt, color = fg, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.padding(start = 6.dp))
     }
 }
 
@@ -800,7 +819,7 @@ fun ItemSep(vm: AppVM, i: JSONObject) {
             ItemInfo(vm, i) {
                 Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 4.dp)) {
                     Text(qf(ped), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Ink)
-                    Text(" ${i.s("unidade") ?: ""}", fontSize = 13.sp, color = Mut, modifier = Modifier.padding(bottom = 4.dp))
+                    Text(" ${unidTxt(i)}", fontSize = 13.sp, color = Mut, modifier = Modifier.padding(bottom = 4.dp))
                     if (!pend && i.d("qtd_separada") != null) Meta("   separado ${qf(i.d("qtd_separada"))}", size = 12)
                     if (pend && c > 0) Text("   Bipado ${qf(c)}", color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(bottom = 4.dp))
                 }
@@ -1330,7 +1349,7 @@ fun QtdDlg(vm: AppVM, d: Dlg.Qtd) {
                 Meta("Cód ${i.s("cod_produto") ?: ""}${i.s("ean")?.let { " · EAN ${strip(it)}" } ?: ""}", size = 12)
             }
         }
-        if (sep) Text("Pedido: ${qf(i.d("qtd_pedida"))} ${i.s("unidade") ?: ""}", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+        if (sep) Text("Pedido: ${qf(i.d("qtd_pedida"))} ${unidTxt(i)}", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
         else Meta("Conferência às cegas: conte as unidades no volume.")
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { t = qe(max(0.0, (num(t) ?: 0.0) - 1)) }, modifier = Modifier.size(56.dp)) { Icon(Icons.Filled.Remove, "Menos") }
