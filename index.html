@@ -325,7 +325,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.28.1 · 2026-12-23';
+const VERSAO = 'v1.28.2 · 2026-12-23';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -728,7 +728,10 @@ function vPend() {
       const d = p.detalhe || {};
       return `<div class="card" style="border-left-color:#7c3aed"><div class="chips" style="margin:0 0 6px"><span class="pill" style="text-transform:none;background:#7c3aed1f;color:#6d28d9">Cliente pediu alteração</span>${btnTransf(p.lista_id, p.nrodav)}</div>${topo}
         <div class="meta" style="margin-top:8px">${esc(d.motivo || '')}${d.status_anterior === 'concluido' ? ' · o pedido já estava finalizado' : ''}.</div>
-        <div class="banner" style="display:block;margin-top:8px">Altere o DAV no ERP. Quando o ERP atualizar (até 2 h), as mudanças aparecem aqui para enviar à separação. Se o cliente desistir da mudança, libere sem alteração.</div>
+        ${isRasc(p.nrodav)
+          ? `<div class="banner" style="display:block;margin-top:8px">Preencha as mudanças do cliente em <b>Alterar itens</b> (incluir, remover ou mudar quantidades) ou atualize com o PDF do novo rascunho. Só as diferenças voltam para a separação. Se o cliente desistir, libere sem alteração.</div>
+        <div class="acts"><button class="btn pri grow" data-a="revEditar" data-id="${p.lista_id}">${ic('i-edit')}Alterar itens</button>${btnRascPdf(p.lista_id, p.nrodav).replace('class="btn out"', 'class="btn out grow"')}</div>`
+          : `<div class="banner" style="display:block;margin-top:8px">Altere o DAV no ERP. Quando o ERP atualizar (até 2 h), as mudanças aparecem aqui para enviar à separação. Se o cliente desistir da mudança, libere sem alteração.</div>`}
         <div class="acts"><button class="btn bad" data-a="cancelar" data-id="${p.lista_id}" data-dav="${esc(p.nrodav)}">Cancelar pedido</button><button class="btn ok grow" data-a="revLiberar" data-id="${p.id}">${ic('i-check')}Liberar sem alteração</button></div></div>`;
     }
     if (p.tipo === 'falta') {
@@ -1219,7 +1222,7 @@ const H = {
       const r = await act('fn_pick_rascunho_atualizar', { p_lista_id: R.upd.id, p_dados: R.dados,
         p_itens: R.itens.map(x => ({ cod: x.cod, ean: x.ean, descricao: x.descricao, unidade: x.unidade, qtd: Number(x.qtd), valor: x.valor })) });
       b.disabled = false;
-      if (r) { closeSheet(); toast(r.modo === 'sem_diferenca' ? 'Rascunho já estava igual ao PDF — nada mudou.' : r.modo === 'separacao' ? `Rascunho atualizado · ${r.alteracoes} alteração(ões) enviadas para a separação` : 'Rascunho atualizado', 'ok'); loadAll(true); }
+      if (r) { closeSheet(); toast(r.modo === 'sem_diferenca' ? (R.upd.manual ? 'Nenhum item mudou — use “Liberar sem alteração” se o cliente desistiu.' : 'Rascunho já estava igual ao PDF — nada mudou.') : r.modo === 'separacao' ? `Rascunho atualizado · ${r.alteracoes} alteração(ões) enviadas para a separação` : 'Rascunho atualizado', 'ok'); loadAll(true); }
       return;
     }
     const r = await act('fn_pick_rascunho_salvar', { p_lista_id: R.id, p_loja: R.loja, p_num: R.num, p_dados: R.dados,
@@ -1265,6 +1268,13 @@ const H = {
   finTab(d) { S.finTab = d.t; render(); },
   askTOk() { const v = $('askt').value.trim(); closeSheet(); S._askT?.(v); S._askT = null; },
   askTNo() { closeSheet(); S._askT?.(null); S._askT = null; },
+  async revEditar(d) {
+    try { const r = await rpc('fn_pick_rascunho_get', { p_lista_id: d.id }); if (!r) return toast('Rascunho não encontrado.', 'err');
+      if (r.vinculado) return toast('Este rascunho já foi vinculado a um DAV: altere o DAV no ERP.', 'err');
+      rascAbrir({ id: null, upd: { id: r.id, nrodav: r.nrodav, status: r.status, manual: true }, loja: r.loja, num: r.num, dados: r.dados || {},
+        itens: (r.itens || []).map(x => ({ ...x, qtd: Number(x.qtd), valor: x.valor != null ? Number(x.valor) : null })) });
+    } catch (e) { toast(e.message, 'err'); }
+  },
   async revLiberar(d) {
     if (!(await ask('Liberar sem alteração?', 'O pedido volta para onde estava (Finalizados ou Conferência).', 'Liberar'))) return;
     if (await act('fn_pick_resolver_revisao', { p_pendencia_id: d.id }, 'Pedido liberado')) loadAll(true);
@@ -1344,7 +1354,7 @@ const LOJAS = [['90', 'Loja 90'], ['1', 'Loja 1'], ['2', 'Loja 2'], ['3', 'Loja 
 function rascAbrir(R) {
   S._rasc = { ...R, res: [] };
   const D = R.dados || {};
-  openSheet(`<h3>${R.upd ? 'Atualizar ' + davTxt(R.upd.nrodav) + ' · PDF' : R.id ? 'Editar ' + davTxt('R' + (R.num || '')) : R.imp ? 'Importar rascunho · PDF' : 'Novo rascunho'}</h3>
+  openSheet(`<h3>${R.upd ? 'Atualizar ' + davTxt(R.upd.nrodav) + (R.upd.manual ? ' · alteração do cliente' : ' · PDF') : R.id ? 'Editar ' + davTxt('R' + (R.num || '')) : R.imp ? 'Importar rascunho · PDF' : 'Novo rascunho'}</h3>
     ${R.upd ? `<div class="banner" style="display:block;margin-top:8px;background:#7c3aed14;color:#6d28d9">Este rascunho já existe${R.upd.status !== 'em_despacho' ? ` e está <b>${esc(ST_NOME[R.upd.status] || R.upd.status)}</b>. Ao atualizar, só as diferenças (itens novos, removidos ou com quantidade alterada) <b>voltam para a separação</b>` : '. Ao atualizar, os itens do pedido serão trocados pelos do PDF'}.</div>` : ''}
     <div class="meta">Separação antecipada: o pedido entra no Despacho e segue o funil normal. Faturamento e etiqueta só depois de vincular o DAV.</div>
     ${R.imp ? '<div id="rimp"></div>' : ''}
