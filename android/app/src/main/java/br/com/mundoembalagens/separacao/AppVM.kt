@@ -69,6 +69,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     var pend by mutableStateOf<List<JSONObject>>(emptyList())
     var fin by mutableStateOf<List<JSONObject>>(emptyList())
     var canc by mutableStateOf<List<JSONObject>>(emptyList())
+    private var verTodos: Boolean? = null
     var dev by mutableStateOf<List<JSONObject>>(emptyList())
     val devPend get() = dev.filter { it.s("status") == "pendente" }
     fun devDe(id: String?) = dev.firstOrNull { it.s("id") == id }
@@ -129,6 +130,7 @@ class AppVM(app: Application) : AndroidViewModel(app) {
     }
 
     fun logout() {
+        verTodos = null
         Sb.logout(); logged = false; prof = null; det = null; dialog = null
     }
 
@@ -184,7 +186,8 @@ class AppVM(app: Application) : AndroidViewModel(app) {
 
             fsep = fs.await()
             p.await()?.let { pool = it }
-            fu.await()?.let { l -> funil = if (role == "vendedor") l.filter { it.s("despachado_por") == me } else l }
+            if (verTodos == null) verTodos = runCatching { Sb.rpc("fn_pick_ver_todos").trim() == "true" }.getOrDefault(false)
+            fu.await()?.let { l -> funil = if (role == "vendedor" && verTodos != true) l.filter { it.s("despachado_por") == me } else l }
             runCatching {
                 val m = Sb.rpc("fn_pick_modalidades").arr().objs().associate { (it.s("id") ?: "") to (it.s("modalidade") ?: "") }.toMutableMap()
                 funil.forEach { f -> f.s("modalidade")?.let { m[f.s("id") ?: ""] = it } }
