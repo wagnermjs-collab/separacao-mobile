@@ -325,7 +325,7 @@ const SB_URL = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseUrl) || 'https://
 const SB_KEY = (window.SEP_CONFIG && window.SEP_CONFIG.supabaseKey) || 'sb_publishable_31iky5xUo_pEyWo-s2mVNg_wdtrh1cb';
 const NA_INTRANET = !!(window.SEP_CONFIG && window.SEP_CONFIG.intranet);  // só no pacote da Intranet (config.js)
 if (NA_INTRANET) document.addEventListener('DOMContentLoaded', () => { const a = document.querySelector('header .av, .av[data-a=profile]'); if (a) a.hidden = true; const g = document.getElementById('cfgb'); if (g) g.hidden = false; });
-const VERSAO = 'v1.28.3 · 2026-12-28';
+const VERSAO = 'v1.29.0 · 2026-12-28';
 const sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sep-mobile-auth' } });
 const db = sb.schema('staging');
 
@@ -1250,12 +1250,18 @@ const H = {
     b.disabled = true;
     let r;
     try { r = await rpc('fn_pick_rascunho_vincular', { p_lista_id: S._vinc.id, p_nrodav: n }); } catch (e) { b.disabled = false; return toast(e.message, 'err'); }
-    if (r && !r.ok && r.motivo === 'dav_diferente') {
+    if (r && !r.ok && (r.motivo === 'confirmar_vinculo' || r.motivo === 'dav_diferente')) {
       b.disabled = false;
-      const ok = await ask('Este DAV parece ser de outro pedido', `<div>O <b>DAV ${esc(r.nrodav)}</b> não tem nenhum item igual ao rascunho.</div>
-        <div class="meta" style="margin-top:8px">Cliente do DAV: <b>${esc(r.cliente_dav || '—')}</b> · ${brl(r.valor_dav)}<br>Itens do DAV: ${esc((r.itens_dav || []).join(', '))}</div>
-        <div class="meta" style="margin-top:6px">Cliente do rascunho: <b>${esc(r.cliente_rascunho || '—')}</b></div>
-        <div class="banner" style="display:block;margin-top:8px">Confira o número. Se vincular mesmo assim, o pedido passa a ter o cliente e os itens desse DAV.</div>`, 'Vincular mesmo assim');
+      const dif = r.diferencas || [], cliOk = r.cliente_igual !== false && r.motivo !== 'dav_diferente';
+      const TIP = { incluir: ['Incluir', 'ok'], remover: ['Remover', 'bad'], quantidade: ['Quantidade', 'warn'] };
+      const linhas = dif.map(x => `<tr><td><span class="pill ${TIP[x.tipo]?.[1] || ''}" style="text-transform:none">${TIP[x.tipo]?.[0] || esc(x.tipo)}</span></td><td>${esc(x.descricao || x.cod)}<div class="meta">Cód ${esc(x.cod)}</div></td>
+        <td style="text-align:right;white-space:nowrap">${x.tipo === 'incluir' ? '+' + qf(x.para) : x.tipo === 'remover' ? '−' + qf(x.de) : qf(x.de) + ' → <b>' + qf(x.para) + '</b>'}</td></tr>`).join('');
+      const ok = await ask(cliOk ? 'Confirme as mudanças nos produtos' : 'Atenção: cliente diferente', `
+        <div class="hgrid" style="margin-top:4px"><div><small>Cliente do rascunho</small><b>${esc(r.cliente_rascunho || '—')}</b></div><div><small>Cliente do DAV ${esc(r.nrodav)}</small><b style="${cliOk ? '' : 'color:var(--bad)'}">${esc(r.cliente_dav || '—')}</b></div></div>
+        ${cliOk ? '' : `<div class="banner" style="display:block;margin-top:8px;background:#dc26261a;color:#991b1b"><b>O cliente do DAV não é o mesmo do rascunho.</b> Confira o número do DAV — vincular errado troca o cliente, os itens e a nota do pedido.</div>`}
+        ${dif.length ? `<div class="lbl" style="margin-top:10px">O DAV tem ${dif.length} diferença(s) com o rascunho${r.itens_comum === 0 ? ' — <b>nenhum item em comum</b>' : ''}</div><table class="t">${linhas}</table>
+          <div class="meta" style="margin-top:6px">Ao confirmar, as diferenças vão para <b>Pendências</b> para enviar à separação.</div>` : '<div class="meta" style="margin-top:10px">Os itens e as quantidades são iguais ao rascunho.</div>'}`,
+        cliOk ? 'Confirmar e vincular' : 'Vincular mesmo assim', !cliOk);
       if (!ok) return;
       b.disabled = true;
       r = await act('fn_pick_rascunho_vincular', { p_lista_id: S._vinc.id, p_nrodav: n, p_forcar: true });
